@@ -25,3 +25,10 @@ image copy 4.png
 image copy 5.png
 agent-brainstorm.png
 agent-mumengmei.png
+
+# 本地视觉 QA 截图
+.qa/
+# 本地工具与备份（不入库）
+/_backup_v1/
+/codex-bin/
+*.baiduyun.p.downloading

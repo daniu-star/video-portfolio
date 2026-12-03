@@ -1,333 +1,549 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>陈俊良 | 个人作品集</title>
-    <meta name="description" content="陈俊良的个人作品集，展示AI纪录片、AI广告片、游戏视频和实拍纪录片作品">
-    <meta name="keywords" content="陈俊良,作品集,AI视频,纪录片,广告片">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" type="image/svg+xml">
-    <meta property="og:title" content="陈俊良 | 个人作品集">
-    <meta property="og:description" content="陈俊良的个人作品集，展示AI纪录片、AI广告片、游戏视频和实拍纪录片作品">
-    <meta property="og:url" content="https://www.chenjunliang.top">
-    <meta property="og:type" content="website">
-    <meta name="twitter:card" content="summary_large_image">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261029">
-    <link rel="preload" href="script.js?v=20260613" as="script">
-    <link rel="preload" href="求职神器.webp" as="image" fetchpriority="high">
-    <link rel="preload" href="全能研究.webp" as="image" fetchpriority="high">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>陈俊良 · 智能传播研究者 / AI全栈工程师 / AI产品经理</title>
+  <meta name="description" content="陈俊良：智能传播研究者、AI全栈工程师、AI产品经理。收录五套 AI 产品实践、两部 AIGC 纪录片及 CSSCI 核心期刊与国际顶会学术研究。" />
+  <meta property="og:title" content="陈俊良 · 智能传播研究者 / AI全栈工程师 / AI产品经理" />
+  <meta property="og:url" content="https://www.chenjunliang.top" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261203v5" />
 </head>
 <body>
-    <div id="layer-landing" class="page-layer active">
-        <video class="landing-bg-video" id="landing-bg-video" autoplay muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="metadata" poster="posters/documentary-2.jpg" src="视频合集/AI纪录片《沁园春·雪》.mp4"></video>
-        <div class="landing-grain"></div>
-        <div class="landing-overlay"></div>
-        <div class="landing-content">
-            <div class="landing-corner landing-corner-tl"></div>
-            <div class="landing-corner landing-corner-tr"></div>
-            <div class="landing-corner landing-corner-bl"></div>
-            <div class="landing-corner landing-corner-br"></div>
-            <div class="landing-orb landing-orb-1"></div>
-            <div class="landing-orb landing-orb-2"></div>
-            <div class="landing-orb landing-orb-3"></div>
-            <div class="landing-top-left" id="enter-profile" role="button" tabindex="0" aria-label="查看个人信息">
-                <div class="landing-name-vertical">
-                    <span>陈</span><span>俊</span><span>良</span>
-                </div>
-                <div class="landing-name-en">
-                    <div class="landing-name-en-main">CHEN JUNLIANG</div>
-                    <div class="landing-name-en-divider"></div>
-                    <div class="landing-name-en-sub">AI Creator · Visual Storyteller</div>
-                    <div class="landing-name-en-detail">纪录片 / 广告片 / 游戏视频 / 实拍影像 / Agent</div>
-                    <div class="landing-name-en-detail">以AI为笔，以光影为墨，以代码为骨</div>
-                    <div class="landing-name-en-detail">Weaving light and shadow with algorithms</div>
-                    <div class="landing-name-hint">点击查看我的个人信息</div>
-                </div>
-            </div>
-            <div class="landing-center">
-                <div class="landing-enter-line landing-enter-line-top"></div>
-                <button class="landing-enter" id="enter-portfolio">
-                    <span class="landing-enter-text">进入作品集</span>
-                    <span class="landing-enter-text-en">ENTER PORTFOLIO</span>
-                </button>
-                <div class="landing-enter-line landing-enter-line-bottom"></div>
-            </div>
-            <div class="landing-year">MMXXIV</div>
-            <div class="landing-bottom-text">DIRECTED BY CHEN JUNLIANG</div>
-            <div class="landing-right-line"></div>
-        </div>
+  <div class="film-grain-layer" aria-hidden="true"></div>
+
+  <header class="site-nav" id="site-nav">
+    <a class="nav-brand" href="#hero">
+      <span class="nav-brand-cn">陈俊良</span>
+      <span class="nav-brand-en">CHEN JUNLIANG</span>
+    </a>
+    <nav class="nav-menu" aria-label="主导航">
+      <a class="nav-item" href="#products">产品实践</a>
+      <a class="nav-item" href="#cinema">AI 纪录片</a>
+      <a class="nav-item" href="#interactive">三维与游戏</a>
+      <a class="nav-item" href="#profile">学术与履历</a>
+      <a class="nav-item" href="#contact">联络</a>
+    </nav>
+  </header>
+
+  <!-- =======================================================================
+       ACT 0 · Full-Bleed Cinema Opening (Borderless Title Plate on Frame)
+       ======================================================================= -->
+  <section class="hero-stage" id="hero">
+    <div class="hero-media">
+      <video
+        class="hero-video"
+        id="hero-video"
+        autoplay
+        muted
+        loop
+        playsinline
+        webkit-playsinline
+        preload="metadata"
+        poster="assets/v4/doc2-xue-scope.jpg"
+        src="视频合集/documentary-2.mp4"
+      ></video>
+      <div class="hero-veil-vertical"></div>
+      <div class="hero-veil-horizontal"></div>
     </div>
 
-    <div id="layer-hub" class="page-layer">
-        <video class="hub-bg-video" id="hub-bg-video" autoplay muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="metadata" poster="posters/real-2.jpg" src="视频合集/纪录片——东兴电商宣传.mp4"></video>
-        <div class="hub-overlay"></div>
-        <div class="hub-vignette"></div>
-        <div class="hub-particles">
-            <div class="hub-particle" style="left:10%;top:20%;width:2px;height:2px;opacity:0.2;--dur:8s;--delay:0s;"></div>
-            <div class="hub-particle" style="left:25%;top:60%;width:1px;height:1px;opacity:0.15;--dur:12s;--delay:2s;"></div>
-            <div class="hub-particle" style="left:45%;top:35%;width:3px;height:3px;opacity:0.1;--dur:10s;--delay:4s;"></div>
-            <div class="hub-particle" style="left:65%;top:75%;width:2px;height:2px;opacity:0.25;--dur:7s;--delay:1s;"></div>
-            <div class="hub-particle" style="left:80%;top:15%;width:1px;height:1px;opacity:0.3;--dur:15s;--delay:3s;"></div>
-            <div class="hub-particle" style="left:35%;top:85%;width:2px;height:2px;opacity:0.18;--dur:9s;--delay:5s;"></div>
-            <div class="hub-particle" style="left:55%;top:50%;width:1px;height:1px;opacity:0.35;--dur:6s;--delay:0.5s;"></div>
-            <div class="hub-particle" style="left:90%;top:45%;width:2px;height:2px;opacity:0.12;--dur:13s;--delay:6s;"></div>
+    <div class="hero-content">
+      <div class="hero-editorial-anchor">
+        <h1 class="hero-h1">陈俊良</h1>
+        <p class="hero-subtitle"><span class="role-seg">智能传播研究者</span><span class="role-dot"> · </span><span class="role-seg">AI全栈工程师</span><span class="role-dot"> · </span><span class="role-seg">AI产品经理</span></p>
+        <p class="hero-lead">关注技术如何进入真实的科研、求职与内容生产现场。这里收录了五套工具实践、相关学术研究与两部 AI 纪录片试验。</p>
+        <div class="hero-action-row">
+          <a class="cinema-action-link" href="#products">浏览产品与影像实践 <span aria-hidden="true">→</span></a>
+          <a class="hero-quiet-link" href="#profile">学术成果与个人履历</a>
         </div>
-        <div class="hub-content">
-            <div class="hub-categories">
-                <a class="hub-category hub-category-featured" data-category="agent" href="#">
-                    <span class="hub-cat-text"><span class="cat-ai">Agent</span>项目</span>
-                    <span class="hub-cat-line"></span>
-                </a>
-                <a class="hub-category" data-category="documentary" href="#">
-                    <span class="hub-cat-text"><span class="cat-ai">AI</span>纪录片</span>
-                    <span class="hub-cat-line"></span>
-                </a>
-                <a class="hub-category" data-category="ads" href="#">
-                    <span class="hub-cat-text"><span class="cat-ai">AI</span>广告片</span>
-                    <span class="hub-cat-line"></span>
-                </a>
-                <a class="hub-category" data-category="game" href="#">
-                    <span class="hub-cat-text">长<span class="cat-ai">AI</span>游戏视频</span>
-                    <span class="hub-cat-line"></span>
-                </a>
-                <a class="hub-category" data-category="real" href="#">
-                    <span class="hub-cat-text">实拍纪录片</span>
-                    <span class="hub-cat-line"></span>
-                </a>
-                <div class="hub-extras">
-                    <span class="hub-extras-label">互动作品</span>
-                    <div class="hub-pill-row">
-                        <a class="hub-pill" href="map-demo/">三维地图<span class="hub-pill-arrow" aria-hidden="true">↗</span></a>
-                        <a class="hub-pill" href="data-journalism/">数据新闻<span class="hub-pill-arrow" aria-hidden="true">↗</span></a>
-                        <a class="hub-pill" href="body-audit/">肉身审计局<span class="hub-pill-arrow" aria-hidden="true">↗</span></a>
-                    </div>
-                </div>
-            </div>
-            <div class="hub-title-vertical" id="hub-title">
-                <span class="hub-title-char" data-char="作">作</span>
-                <span class="hub-title-char" data-char="品">品</span>
-                <span class="hub-title-char" data-char="集">集</span>
-            </div>
+      </div>
+
+      <div class="hero-reel-credit">
+        <span class="reel-code">01 / 04 · 《沁园春·雪》 05:36</span>
+        <span class="reel-caption">2.39:1 宽银幕背景影像</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       ACT I · 三款在线 AI Agent 产品（无框光影融入画廊）
+       ======================================================================= -->
+  <section class="exhibition-section tone-indigo" id="products">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">ACT I · SYSTEMS &amp; TOOLS</span>
+      <h2 class="section-h2">产品与工程实践</h2>
+      <p class="section-note">三款已在线运行并有真实学生与个人用户反馈，两套为本地研究与工程验证原型。</p>
+    </header>
+
+    <!-- 01 · Flagship Feature -->
+    <article class="product-feature reveal">
+      <div class="cinema-frame-media light-ui">
+        <img class="tray-img" src="assets/v4/ui-brainstorm.png" alt="产品脑暴工作台界面" />
+      </div>
+      <div class="product-copy">
+        <div class="product-kicker-row">
+          <span class="product-index">01</span>
+          <span class="status-label">已上线 · brainstorming.top</span>
         </div>
-        <button class="hub-back" id="hub-back" aria-label="返回首页">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        </button>
-        <button class="sound-toggle" id="sound-toggle" aria-label="音效开关" title="音效开关">
-            <svg id="sound-toggle-icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>
-            <svg id="sound-toggle-icon-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-        </button>
+        <h3 class="product-h3">产品脑暴工作台</h3>
+        <p class="product-desc">多角色产品方案推演工作台。以 CTO、设计师、运营与真实用户视角并行展开讨论和反驳，帮助个人开发者与产品经理提前暴露需求盲区，并将分支共识整理为结构化 PRD 草案。</p>
+        <div class="product-meta-line">
+          <span>Next.js · FastAPI · 多角色对抗画布 · SSE 流式输出</span>
+          <a class="ext-link" href="https://www.brainstorming.top" target="_blank" rel="noopener">访问线上站点 →</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 02 & 03 · Borderless Asymmetric Duo -->
+    <div class="product-duo">
+      <article class="product-entry reveal">
+        <div class="cinema-frame-media">
+          <img class="tray-img" src="assets/v4/ui-scholarmind.png" alt="全能研究 ScholarMind 界面" />
+        </div>
+        <div class="product-copy">
+          <div class="product-kicker-row">
+            <span class="product-index">02</span>
+            <span class="status-label">已上线 · 17 位同学使用</span>
+          </div>
+          <h3 class="product-h3">全能研究 ScholarMind</h3>
+          <p class="product-desc">面向日常科研场景的选题发现、文献分析与学术写作辅助工具。基于 LangGraph 与跨库 RAG 流程整合 CNKI、WoS、Scopus 与 PubMed 检索视图，已有 17 位高校同学将其用于日常学术研究与文本校对。</p>
+          <div class="product-meta-line">
+            <span>RAG · LangGraph · 跨库文献检索与校对</span>
+            <a class="ext-link" href="http://www.quannengyanjiu.cn" target="_blank" rel="noopener">quannengyanjiu.cn →</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="product-entry offset-down reveal">
+        <div class="cinema-frame-media light-ui">
+          <img class="tray-img" src="assets/v4/ui-jobagent.png" alt="求职搭子 Job Agent 界面" />
+        </div>
+        <div class="product-copy">
+          <div class="product-kicker-row">
+            <span class="product-index">03</span>
+            <span class="status-label">已上线 · 47 位同学使用</span>
+          </div>
+          <h3 class="product-h3">求职搭子 Job Agent</h3>
+          <p class="product-desc">本地优先的求职与简历辅助桌面端，已服务 47 位应届及在校同学。刻意不采用大模型自动海投，而是以零外部 LLM 的确定性本地规则匹配与 Chrome CDP 人机协同确认控制边界；A/B 实验 B 组已读率 62.5%、回复率 31.2%，含 255 项契约测试。</p>
+          <div class="product-meta-line">
+            <span>零外部 LLM · Chrome CDP · A/B 实验实证</span>
+            <a class="ext-link" href="http://www.jobagent.top" target="_blank" rel="noopener">jobagent.top →</a>
+          </div>
+        </div>
+      </article>
     </div>
 
-    <div id="layer-grid" class="page-layer">
-        <video class="showcase-video" id="showcase-video" autoplay muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" preload="auto"></video>
-        <img class="showcase-image" id="showcase-image" alt="" style="display:none;" decoding="async">
-        <div class="showcase-gradient"></div>
-        <div class="showcase-play-hint" id="showcase-play-hint">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 20,12 8,19"/></svg>
+    <!-- Chapter hand-off -->
+    <div class="act-handoff reveal">
+      <a class="act-handoff-link" href="#workbench">下一幕 · 本地工坊原型与产业实践 <span aria-hidden="true">→</span></a>
+      <span class="act-handoff-meta">ACT I · 01 — 03 / 05</span>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       ACT I′ · 本地工坊原型与企业 AI 研发实践（无框手记，尚未上线）
+       ======================================================================= -->
+  <section class="exhibition-section tone-indigo act-workbench" id="workbench">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">ACT I · LOCAL WORKBENCH &amp; PRACTICE</span>
+      <h2 class="section-h2">本地工坊原型与产业实践</h2>
+      <p class="section-note">两套本地工程验证原型（尚未上线）与企业 AI 研发实践记录。</p>
+    </header>
+
+    <article class="prototype-row reveal">
+      <div class="cinema-frame-media">
+        <img class="tray-img" src="assets/v4/ui-jichuang-publish.png" alt="即创 Agent 工作台本地脱敏截图" />
+      </div>
+      <div class="product-copy">
+        <div class="product-kicker-row">
+          <span class="product-index">04</span>
+          <span class="status-label muted">本地工坊原型 · 尚未上线</span>
         </div>
-        <div class="showcase-right" id="showcase-right">
-            <div class="showcase-info" id="showcase-info">
-                <span class="showcase-cat" id="showcase-cat"></span>
-                <h2 class="showcase-title" id="showcase-title"></h2>
-                <p class="showcase-subtitle" id="showcase-subtitle"></p>
-                <div class="showcase-meta" id="showcase-meta"></div>
-                <div class="showcase-desc" id="showcase-desc"></div>
-            </div>
-            <div class="showcase-nav" id="showcase-nav">
-                <button class="showcase-nav-btn" id="showcase-prev">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                    <span>上一条</span>
-                </button>
-                <button class="showcase-nav-btn" id="showcase-next">
-                    <span>下一条</span>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
-                <button class="showcase-nav-btn showcase-back-btn" id="showcase-back">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-                    <span>返回作品集</span>
-                </button>
-            </div>
+        <h3 class="product-h3">即创 Agent 工作台</h3>
+        <p class="product-desc">面向小红书内容创作流程的本地可审计实验台（未公开发布）。整合 FTS5 与 RRF 混合检索（已沉淀 2,175 条 RAG 切片与 1,462 个标题节点）及 VLM 封面分析，并在发布前强制设置 11 项安全阻断检查规则；10 次本地演练保持零重复输出。</p>
+        <div class="product-meta-line">
+          <span>FTS5 + RRF · VLM 拆解 · 11 项发布前阻断检查</span>
+          <span>仅本地脱敏演示</span>
         </div>
+      </div>
+    </article>
+
+    <article class="prototype-row reversed reveal">
+      <div class="product-copy">
+        <div class="product-kicker-row">
+          <span class="product-index">05</span>
+          <span class="status-label muted">本地工程原型 · 尚未上线</span>
+        </div>
+        <h3 class="product-h3">理财大师 Portfolio AI</h3>
+        <p class="product-desc">以不可变复式账本与估值数据治理为核心的多币种资产工作台。采用十进制字符串与冲正触发器确保记账可追溯，并对估值新鲜度显式标注（CONFIRMED / ESTIMATED / STALE）。系统刻意剥离未经验证的 AI 理财预测，仅作全栈工程校验，不构成投资建议。</p>
+        <div class="product-meta-line">
+          <span>Next.js + FastAPI · 不可变复式账本 · 估值降级校验</span>
+          <span>非投资建议</span>
+        </div>
+      </div>
+      <div class="cinema-frame-media light-ui">
+        <img class="tray-img" src="assets/v4/ui-portfolio-ai.png" alt="理财大师 Portfolio AI 资产总览截图" />
+      </div>
+    </article>
+
+    <!-- Enterprise Internships Ledger (Unboxed Editorial Two-Column) -->
+    <div class="practice-ledger reveal">
+      <div class="practice-entry">
+        <div class="practice-title-row">
+          <span class="practice-name">360 集团 · 搜索与互联网事业部 AIGC 团队</span>
+          <span class="practice-period">2026.08 — 2026.12 · AI 产品经理</span>
+        </div>
+        <p class="product-desc">参与人工智能影像产品研发、核心付费与转化链路优化，配合团队推动 4 次版本迭代与 13 项功能升级，积累大模型产品落地的实战经验。</p>
+      </div>
+      <div class="practice-entry">
+        <div class="practice-title-row">
+          <span class="practice-name">传神语联 · 人工智能产品研发实践</span>
+          <span class="practice-period">AI 招聘与新媒体智能体</span>
+        </div>
+        <p class="product-desc">参与人工智能招聘产品及新媒体智能体的研发与应用，结合 Monte Carlo 仿真思路验证排序策略与智能体业务流程稳定性。</p>
+      </div>
     </div>
 
-    <div id="layer-player" class="page-layer">
-        <div class="player-bg"></div>
-        <div class="player-content">
-            <div class="player-header">
-                <span class="player-category-label" id="player-cat-label"></span>
-                <h2 class="player-video-title" id="player-title"></h2>
-            </div>
-            <div class="player-main">
-                <div class="player-video-wrapper" id="player-video-wrapper">
-                    <video id="player-video" preload="metadata" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                    <div class="poster-curtain poster-curtain-left" id="poster-curtain-left"></div>
-                    <div class="poster-curtain poster-curtain-right" id="poster-curtain-right"></div>
-                    <div class="poster-curtain-seam" id="poster-curtain-seam"></div>
-                    <button class="curtain-trigger" id="curtain-trigger" aria-label="拉开序幕">
-                        <div class="curtain-trigger-icon">
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" opacity="0.5"><polygon points="8,5 20,12 8,19"/></svg>
-                        </div>
-                        <span class="curtain-trigger-text">拉开序幕</span>
-                    </button>
-                    <div class="player-loading" id="player-loading">
-                        <div class="player-loading-spinner"></div>
-                    </div>
-                </div>
-                <div class="player-nav">
-                    <button class="player-nav-btn" id="btn-prev" aria-label="上一条视频">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-                        <span>上一条</span>
-                    </button>
-                    <button class="player-nav-btn" id="btn-next" aria-label="下一条视频">
-                        <span>下一条</span>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                    </button>
-                    <button class="player-nav-btn player-nav-back" id="btn-back-hub" aria-label="返回作品集">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
-                        <span>返回作品集</span>
-                    </button>
-                </div>
-            </div>
-            <div class="player-info" id="player-info">
-            </div>
-            <div class="player-controls" id="player-controls">
-                <button class="ctrl-btn" id="ctrl-speed" aria-label="播放速度">1x</button>
-                <button class="ctrl-btn" id="ctrl-mute" aria-label="静音切换">
-                    <svg id="ctrl-mute-icon-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>
-                    <svg id="ctrl-mute-icon-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-                </button>
-                <input type="range" class="ctrl-volume" id="ctrl-volume" min="0" max="100" value="80" aria-label="音量" title="音量">
-                <button class="ctrl-btn" id="ctrl-pip" aria-label="画中画">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><rect x="12" y="9" width="8" height="6" rx="1" fill="currentColor" opacity="0.3"/></svg>
-                </button>
-                <button class="ctrl-btn" id="ctrl-fullscreen" aria-label="全屏">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                </button>
-                <div class="ctrl-progress" id="ctrl-progress">
-                    <div class="ctrl-progress-bar" id="ctrl-progress-bar"></div>
-                </div>
-                <span class="ctrl-time" id="ctrl-time">0:00 / 0:00</span>
-            </div>
-        </div>
+    <div class="act-handoff reveal">
+      <a class="act-handoff-link" href="#cinema">下一幕 · AI 纪录片放映厅 <span aria-hidden="true">→</span></a>
+      <span class="act-handoff-meta">ACT I · 04 — 05 / 05</span>
     </div>
+  </section>
 
-    <div id="layer-profile" class="page-layer">
-        <div class="profile-bg"></div>
-        <div class="profile-overlay"></div>
-        <div class="profile-content">
-            <button class="profile-back" id="profile-back" aria-label="返回首页">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+  <!-- =======================================================================
+       ACT II · AI 纪录片放映厅 & 35mm 历史印样归档
+       ======================================================================= -->
+  <section class="exhibition-section tone-obsidian" id="cinema">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">ACT II · SCREENING ROOM</span>
+      <h2 class="section-h2">AI 纪录片创作</h2>
+      <p class="section-note">本站点影视部分仅保留以下两部 AIGC 纪录片完整放映，其余往期创作归入底部胶片存证。</p>
+    </header>
+
+    <div class="cinema-showcase">
+      <article class="film-stage reveal">
+        <div class="cinema-player-wrap">
+          <video
+            class="cinema-video"
+            id="video-xue"
+            preload="metadata"
+            playsinline
+            poster="assets/v4/doc2-xue-scope.jpg"
+            src="视频合集/documentary-2.mp4"
+          ></video>
+          <div class="cinema-play-overlay" data-video-target="video-xue">
+            <button class="cinema-play-btn" type="button" aria-label="播放《沁园春·雪》">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
             </button>
-            <div class="profile-layout">
-                <div class="profile-photo-area">
-                    <div class="profile-photo-frame">
-                        <div class="film-perf film-perf-top"></div>
-                        <div class="film-perf film-perf-bottom"></div>
-                        <img src="604449114e8d7e45e461091c5b0c6714.jpg" alt="陈俊良" class="profile-photo" loading="lazy" onerror="this.style.display='none'">
-                    </div>
-                    <div class="profile-photo-caption">CHEN JUNLIANG</div>
-                </div>
-                <div class="profile-info-area">
-                    <div class="profile-section" data-delay="0">
-                        <div class="profile-section-label">IDENTITY</div>
-                        <h2 class="profile-name">陈俊良</h2>
-                        <div class="profile-subtitle">AI Creator · Visual Storyteller · Agent Developer · Academic Researcher</div>
-                        <div class="profile-tagline">新闻传播学（智能传播方向）· 全栈AI应用开发</div>
-                    </div>
-                    <div class="profile-section" data-delay="1">
-                        <div class="profile-section-label">HIGHLIGHTS</div>
-                        <div class="profile-highlights">
-                            <div class="highlight-item"><span class="highlight-num">国家奖学金</span><span class="highlight-desc">最高学业荣誉</span></div>
-                            <div class="highlight-item"><span class="highlight-num">8次</span><span class="highlight-desc">国际顶会发言</span></div>
-                            <div class="highlight-item"><span class="highlight-num">100万+</span><span class="highlight-desc">视频点击量</span></div>
-                            <div class="highlight-item"><span class="highlight-num">CSSCI</span><span class="highlight-desc">核心期刊论文</span></div>
-                            <div class="highlight-item"><span class="highlight-num">全栈</span><span class="highlight-desc">Agent项目开发能力</span></div>
-                        </div>
-                    </div>
-                    <div class="profile-section" data-delay="2">
-                        <div class="profile-section-label">PROJECTS</div>
-                        <div class="profile-projects">
-                            <div class="project-item">
-                                <div class="project-role">AI技术顾问</div>
-                                <div class="project-title">国家社科基金项目</div>
-                                <div class="project-desc">Python+BERT/LIWC/STM/LDA进行NLP文本分析，搭建"中华民族共同体传播实验室"技术架构，助力产出7篇高水平论文</div>
-                            </div>
-                            <div class="project-item">
-                                <div class="project-role">核心主创</div>
-                                <div class="project-title">西部计划·AIGC剧情短片</div>
-                                <div class="project-desc">主导图生视频环节，解决长视频闪烁/变形难题，制作10分钟现实主义AI剧情片</div>
-                            </div>
-                            <div class="project-item">
-                                <div class="project-role">纪录片导演</div>
-                                <div class="project-title">东兴市融媒体中心《斩浪衔环》</div>
-                                <div class="project-desc">独立执导15分钟纪录片，全流程策划拍摄后期，多平台分发获广西云转发</div>
-                            </div>
-                            <div class="project-item">
-                                <div class="project-role">AI技术顾问</div>
-                                <div class="project-title">沐萌美公司</div>
-                                <div class="project-desc">搭建公司网站，7条AIGC视频10万+点击，7部游戏视频100万+点击，BERT用户数据分析</div>
-                            </div>
-                            <div class="project-item">
-                                <div class="project-role">全栈开发</div>
-                                <div class="project-title">AI产品头脑风暴工作台</div>
-                                <div class="project-desc">独立开发全栈Agent应用，Next.js 14前端 + FastAPI后端，多角色AI协作（CTO/设计师/运营/用户），React Flow可视化画布，RAG知识库检索增强，SSE流式输出，edge-tts语音交互</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="profile-section" data-delay="3">
-                        <div class="profile-section-label">SKILLS</div>
-                        <div class="profile-skills">
-                            <div class="skill-group">
-                                <div class="skill-group-label">AI / ML</div>
-                                <div class="skill-tags"><span class="skill-tag">Python</span><span class="skill-tag">BERT</span><span class="skill-tag">LIWC</span><span class="skill-tag">LDA</span><span class="skill-tag">STM</span><span class="skill-tag">Prompt Engineering</span></div>
-                            </div>
-                            <div class="skill-group">
-                                <div class="skill-group-label">Visual</div>
-                                <div class="skill-tags"><span class="skill-tag">AIGC视频</span><span class="skill-tag">纪录片导演</span><span class="skill-tag">运镜构图</span><span class="skill-tag">剪辑后期</span></div>
-                            </div>
-                            <div class="skill-group">
-                                <div class="skill-group-label">Web / Data</div>
-                                <div class="skill-tags"><span class="skill-tag">HTML/CSS/JS</span><span class="skill-tag">Claude Code</span><span class="skill-tag">MCP</span><span class="skill-tag">爬虫</span><span class="skill-tag">数据分析</span></div>
-                            </div>
-                            <div class="skill-group">
-                                <div class="skill-group-label">Academic</div>
-                                <div class="skill-tags"><span class="skill-tag">CSSCI论文</span><span class="skill-tag">国际顶会</span><span class="skill-tag">NLP文本分析</span></div>
-                            </div>
-                            <div class="skill-group">
-                                <div class="skill-group-label">Agent / Full-Stack</div>
-                                <div class="skill-tags"><span class="skill-tag">Next.js</span><span class="skill-tag">FastAPI</span><span class="skill-tag">React Flow</span><span class="skill-tag">Zustand</span><span class="skill-tag">SSE</span><span class="skill-tag">ChromaDB</span><span class="skill-tag">RAG</span><span class="skill-tag">edge-tts</span></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="profile-section" data-delay="4">
-                        <div class="profile-section-label">HONORS</div>
-                        <div class="profile-timeline">
-                            <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-text">国家奖学金</div></div>
-                            <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-text">国家励志奖学金</div></div>
-                            <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-text">广西壮族自治区人民政府奖学金</div></div>
-                            <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-text">广西优秀毕业生</div></div>
-                            <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-text">广西日报月度TOP10</div></div>
-                            <div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-text">广西党委宣传部嘉奖</div></div>
-                        </div>
-                    </div>
-                    <div class="profile-section" data-delay="5">
-                        <div class="profile-section-label">CONTACT</div>
-                        <div class="profile-contact">
-                            <a href="https://www.chenjunliang.top" class="contact-item contact-link" target="_blank" rel="noopener">www.chenjunliang.top</a>
-                            <a href="mailto:1306737664@qq.com" class="contact-item contact-link">1306737664@qq.com</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+          </div>
         </div>
+        <div class="film-meta">
+          <span class="film-duration">REEL 01 · AI DOCUMENTARY · 05:36</span>
+          <h3 class="film-h3">《沁园春·雪》</h3>
+          <p class="film-synopsis">AIGC 纪录短片。借助冷暖色调反差与侧逆光雪山材质控制，试验长序列生成影像在宏观地形与连续运镜中的视觉节奏。</p>
+        </div>
+      </article>
+
+      <article class="film-stage reversed reveal">
+        <div class="film-meta">
+          <span class="film-duration">REEL 02 · AI DOCUMENTARY · 09:41</span>
+          <h3 class="film-h3">《何以为家》</h3>
+          <p class="film-synopsis">近十分钟现实主义题材 AI 纪录短片。采用低色温暖调柔光与人物逆光剪影，着力克服长镜头生成中的人物身份漂移与画面闪烁问题。</p>
+        </div>
+        <div class="cinema-player-wrap">
+          <video
+            class="cinema-video"
+            id="video-home"
+            preload="metadata"
+            playsinline
+            poster="assets/v4/doc1-home-scope.jpg"
+            src="视频合集/documentary-1.mp4"
+          ></video>
+          <div class="cinema-play-overlay" data-video-target="video-home">
+            <button class="cinema-play-btn" type="button" aria-label="播放《何以为家》">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
 
-    <div class="curtain-transition" id="curtain-transition">
-        <div class="curtain-panel" id="curtain-panel"></div>
+    <!-- 35mm Unboxed Archival Contact Sheet -->
+    <div class="archive-block reveal">
+      <div class="archive-title">35MM ARCHIVAL CONTACT SHEET · 往期政务与商业视频历史存证（点击可抽样预览）</div>
+      <div class="archive-row">
+        <div class="archive-card" data-clip-src="视频合集/real-1.mp4" data-clip-title="实拍纪录片 · 《广西三月三》" role="button" tabindex="0">
+          <img class="archive-thumb" src="assets/v4/archive-real1.jpg" alt="实拍纪录片广西三月三" />
+          <div class="archive-copy">
+            <h4>实拍政务纪录片</h4>
+            <p>《广西三月三》（获省区级党委宣传部嘉奖）与《斩浪衔环》（15 分钟，获广西云转发）</p>
+          </div>
+        </div>
+
+        <div class="archive-card" data-clip-src="视频合集/ads-1.mp4" data-clip-title="商业品牌 AI 广告样本" role="button" tabindex="0">
+          <img class="archive-thumb" src="assets/v4/archive-ads1.jpg" alt="商业 AI 广告短片" />
+          <div class="archive-copy">
+            <h4>商业品牌 AI 广告</h4>
+            <p>累计制作 7 部消费品牌广告短片，单条播放量达成 10 万+ 验证</p>
+          </div>
+        </div>
+
+        <div class="archive-card" data-clip-src="视频合集/game-2.mp4" data-clip-title="长 AI 游戏叙事引流样本" role="button" tabindex="0">
+          <img class="archive-thumb" src="assets/v4/archive-game2.jpg" alt="长 AI 游戏短片" />
+          <div class="archive-copy">
+            <h4>长 AI 游戏视频</h4>
+            <p>制作 7 部剧情化游戏引流短片，全网累计取得 100 万+ 播放量</p>
+          </div>
+        </div>
+      </div>
     </div>
-    <script src="script.js?v=20260613" defer></script>
+
+    <div class="act-handoff reveal">
+      <a class="act-handoff-link" href="#interactive">下一幕 · 三维地形、数据新闻与交互游戏 <span aria-hidden="true">→</span></a>
+      <span class="act-handoff-meta">ACT II · REEL 01 — 02 / 35MM 存证</span>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       ACT III · 三维地形、数据新闻与交互游戏（含 GitHub 开源入口）
+       ======================================================================= -->
+  <section class="exhibition-section tone-slate" id="interactive">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">ACT III · INTERACTIVE &amp; CROSS-MEDIA</span>
+      <h2 class="section-h2">三维地形、数据新闻与交互游戏</h2>
+      <p class="section-note">空间地理可视化、新闻教育量化争议档案与反身性交互思想实验；全部作品均部署于个人站点，源码与实验仓库公开于 GitHub。</p>
+    </header>
+
+    <!-- I · 贵州 3D 天眼地形图 -->
+    <article class="product-feature reveal">
+      <div class="cinema-frame-media">
+        <img class="tray-img" src="assets/v4/ui-map-demo.png" alt="黔境 · 大国工程志 贵州超级基础设施三维时空地图" />
+      </div>
+      <div class="product-copy">
+        <div class="product-kicker-row">
+          <span class="product-index">01</span>
+          <span class="status-label">三维地理交互 · 中国天眼 &amp; 花江峡谷大桥</span>
+        </div>
+        <h3 class="product-h3">黔境 · 大国工程志（贵州 3D 天眼地形数据图）</h3>
+        <p class="product-desc">结合中央民族大学贵州省“大国工程”田野调研与公开高程数据构建的三维时空地理档案。围绕喀斯特洼地中国天眼（FAST）与深切河谷花江峡谷大桥，支持电影镜头漫游、分角色现场探索与地形高程分级查看。</p>
+        <div class="product-meta-line">
+          <span>Three.js / WebGL · 高程地形建模 · 双工程空间档案</span>
+          <span class="dual-links">
+            <a class="ext-link" href="/map-demo/" target="_blank" rel="noopener">体验三维地图 →</a>
+            <a class="ext-link muted-link" href="https://github.com/daniu-star/video-portfolio/tree/main/map-demo" target="_blank" rel="noopener">GitHub 源码 →</a>
+          </span>
+        </div>
+      </div>
+    </article>
+
+    <!-- II & III · 数据新闻 & 交互游戏 -->
+    <div class="product-duo">
+      <article class="product-entry reveal">
+        <div class="cinema-frame-media">
+          <img class="tray-img" src="assets/v4/ui-data-journalism.png" alt="争议档案｜新闻学还能学吗 数据新闻界面" />
+        </div>
+        <div class="product-copy">
+          <div class="product-kicker-row">
+            <span class="product-index">02</span>
+            <span class="status-label">数据新闻 · 基于《新闻与写作》CSSCI 论文</span>
+          </div>
+          <h3 class="product-h3">争议档案｜新闻学还能学吗？</h3>
+          <p class="product-desc">将新闻传播教育学术研究转化为可交互叙事档案，围绕 2,134 篇社媒笔记与 21,779 条有效评论展开“四重错位、下游结算、可见性悖论”实证推演，并内嵌开放数据实验室。</p>
+          <div class="product-meta-line">
+            <span>交互数据新闻 · 评论证据档案 · 数据实验室</span>
+            <span class="dual-links">
+              <a class="ext-link" href="/data-journalism/" target="_blank" rel="noopener">打开档案 →</a>
+              <a class="ext-link muted-link" href="https://github.com/daniu-star/video-portfolio/tree/main/data-journalism" target="_blank" rel="noopener">GitHub →</a>
+            </span>
+          </div>
+        </div>
+      </article>
+
+      <article class="product-entry offset-down reveal">
+        <div class="cinema-frame-media">
+          <img class="tray-img" src="assets/v4/ui-body-audit.png" alt="肉身审计局 The Flesh Audit 交互游戏界面" />
+        </div>
+        <div class="product-copy">
+          <div class="product-kicker-row">
+            <span class="product-index">03</span>
+            <span class="status-label">交互剧情游戏 · 互动思想实验 v16</span>
+          </div>
+          <h3 class="product-h3">肉身审计局 The Flesh Audit</h3>
+          <p class="product-desc">探讨“系统如何记录与规训身体”的交互式剧情游戏。整合三维夜街场景漫游、AI 问诊对话模拟与复核/症状/收益分配三条证据链分支，引导玩家在系统反馈中反思规则归属。</p>
+          <div class="product-meta-line">
+            <span>交互电影叙事 · 分支剧情设计 · 数据反身性实验</span>
+            <span class="dual-links">
+              <a class="ext-link" href="/body-audit/" target="_blank" rel="noopener">进入游戏 →</a>
+              <a class="ext-link muted-link" href="https://github.com/daniu-star/video-portfolio/tree/main/body-audit" target="_blank" rel="noopener">GitHub →</a>
+            </span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- GitHub Open-Source Index Ledger -->
+    <div class="practice-ledger reveal">
+      <div class="practice-entry">
+        <div class="practice-title-row">
+          <span class="practice-name">GitHub · AI Agent 与全栈工程仓库</span>
+          <a class="ext-link" href="https://github.com/daniu-star" target="_blank" rel="noopener">github.com/daniu-star →</a>
+        </div>
+        <p class="product-desc">公开 pm-brainstorming-workbench、scholarmind、jichuang-xhs-agent、loop-engineering-product 等智能体应用、工作流与全栈交互站点源代码（共 22 个公开仓库）。</p>
+      </div>
+      <div class="practice-entry">
+        <div class="practice-title-row">
+          <span class="practice-name">GitHub · 计算传播学复现与研究数据</span>
+          <a class="ext-link" href="https://github.com/daniu-star?tab=repositories" target="_blank" rel="noopener">查看全部公开仓库 →</a>
+        </div>
+        <p class="product-desc">公开 cyclical-paper-generation / review、news-education-legitimacy-reproducibility、china-africa-media-research 与 xinjiang-discourse-platform-x-data 等论文复现与计算文本分析包。</p>
+      </div>
+    </div>
+
+    <div class="act-handoff reveal">
+      <a class="act-handoff-link" href="#profile">下一幕 · 学术研究与个人履历 <span aria-hidden="true">→</span></a>
+      <span class="act-handoff-meta">ACT III · 01 — 03 / GITHUB 22</span>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       ACT IV · 个人介绍、学术目录体例履历与克制联络
+       ======================================================================= -->
+  <section class="exhibition-section tone-darkroom" id="profile">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">ACT IV · MONOGRAPH &amp; RECORD</span>
+      <h2 class="section-h2">学术研究与个人履历</h2>
+      <p class="section-note">新闻与传播硕士研究生，依据奖学金申报及学术发表记录核验整理。</p>
+    </header>
+
+    <div class="profile-layout">
+      <aside class="portrait-figure reveal">
+        <div class="portrait-veil-wrap">
+          <img class="portrait-img" src="assets/v4/avatar-leica-4x5.png" alt="陈俊良个人肖像" />
+        </div>
+        <div class="portrait-bio">
+          <div class="portrait-bio-name">陈俊良</div>
+          <p class="portrait-bio-role">智能传播研究者 · AI全栈工程师 · AI产品经理</p>
+          <p class="portrait-bio-line">中央民族大学新闻与传播学院<br />智能传播方向 2025 级硕士研究生</p>
+          <p class="portrait-bio-line">学院研会生活权益与心理健康部部长 · 大国工程暑期调研团成员 · GitHub 开源 7 项 AI Agent 工程</p>
+          <div class="portrait-bio-rank">学业成绩 3 / 31 · 综合测评 4 / 31</div>
+        </div>
+      </aside>
+
+      <div class="academic-column">
+        <!-- Core Journals + Policy Brief (Unboxed Bibliography Rows) -->
+        <div class="reveal">
+          <div class="acad-group-head">
+            <h3 class="acad-group-title">核心期刊发表与决策咨询批示</h3>
+            <span class="acad-group-stat">CSSCI 系列核心 3 篇 · 累计下载 3,380 次 · 获批示 1 项</span>
+          </div>
+          <div class="paper-stream">
+            <article class="paper-entry">
+              <div class="paper-venue">CSSCI · 《新闻与写作》 2026 年第 9 期 pp. 49–61</div>
+              <div class="paper-title">《“当专业不再自明”：新闻传播教育的社交平台评价争议及价值重塑》</div>
+              <div class="paper-meta">作者：毛湛文、陈俊良 · 基于 2,134 篇笔记与 21,779 条有效评论的主题聚类与符号网络分析（已开源复现代码）</div>
+            </article>
+
+            <article class="paper-entry">
+              <div class="paper-venue">CSSCI 来源集刊 · 《新媒体与社会》 2026 年 7 月网络首发</div>
+              <div class="paper-title">《尺素渡海：侨批记忆、家国想象与离散认同的媒介型构——以电影〈给阿嬷的情书〉为入口》</div>
+              <div class="paper-meta">作者：毛湛文、陈俊良（通讯作者） · 国家民委中青年英才项目阶段性成果</div>
+            </article>
+
+            <article class="paper-entry">
+              <div class="paper-venue">CSSCI 扩展版 · 《传媒》</div>
+              <div class="paper-title">《媒体奇观视域下面向东盟的跨境电商直播文化场域构建——以螺蛳粉品牌传播为例》</div>
+              <div class="paper-meta">已发表核心论文 · 聚焦面向东盟的跨境直播文化传播与品牌符号机制</div>
+            </article>
+
+            <article class="paper-entry">
+              <div class="paper-venue">决策咨询报告 · 2026 年 7 月</div>
+              <div class="paper-title">《新形势下我国民族外宣工作面临的现实挑战及启示性建议》</div>
+              <div class="paper-meta">运用计算传播学研究方法撰写 · 获中央主要领导人批示</div>
+            </article>
+          </div>
+        </div>
+
+        <!-- International & Domestic Conferences (Unboxed Two-Column Index) -->
+        <div class="reveal">
+          <div class="acad-group-head">
+            <h3 class="acad-group-title">国际顶级年会与高水平学术论坛</h3>
+            <span class="acad-group-stat">ICA 4 篇 · AEJMC 2 篇 · IAMCR 最佳学生论文 · 清华论坛优秀论文</span>
+          </div>
+          <div class="conf-stream">
+            <div class="conf-entry">
+              <div class="conf-name">ICA 北京年会（4 篇入选）</div>
+              <p class="conf-detail">当年入选数量最多的发言人之一，议题覆盖边疆媒体两会议程转译、非洲媒体对中非共同体的情感机制、1996–2026 中国网民情感结构变迁计算文本分析，以及“文化工业”理论旅行研究。</p>
+            </div>
+            <div class="conf-entry">
+              <div class="conf-name">AEJMC 国际年会（A 类会议 · 2 篇）</div>
+              <p class="conf-detail">两篇论文入选宣读：民族地区媒体的双重嵌套结构与议程转译机制；非洲媒体对中非命运共同体的认同建构路径。</p>
+            </div>
+            <div class="conf-entry">
+              <div class="conf-name">IAMCR 年会（上海分会最佳学生论文）</div>
+              <p class="conf-detail">凭借《Complex Trust: Youth Users' Trust Pathways and the Source-Context Match Hypothesis》获 IAMCR-SJTU 最佳学生组论文，另有 3 篇入选 IAMCR 国际年会。</p>
+            </div>
+            <div class="conf-entry">
+              <div class="conf-name">清华大学论坛优秀论文与国内 13 篇会议</div>
+              <p class="conf-detail">获清华大学新闻传播学博士生学术论坛《全球传媒学刊》分论坛优秀论文奖；另有 13 篇入选中国新闻史学会、中国高校影视学会与中国政治传播论坛等学术年会。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Honors (Unboxed Editorial Honor Roll) -->
+        <div class="reveal">
+          <div class="acad-group-head">
+            <h3 class="acad-group-title">学业荣誉与奖学金</h3>
+            <span class="acad-group-stat">本科与研究生阶段</span>
+          </div>
+          <p class="honor-prose">
+            硕士研究生国家奖学金（2026）<span class="honor-sep">·</span>本科生国家奖学金<span class="honor-sep">·</span>国家励志奖学金<span class="honor-sep">·</span>广西壮族自治区人民政府奖学金<span class="honor-sep">·</span>中央民族大学特等奖学金<span class="honor-sep">·</span>广西优秀毕业生<span class="honor-sep">·</span>优秀入党积极分子
+          </p>
+        </div>
+
+        <!-- Unboxed Restrained Contact Footer -->
+        <footer class="contact-strip reveal" id="contact">
+          <div class="contact-items">
+            <div class="contact-pair">
+              <span class="contact-key">EMAIL</span>
+              <a class="contact-val" href="mailto:1306737664@qq.com">1306737664@qq.com</a>
+            </div>
+            <div class="contact-pair">
+              <span class="contact-key">WEBSITE</span>
+              <a class="contact-val" href="https://www.chenjunliang.top" target="_blank" rel="noopener">www.chenjunliang.top</a>
+            </div>
+            <div class="contact-pair">
+              <span class="contact-key">GITHUB</span>
+              <a class="contact-val" href="https://github.com/daniu-star" target="_blank" rel="noopener">github.com/daniu-star</a>
+            </div>
+            <div class="contact-pair">
+              <span class="contact-key">DIRECT LINE</span>
+              <span class="contact-val">面试邀约提供</span>
+            </div>
+          </div>
+          <button class="cinema-action-btn" id="copy-email-btn" type="button">复制联系邮箱</button>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Status Toast -->
+  <div class="copy-toast" id="copy-toast" role="status" aria-live="polite">已复制 1306737664@qq.com</div>
+
+  <!-- 35mm Archive Sample Player Modal -->
+  <div class="archive-modal" id="archive-modal" aria-hidden="true">
+    <div class="archive-modal-inner">
+      <div class="archive-modal-bar">
+        <span class="product-h3" id="archive-modal-title">历史样本预览</span>
+        <button class="archive-modal-close" id="archive-modal-close" type="button">关闭</button>
+      </div>
+      <video class="archive-modal-video" id="archive-modal-video" controls playsinline></video>
+    </div>
+  </div>
+
+  <script src="script.js?v=20261203v5" defer></script>
 </body>
 </html>
