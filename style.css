@@ -787,7 +787,7 @@ button:focus-visible {
 .portrait-img {
   width: 100%;
   height: auto;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
   display: block;
 }
 
@@ -897,11 +897,21 @@ button:focus-visible {
   gap: 32px 48px;
 }
 
-.conf-name {
-  font-size: 15px;
-  font-weight: 600;
+.conf-venue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-brass);
+  margin-bottom: 12px;
+}
+
+.conf-title {
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.62;
   color: var(--text-ivory);
-  margin-bottom: 6px;
+  margin: 0 0 12px;
 }
 
 .conf-detail {
