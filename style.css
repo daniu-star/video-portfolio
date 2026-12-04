@@ -29,6 +29,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
   background-color: var(--bg-obsidian);
   color: var(--text-ivory);
   font-size: 16px;
@@ -925,6 +926,34 @@ button:focus-visible {
   font-size: 14px;
   color: var(--text-secondary);
   line-height: 2;
+}
+
+.honor-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 11px;
+  max-width: 920px;
+}
+
+.honor-list li {
+  position: relative;
+  padding-left: 19px;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--text-ivory);
+}
+
+.honor-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.74em;
+  width: 7px;
+  height: 1px;
+  background: var(--accent-brass);
+  opacity: 0.9;
 }
 
 .honor-sep {
