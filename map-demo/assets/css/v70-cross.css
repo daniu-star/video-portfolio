@@ -1,0 +1,97 @@
+/* V70 · 过桥 HUD —— 与 V64 纸白/墨字体系一致，进入过桥时隐藏壳层 */
+body.v70-cross #v64Bar,
+body.v70-cross #v64Sites,
+body.v70-cross #v64Dock,
+body.v70-cross #v64Terrain,
+body.v70-cross #v64Credit,
+body.v70-cross #v64More,
+body.v70-cross #v64Drawer,
+body.v70-cross #v64Bridge,
+body.v70-cross #v64Help,
+body.v70-cross #v64Toast,
+body.v70-cross #v36Truth { display: none !important; }
+
+#v70Hud {
+  position: fixed; inset: 0; z-index: 470;
+  pointer-events: none;
+  font-family: "Segoe UI Variable Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #F7F4EE;
+  --ink: #17191B; --paper: #F7F4EE;
+  animation: v70fade .5s ease both;
+}
+@keyframes v70fade { from { opacity: 0 } to { opacity: 1 } }
+
+#v70Hud .v70-top {
+  position: absolute; top: 18px; left: 20px; right: 20px;
+  display: flex; justify-content: space-between; align-items: center;
+  pointer-events: none;
+}
+#v70Hud .v70-kicker {
+  font-size: 13px; letter-spacing: .16em; text-transform: uppercase;
+  padding: 7px 12px; border-radius: 2px;
+  background: rgba(12, 22, 26, .58); backdrop-filter: blur(8px);
+  border: 1px solid rgba(247, 244, 238, .18);
+}
+#v70Hud .v70-exit {
+  pointer-events: auto; cursor: pointer;
+  font: inherit; font-size: 13px; color: var(--paper);
+  background: rgba(12, 22, 26, .58); backdrop-filter: blur(8px);
+  border: 1px solid rgba(247, 244, 238, .22); border-radius: 2px;
+  padding: 9px 14px; min-height: 40px;
+}
+#v70Hud .v70-exit kbd { font-size: 11px; opacity: .7; margin-left: 6px; }
+
+#v70Hud .v70-speed {
+  position: absolute; left: 24px; bottom: 26px;
+  display: flex; align-items: baseline; gap: 6px;
+  padding: 12px 16px 10px; border-radius: 2px;
+  background: rgba(12, 22, 26, .55); backdrop-filter: blur(10px);
+  border: 1px solid rgba(247, 244, 238, .16);
+}
+#v70Hud .v70-speed strong { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+#v70Hud .v70-speed span { font-size: 11px; opacity: .66; letter-spacing: .08em; }
+#v70Hud .v70-speed em { font-style: normal; font-size: 13px; margin-left: 10px; opacity: .85; }
+#v70Hud .v70-speed small { font-size: 10px; opacity: .55; }
+#v70Hud .v70-speed i { font-style: normal; font-size: 11px; opacity: .62; margin-left: 10px; }
+
+#v70Hud .v70-views {
+  position: absolute; right: 20px; bottom: 78px;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: auto;
+}
+#v70Hud .v70-views button {
+  font: inherit; font-size: 12px; text-align: left; cursor: pointer;
+  color: var(--paper); padding: 9px 13px; min-height: 38px; min-width: 104px;
+  background: rgba(12, 22, 26, .5); border: 1px solid rgba(247, 244, 238, .14);
+  border-radius: 2px; transition: background .15s, border-color .15s;
+}
+#v70Hud .v70-views button:hover { background: rgba(24, 40, 46, .72); }
+#v70Hud .v70-views button.is-on {
+  background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 600;
+}
+
+#v70Hud .v70-hint {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 26px;
+  font-size: 12px; letter-spacing: .02em; white-space: nowrap;
+  padding: 8px 14px; border-radius: 2px;
+  background: rgba(12, 22, 26, .5); border: 1px solid rgba(247, 244, 238, .12);
+  opacity: .88;
+}
+#v70Hud .v70-hint kbd {
+  font: inherit; font-size: 11px; padding: 1px 5px; border-radius: 2px;
+  border: 1px solid rgba(247, 244, 238, .3); background: rgba(247, 244, 238, .1);
+}
+#v70Hud .v70-fade {
+  position: fixed; inset: 0; background: #05090c; opacity: 0;
+  pointer-events: none; transition: opacity .18s linear;
+}
+#v70Hud .v70-view-name {
+  position: absolute; right: 20px; top: 76px; font-size: 12px; opacity: .8;
+  padding: 6px 10px; background: rgba(12, 22, 26, .45); border-radius: 2px;
+}
+@media (max-width: 700px) {
+  #v70Hud .v70-hint { display: none; }
+  #v70Hud .v70-views { flex-direction: row; right: 12px; bottom: 86px; }
+  #v70Hud .v70-views button { min-width: 0; padding: 8px 9px; font-size: 11px; }
+  #v70Hud .v70-speed { left: 12px; bottom: 16px; padding: 9px 12px; }
+  #v70Hud .v70-speed strong { font-size: 26px; }
+}
