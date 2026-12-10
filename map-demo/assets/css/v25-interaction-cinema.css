@@ -54,7 +54,9 @@ body[data-theme=cinema] .topbar.glass{background:linear-gradient(125deg,rgba(13,
 .cinema-view-toggle:hover,.cinema-view-toggle[aria-pressed=true]{background:#e8cc98;color:#213d41}
 body.cinema-focus .inspector,body.cinema-focus .mini-map,body.cinema-focus .left-rail,body.cinema-focus #nodeLegend,
 body.cinema-focus #timeline,body.cinema-focus .camera-hud,body.cinema-focus .legend,body.cinema-focus #v17Dock,
-body.cinema-focus #journeyBar,body.cinema-focus #fastPulse,body.cinema-focus #bridgePulse,body.cinema-focus .terrain-truth {display:none!important}
+body.cinema-focus #journeyBar,body.cinema-focus #fastPulse,body.cinema-focus #bridgePulse {display:none!important}
+/* V35 / F02：真值信息不得在电影模式被隐藏——.terrain-truth 已从本行移除，
+   改由 #dataTruthBar（assets/css/v35-truth.css）在首屏常驻披露。 */
 body.cinema-focus .topbar{background:linear-gradient(90deg,rgba(8,28,36,.86),rgba(8,28,36,.63));max-width:850px;margin:auto}
 body.cinema-focus .world canvas{filter:contrast(1.16) saturate(1.14)}
 @media(max-width:760px){.cinema-view-toggle{font-size:10px;padding:7px 8px;min-height:36px}.topbar #siteSelect{max-width:calc(100vw - 182px)}body.cinema-focus .topbar{left:8px;right:8px;max-width:initial}}

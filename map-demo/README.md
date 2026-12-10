@@ -1,159 +1,294 @@
-# 当前版本入口：请先阅读 `README_V13_请先阅读.md`。
+<!-- release:35.0.0 -->
+# 黔境 · 大国工程志 ｜ Guizhou Spatial Cinema
 
-> V13 正式停用无实际图片文件支撑的实景摄影模块。下文为历史版本文档。
+**V35 · 35.0.0 ｜概念演示版（concept-preview）｜本文件生成 2026-12-04**
 
----
-
-# V7 首次访问者交互审计修复版｜2026-10-22
-
-**本版已修复主页操作引导、浮动入口遮挡、移动端更多工具和数据库表切换、照片加载失败提示、驾驶左右观察和 FAST 手机端分区图等问题。** 本项目仍属于示意三维地图，非真实测绘地形或精确道路模型。详细审计见 `docs/V7_UX_REAL_BROWSER_AUDIT.md`。
-
-## 从第一次打开开始体验
-
-1. 运行 `run_windows.bat`（Windows）或 `./run_mac_linux.sh`（macOS/Linux），或在本目录运行 `python -m http.server 8080` 后访问 `http://127.0.0.1:8080/index.html`；无需额外 npm 构建。
-2. 点击「进入 3D 地图」，在首次打开的引导页选择 FAST 信号守护、花江概念驾驶、现场照片或自由探索。
-3. 进入后使用顶部体验入口栏。手机端的数据库、自动故事和主题功能位于「更多」；手机底部资料面板可以收起。
-4. 点击 FAST 游戏可以完整完成三关；点击花江概念驾驶可切换四种镜头、左右观察、暂停和退出，**不可作为真实路线导航**。
-5. 「现场实景」通过公开来源在线加载，断网会显示明确的加载失败提示和来源链接；ZIP 内**没有打包实际照片**，不能保证离线显示。
-6. 高德 / Google 3D 地形必须配置拥有合法权限的开发者 Key、安全代理或授权域名，并保持联网；**本 ZIP 未内置真实高程与地图瓦片**。
-
-## 浏览器测试到底覆盖了什么
-
-- `qa/real_browser_journey.py`：**真实 Chromium 渲染和点击**，桌面端 1440×900 与手机端 390×844，102 项操作检查通过，生成 34 张真实浏览器截图，全部保存在 `qa/journey/`。
-- 受当前自动化环境管理员策略限制，脚本默认使用与原文件相同的 HTML、CSS、JS 的内联渲染方式；**这并不验证 file:// 和 HTTP 本地直接导航、线上实景照片或真实 SDK 鉴权**。
-- `qa/static_regression.py`：49 项脚本、资源、数据库静态检查。
-- 对实际网址测试：启动本地服务器后，`JOURNEY_URL=http://127.0.0.1:8080/index.html python qa/real_browser_journey.py`（PowerShell 需先 `$env:JOURNEY_URL='http://127.0.0.1:8080/index.html'`）。
-- 本轮有明确的原版缺陷及修复结果，不能用 102 项检查通过断言没有任何设备兼容问题。请阅读 `docs/V7_UX_REAL_BROWSER_AUDIT.md`。
+> 版本唯一真源：`config/release.json`。本文件、manifest、DB 声明、页脚、JS 常量五处必须与它一致，
+> 校验命令：`python analysis/tools/check_version.py`（VA-01 断言）。
 
 ---
 
-# V7 第四阶段：FAST 科普游戏与双工程交互升级
+## 0. 十秒读懂
 
-本版在上一阶段完整可运行工程上**新增 FAST「深空信号守护计划」三关游戏**。进入地图后顶部切换 **FAST**，点击金色闪烁的「◎ 天眼科普游戏」即可开始。包含虚拟干扰源消除、5/10/30 公里法规判断、合成信号候选辨认，并提供解析、重试、成绩、返回与手机端支持。**信号和地形均为教学模拟，不是实测科研数据。**
+| 问题 | 回答 |
+|---|---|
+| 这是什么 | 贵州 FAST 中国天眼 + 花江峡谷大桥的**概念三维空间叙事**静态网页，纯离线可跑 |
+| 怎么跑 | 双击 `index.html`，或 `python -m http.server 8080`（无需 npm / 无需构建） |
+| 精度是多少 | **概念级，非测绘**。地形是**模拟地形**，真实高程 `MISSING`（值为 null） |
+| 数据什么时候 | 数据截至 **2026-08-22**（数据库内容时间，`config/release.json` 的 `data_asof`） |
+| 能不能拿去做导航/规划 | **不能**。不可作为真实路线导航，也不得用于工程规划、执法或测绘成果 |
 
-具体开发、测试与已知限制见 `docs/V7_P4_FAST_SCIENCE_GAME.md`。
+**三句必读的诚实声明**
+
+1. 本包**不含真实高程**：`assets/data/real_elevation.js` 为 `window.SPATIAL_REAL_ELEVATION = null`，两站点 DEM 均为 `not_downloaded`，地形由程序化模拟生成并明确标注为 `SIMULATED`。
+2. 本包**不含开放真实路网**：`assets/data/offline_roads.js` 为 `status: "missing"`，所以只能用“公开道路名 + 连接方向”做事实陈述，不能证明任何现实可达的行车路线。
+3. 本包是**非测绘成果**：坐标与高程不得用于工程规划、执法取证或导航。页面上的 **625 m（桥面距水面净空）/ 1420 m（主跨）有公开来源**（贵州省交通运输厅 2025-09-29 公开口径），属 VERIFIED，但**场景渲染值是 650 m（差 10 m，非实测）**；详见 [`analysis/账本勘误_geo复核.md`](analysis/账本勘误_geo复核.md)。**塔高、桥面宽无公开来源**，不得作为真实数值显示。
 
 ---
 
-> **当前版本 V7 第三阶段 P3 · 可运行工程（2026-10-22）**
->
-> 本轮增加正式高德/Google 3D SDK 接入口、操作指引、花江桥梁闪烁游戏标记、FAST/花江大桥地点级授权影像参考。**无需 Key 时仍显示旧离线概念图，而不是真实地形。**
->
-> 操作：进入地图 → 顶部「真实地形地图」→ 选择高德或 Google → 配置你自己的 Web JS API Key（高德还需安全代理 / 本机调试 JSCode）→ 在线加载。或点「现场实景」查看开放授权摄影的来源说明，点花江场景中的「▶」进入原七幕概念驾驶。
->
-> SDK 真实地图的载入依赖合法密钥、网络、计费/配额及当地数据覆盖；截图或旧模拟地形不会自动变成真实测绘地形。详见 `docs/V7_P3_SDK_REAL_WORLD.md`。
+## 1. 能做什么 / 不能做什么
 
-> **当前版本：V7 第二阶段（G2 花江峡谷大桥路线锁定式概念通行），2026-10-22。**
->
-> 在第一阶段「建筑/道路点击、资料卡、影像审核」基础上，实现四视角模拟驾乘、路线进度、七幕式引导、暂停与重播、Esc 退出、时间轴与相机恢复。**所有行驶路线仍是模拟线，不能作为现实导航。** 开发详见 `docs/V7_P2_DRIVING_IMPLEMENTATION.md`。
->
-> **体验入口**：进入地图 →「🚘 驶过花江峡谷大桥」；或切换花江 → 选中「六枝至安龙高速·花江段」→「从概念桥头出发」。
->
-> **运行与测试**：`python qa/test_v7_phase2_browser.py`；同时可回归 `qa/test_v7_phase1_browser.py` 和 `qa/validate_v7_phase1.py`。
+| ✅ 能（离线、随包、可演示） | ❌ 不能（不要这样宣传，也不要现场承诺） |
+|---|---|
+| 双站点概念场景：总览 / FAST / 花江，可点击、可查资料卡 | 不能查看真实地形：`real_elevation = null`，地形是模拟的 |
+| 58 个空间节点 + 图例 + 资料卡（来源与 VERIFIED/SIMULATED 标注） | 不能提供测绘级坐标、高程或 CAD/BIM 成果 |
+| 桥梁概念驾驶：4 视角 / 7 幕 / 5 任务（明确标注教学模拟） | 不能作为真实路线导航、不能替代实车或实景 |
+| FAST 科普：3 角色 / 5 站点 / 静默区法规判断（教学构造，0 实测射频数据） | 不能证明真实电磁环境或给出科研结论 |
+| 时间轴：建筑生长 / 道路成熟度 / 桥梁施工完成度联动 | 不能表示真实工程进度或真实历史演进 |
+| 496 个建筑实例、23 条道路、10090 个地形采样点等（见 `config/build_manifest.json`） | 不能声称这些几何来自航拍测绘或 BIM |
+| 三套电影化主题、电影镜头预设（相机风格，非航拍素材） | 不能声称提供“航拍影像 / 3D Tiles 实景” |
+| 两个 GLB 概念资产可在 Blender 等离线软件导入查看 | 网页**不加载** GLB：运行时几何全部是 JS 程序化生成 |
 
-# 黔境 · 大国工程志｜Guizhou Spatial Cinema MVP V6.0
+---
 
-V6 是一个 **Offline-first、SQLite 驱动、无需外部地图 API 才能成立** 的三维空间电影 Demo/MVP。核心场景为中国天眼 FAST + 平塘天文小镇，以及花江峡谷大桥 + 云渡服务区 + 科力寨 + 小花江村。
+## 2. 真实数据状态（每次对外演示前请先读这一节）
 
-## 作品署名
+| 项目 | 状态 | 证据位置 |
+|---|---|---|
+| 真实高程 DEM | **MISSING**（`null`） | `assets/data/real_elevation.js`；`config/terrain_sources_v24.json` 两站点 `not_downloaded` |
+| 地形 | **SIMULATED**（程序化，10090 采样点） | `config/build_manifest.json` → `data_status.terrain` |
+| 开放真实路网 | **missing**（`lines: []`） | `assets/data/offline_roads.js` |
+| GLB 资产 | **deprecated_at_runtime**（`runtime_uses_file: false`） | `assets/models/v32_asset_manifest.json` |
+| 现场实景照片 | **未随包**（0 张，模块 V13 已停用） | `config/build_manifest.json` → `counts.media_assets: 0` |
+| 高德 / Google 在线地图 | **未实测**（需自备 Key，且坐标系不同） | `config/build_manifest.json` → `online_providers` |
+| 真实 GPU 渲染 | **未验收**（无真实着色器编译、无帧时间、无深度附件） | `qa/V33_浏览器验收摘要.json` → `webgl2_available: false` |
+| 公开工程指标（净空/主跨） | **VERIFIED 但须双值**：公开 625 / 场景 650 / 主跨 1420；差 10 m 非实测 | [`analysis/账本勘误_geo复核.md`](analysis/账本勘误_geo复核.md)、`assets/data/geo_claims.json` |
+| 塔高 / 桥面宽 | **UNVERIFIED**（无公开来源，禁作真实值；显示须标 CONCEPTUAL） | 同上（勘误 §1 B12 行） |
 
-- 作者：**陈俊良**
-- 数据提供：**中央民族大学新闻与传播学院赴贵州省“大国工程”调研团联合贵州民族大学“聚力黔山 共结籽情”实践团**
+机器可读版本：`config/release.json` → `data_status`；同目录发布声明：`assets/data/release_manifest.json`；**数字口径以 [`analysis/账本勘误_geo复核.md`](analysis/账本勘误_geo复核.md) 为准**（比 88 项清单与审计报告更新）。
 
-## 直接运行
+**首屏数据状态条**：页面打开后顶部/首屏有一条**数据状态条（地形 / 精度 / 基准 / MISSING）**（`#dataTruthBar`；地形模块另有常驻条 `#terrainTruth`），
+把上表的状态直接打给用户看——这是本产品的可信性入口，不是装饰。演示前请确认它显示的仍是「地形：模拟网格 / 垂直基准 MISSING / 非实测」，
+一旦它显示“真实地形”或空白，说明数据状态被改动过，**不要演示**。
+注意：本包内 `assets/data/database.bundle.js` 的站点经纬度在运行期会被 `assets/js/geo/geo-provider.js` 按唯一真源锚点重算（只改内存、不写文件，并留 `lon_legacy`/`anchor_reconciled_m` 审计字段）；磁盘 bundle 的重生成属 W1 数据任务。
 
-1. 解压后直接双击 `index.html`。核心 3D 地形、建筑、道路、节点和数据由 `assets/data/database.bundle.js` 本地加载。
-2. 推荐使用 `run_windows.bat` 或 `./run_mac_linux.sh` 启动本地静态服务器。
-3. 无 Node/npm 构建要求，无业务 API，无 SDK 密钥。
+**三条数字纪律**（违反即视为虚假宣传）：
 
-## V6 核心升级
+1. 625 / 1420 只能写成「公开口径」+「场景计算值」双值，并注明**非实测**；不得单独写“净空 625 m”暗示场景实测。
+2. 塔高、桥面宽**没有公开来源**，UI 与文档不得把它们显示为真实值；必须显示时标 `CONCEPTUAL`。
+3. 一切坡度、高差、净空若来自场景网格，必须写「场景网格口径」；例如网格最大坡度 212.9% 折合 **64.8°**（不是 46.6°），且仅 **3/9384 格 >200%**（0.03%）、中位 29.7%；桥下切口站点口径为 **34/19/35/7**（不是 48/58）；道路高差须分站点（FAST −52.1~+83.9 m、花江 −110.6~+719.8 m），禁止拼接区间。
 
-### 1. AAA 电影式序章
+### 2.1 真值条：两条轴正交（VA-09 的判定口径）
 
-首页独立为“黔境 · 大国工程志”序章：东方山水史诗、山雾、金石文字、墨色地形与电影切镜。进入前所有地图工具隐藏，画面只有一个中央主操作 **“进入3D地图”**，以及作者/数据团队署名。
+界面上的等级标记分成**两条互不替代的轴**，判定规则见 [`analysis/验收标准与评分卡.md`](analysis/验收标准与评分卡.md) §1.1（原文：“精度轴与数据状态轴正交”）：
 
-### 2. 建筑不再随机撒点
+| 轴 | 取值 | 含义 | 本项目现状 |
+|---|---|---|---|
+| **精度轴**（站点级） | `SURVEYED` / `DERIVED` / `SIMULATED` / `CONCEPTUAL` | 这个几何是怎么来的 | **`SURVEYED` 恒为 0 且属正确事实**（本项目 0 个实测来源），不判 FAIL；实际出现 `SIMULATED`、`CONCEPTUAL`、`DERIVED` |
+| **数据状态轴**（可核验性） | `VERIFIED` / `UNVERIFIED` / `MISSING` | 这条数据有没有外部来源、导没导入 | 出现 `VERIFIED`（625/1420 有公开来源）、`UNVERIFIED`（塔高/桥面宽无公开来源）、`MISSING`（真实高程、开放路网） |
 
-建筑生成改为三层真实性策略：
+判定要点：两轴各自取值合法、UI 每轴至少可见一项、**不得把精度值当数据状态渲染**（例如把概念几何写成 `VERIFIED`）。图例是否分组展示不计分（W3 若拆组为加分项）。QA 请按这条断言，**不要**要求“四个精度词同时出现”。
 
-1. 官方/公开航拍可辨识的核心建筑和空间关系优先；
-2. 房屋沿道路切线吸附，朝向、标高跟随道路与坡地；
-3. 只有缺失区域才进行受聚落边界、坡度、道路密度约束的 SIMULATED 补全。
+真值条的落点（选择器均已在本包实测存在）：
 
-FAST 天文小镇与 FAST 核心保持约 6km 的空间分离。天文小镇采用“中心公共建筑/广场 + 中轴商业街 + 东/东北侧密集红顶住宅”的空间组织；花江侧分别建立云渡、科力寨、小花江三种不同聚落逻辑。
+| 用途 | 选择器 / 文件 | 约定 |
+|---|---|---|
+| 首屏常驻卡 | `#dataTruthBar`（`aside.v35-truth`，`index.html`） | 五问：哪 / 多高 / 什么精度 / 什么来源 / 什么时候 |
+| 地形状态条 | `#terrainTruth` | 由 `assets/js/geo/offline-terrain.js` **运行期创建**（故 `index.html` 里搜不到，不是缺失） |
+| 三徽章 | `#v35BadgeModel` / `#v35BadgeDem` / `#v35BadgeConcept` | 桌面全称、≤960 px 简写，`title` 始终保留全称（见 `assets/js/ui/truth-bar.js`） |
+| 精度栏 | `#v35FactPrecision` + `#v35FactPrecisionKind` | 含「±150 m」「MISSING」等语义 |
+| 视图开关 | `#cinemaViewToggle[aria-pressed]`、`#v35TruthToggle[aria-expanded]` | 点击后 `aria-*` 与 `body` class 同步 |
 
-### 3. 更丰富的建筑类型
+文案以**文件原文**为准（QA 断言请直接比对，不要改写）：图例为
+`VERIFIED 公开可核实 · DERIVED 由数据推算 · SIMULATED 概念生成 · MISSING 缺失未导入`（注意是“可核实”不是“可核验”）；
+常驻免责句为 `⚠ 概念演示：不是测绘成果，不可用于导航、工程测量或安全决策。`。
 
-V6 浏览器场景包含 **496 个建筑实例**。Scene Engine 增加 winged、terraced、curved hall、坡地村寨复合院、民宿、施工脚手架、餐饮等差异化渲染，不再所有建筑都是长方体。
+**“常驻”的白名单**：真值条在 `is-driving` / `is-boating` / `is-fast-playing` / `pixel-is-open` / `is-prologue` / `is-geo`
+六个状态下**有意隐藏**（避免压住全屏交互），其余状态一律可见；≤960 px 折叠成 2 行摘要，**折叠 ≠ 隐藏**（徽章与摘要仍在 DOM）。
+因此 T3 截图的“真值条可见”用例必须在**非上述六态**的默认态采集。
 
-### 4. 节点图例修复
+---
 
-58 个可交互节点全部对应 `node_legends`。`selected node` 成为唯一状态源：Canvas 点击、节点列表、Story 章节都会走统一的 `selectNode → Dossier → Inspector → Camera` 链路。不同节点显示各自的：
+## 3. 运行
 
-- 空间身份；
-- 建设/建构时间；
-- 开放/启用时间；
-- 核心尺度；
-- 客流/交通公开口径；
-- 关联设施；
-- 来源与 VERIFIED/SIMULATED 状态。
+三种方式任选，**都不需要 Node/npm，不需要构建，不需要 API Key**：
 
-### 5. 时间轴一定改变地图
+1. **直接双击** `index.html`（`file://` 打开，核心场景与数据由 `assets/data/database.bundle.js` 本地加载）。
+2. **推荐：本地静态服务器**
+   ```bash
+   python -m http.server 8080
+   # 然后访问 http://127.0.0.1:8080/index.html
+   ```
+3. **双击脚本**：Windows `run_windows.bat`；macOS / Linux `./run_mac_linux.sh`。
 
-任意主题下拖动底部时间轴都会同时触发：
+> `file://` 与 `http://` 的差异：`file://` 下部分浏览器的 `fetch` 与内联限制会更严格；若页面元素显示不全，优先改用第 2 种方式。
 
-- 建筑生长/消隐；
-- 道路延伸与成熟度；
-- 桥梁施工完成度；
-- 流动粒子密度与速度；
-- 环境光和色彩能量；
-- 时间冲击波与道路光谱轨迹；
-- HUD 四项进度实时更新。
+---
 
-## V6 数据规模
+## 4. 离线 / 在线口径（唯一说法，不要再自创）
 
-以 `config/build_manifest.json` 为准。当前构建包括：
+**默认离线。在线地图是可选项，不是本产品的能力承诺。**
 
-- 496 个 3D 建筑实例；
-- 10090 个地形采样点；
-- 23 条道路网络、154 个道路控制点；
-- 304 个交通设施；
-- 58 个空间节点与 58 份图例；
-- 29 个数据来源、28 组指标；
-- 15 条空间关系；
-- 13 个时间状态；
-- 8 个 Story 章节；
-- 3 套电影主题。
+| 模式 | 需要什么 | 坐标系统 | 是否随包 / 是否验收 |
+|---|---|---|---|
+| 离线概念场景（默认） | 只要浏览器 | 局部平面坐标（示意） | 随包；核心演示路径 |
+| 高德 JS API 2.1Beta 地形 | 你自备合法 Key + 安全代理/JSCode + 联网 + 备案域名 | **GCJ-02**（国测局加密偏移） | 不随包；**未实测** |
+| Google Maps JavaScript API `maps3d` | 你自备合法 Key + 计费账号 + 联网 | **WGS84** | 不随包；**未实测** |
+| AWS Terrarium / Mapzen 公开高程瓦片 | 联网；运行时可选拉取 | 经纬度 + 高程 | 不随包、不缓存、未验收 |
 
-## 数据真实性
+三条硬规则：
 
-- `VERIFIED`：公开事实、尺度、时间、统计指标。
-- `SIMULATED`：用于 Demo 的局部地形细节、建筑 footprint、道路细部与空间补全；由真实道路/航拍/规划关系约束，但不宣称测绘级精度。
-- Google Maps / Earth / Photorealistic 3D Tiles 未被抓取、缓存或离线再分发。
+1. **离线只修饰“概念场景与随包数据”**，不要写成“离线也能看真实地形”。
+2. 在线底图**不在同一坐标系统**（GCJ-02 / WGS84 / 局部坐标），不得把在线底图与离线几何叠加后声称“已配准”。
+3. 断网、无 Key、未备案时，在线入口会失败或降级——这是预期行为，不是 bug；演示前请先确认网络与授权。
 
-## 数据库重建
+详见 `docs/版本声明与发布口径.md`。
+
+---
+
+## 5. 版本与发布口径（VA-01）
+
+唯一真源：`config/release.json` → `version = "35.0.0"`。
+
+| # | 声明处 | 文件 | 所有方 | 状态 |
+|---|---|---|---|---|
+| 1 | manifest | `config/project_manifest.json`、`config/build_manifest.json` | product-manager | ✅ 已同步 |
+| 2 | DB 发布声明 | `assets/data/release_manifest.json`（DB 二进制不可改，DB 内 `metadata.version=6.0.0` 是**数据模型版本**） | product-manager | ✅ 已同步 |
+| 3 | README | `README.md`（首行 `<!-- release:35.0.0 -->`） | product-manager | ✅ 已同步 |
+| 4 | 页脚 | `index.html:237` `<footer id="releaseFooter">` 的 `data-release-version` | uiux-designer | ✅ 已落地（5/5 全绿） |
+| 5 | JS 常量 | `assets/js/app.js:3` `window.SPATIAL_RELEASE` | uiux-designer | ✅ 已落地（`assets/js/ui/truth-bar.js` 读取并显示） |
 
 ```bash
-python database/generate_v6_seed.py
-python database/build_database.py
-python database/export_frontend_bundle.py
-python qa/validate_project.py
+python analysis/tools/check_version.py          # 人类可读
+python analysis/tools/check_version.py --json   # 机器可读（给 QA 的 T1 用）
 ```
 
-## 项目结构
+脚本同时检查：五处版本一致、README 相对链接 0 断链、README 无越界卖点词、`real_elevation`/`offline_roads` 状态未被篡改、DB 数据模型版本与声明一致。
+
+**升级版本怎么做**：改 `config/release.json` 的 `version`/`generated_at` → 同步上表五处 → 重跑脚本到 5/5 → 更新 `docs/P0台账.md` 与 `qa/v35/README.md` 里的版本行。详见 `docs/版本声明与发布口径.md`。
+
+> 历史版本号 `10.0-pixel-freight-route-evidence`（V10 代号）与 `6.0.0`（数据模型）**不是发布版本**，已分别在 manifest 与 DB 处标注说明。
+
+---
+
+## 6. 证据在哪（不要只看截图数字）
+
+| 产物 | 位置 | 说明 |
+|---|---|---|
+| V35 验收标准与评分卡 | `analysis/验收标准与评分卡.md` | 7 个目标 AC-1…AC-7、五道机制 T1–T5、评分卡与一票否决 |
+| V35 问题清单（88 项） | `analysis/3D建模问题总清单.md` | 26 个 P0 / 42 P1 / 18 P2 / 2 P3 |
+| 19 个历史 P0 台账 | `docs/P0台账.md` | 逐条状态、关闭判据、证据、owner |
+| QA 证据包规范 | `docs/QA证据包规范.md`、`qa/v35/README.md` | 目录、命名、manifest 字段、复跑方式 |
+| 历史 QA 产物 | `qa/` | V21–V34 的 JSON/PY 证据；**注意**：102 项 Chromium 检查是**离线注入式（set_content）DOM/交互检查**，不是真实 `http://` 导航，也不是真实 GPU |
+
+**关于“102 项通过 / 34 张截图”的正确说法**：在 `about:blank` 注入同源 HTML/CSS/JS 的离线模式下完成 102 项 DOM 与交互检查（`qa/V33_浏览器验收摘要.json` 的 `method` 字段可核）；真实 HTTP 导航、真实 GPU、真机与真实在线 SDK 鉴权**均未验证**。不得把这句话简化成“真实浏览器端到端通过”。
+
+QA 复跑入口（V35 起）：
+
+```bash
+python analysis/tools/check_version.py --json   # T1 静态真值：版本/链接/数据状态
+# T2/T3/T4 由测试组在 qa/v35/ 下按 docs/QA证据包规范.md 产出
+```
+
+---
+
+## 7. 已知缺口（发布前必须逐条披露）
+
+1. **无真实 DEM** → 地形为模拟，禁止“真实高程”表述（`real_elevation = null`）。
+2. **无开放路网** → 只有道路名与连接方向，无端到端可导航拓扑。
+3. **无真实 GPU 验收** → WebGL2 管线默认关闭，走 Canvas 兼容路径；对外称“实验管线”，不得称“高写实已验收”。
+4. **无真机 / 无真实 http 导航验收** → 移动端只有 headless 视口检查。
+5. **在线地图未实测** → 无 Key、无备案、无计费验证。
+6. **无照片素材** → 实景模块已停用，包内 0 张。
+7. **GLB 未接入运行时** → 仅离线可导入资产（deprecated_at_runtime）。
+8. **许可已定（不再是缺口）** → 采用「保留所有权利 + 只读演示许可」，见 [`LICENSE`](LICENSE)：可原样完整分发用于学习/评审/验收，**禁商用、禁修改版再分发、禁抽资产**；CC BY-SA 照片与地形数据源各依原许可。选型理由（不用 MIT 以免与 copyleft 数据混用冲突）见 [`NOTICE`](NOTICE) §8。
+9. **P0 未闭环 9 条** → 19 个历史 P0 中仍有 9 条为 `PENDING`（详见 `docs/P0台账.md`），因此**当前不满足评分卡“P0 未闭环 = 0”的通过线**。
+10. **数字口径已按勘误修订** → 625/1420 双值、塔高桥宽不可作真实值、坡度 64.8°、桥下切口 34/19/35/7；以 [`analysis/账本勘误_geo复核.md`](analysis/账本勘误_geo复核.md) 为准，88 项清单正文为旧口径。
+
+完整门禁：`analysis/验收标准与评分卡.md` §3–§5；P0 收口：`docs/P0台账.md`。
+
+**另加运行时门禁（2026-12-04 事故后新增）**：`assets/js/scene/engine.js` 被重复写入期间曾出现 `SyntaxError`
+与页面 `TypeError: NS.Engine is not a constructor`（整页白屏）。因此发布前必须双跑：
+
+1. 静态：`python analysis/tools/check_version.py`（V-8 组：全量 40 个 JS 的 `node --check` + `index.html` 脚本引用可达 + 构造函数配对）；
+2. 运行时：T3 必须在真实 chromium 下采集 `page_errors` / `console_errors` / `unhandled_rejections`，**三者必须为空数组**（见 `docs/QA证据包规范.md` 附录）。
+   静态语法检查**抓不到**“构造函数缺失”这类运行时错误，只有 T3 能抓。
+
+---
+
+## 8. 署名、许可与合规
+
+- 作者：**陈俊良**
+- 数据提供：**中央民族大学新闻与传播学院赴贵州省“大国工程”调研团 联合 贵州民族大学“聚力黔山 共结籽情”实践团**
+- 合规声明与第三方许可/署名：见 [`NOTICE`](NOTICE)
+- **许可（VA-41 4/4）**：见 [`LICENSE`](LICENSE) —— 保留所有权利 + 只读演示许可（可原样完整分发用于学习/评审/验收；禁商用、禁修改版再分发、禁抽资产）；包内 CC BY-SA 照片与 Mapzen/Tilezen 等地形源各依原许可，不受 `LICENSE` 限制。机器可读摘要：`config/release.json` → `license`。
+- 数据来源与授权细节：见 [`docs/地形数据来源与授权.md`](docs/地形数据来源与授权.md) 与 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md)
+- **非测绘声明**：本产品不是测绘成果，不提供测绘级坐标/高程，不用于工程规划、执法取证与导航。
+- **在线地图条款**：高德 / Google 的地图数据受其各自服务条款约束；本项目不预取、不缓存、不再分发其瓦片或 SDK 响应。
+- **开源许可边界**：无 Node 依赖、无 npm 包；第三方仅限公开 API 与公开数据源，逐条列于 `NOTICE`。
+
+---
+
+## 9. 目录结构（V35）
 
 ```text
-index.html
-assets/
-  css/ tokens.css layout.css components.css cinematic.css prologue.css drive-v7.css
-  data/database.bundle.js
-  js/ math.js state.js db.js scene/engine.js drive/route.js drive/controller.js drive/drive-ui.js ui/ui.js app.js
-database/
-  spatial_demo.db schema.sql seed_data.json generate_v6_seed.py
-  build_database.py export_frontend_bundle.py
-backend/
-  static_host.py health_check.py
+index.html                    入口（唯一 owner：uiux-designer）
+README.md                     本文件（版本/口径/证据入口）
+NOTICE                        许可、署名、非测绘与第三方声明
+LICENSE                       All Rights Reserved + 只读演示许可（中文正文为准）
 config/
-docs/
-qa/
+  release.json                ★ 版本唯一真源（五处声明的源头）
+  project_manifest.json       产品声明（features / truth_policy / data_status）
+  build_manifest.json         构建声明（counts / ux_audit / glb_assets）
+  terrain_sources_v24.json    地形数据源状态（两站点 not_downloaded）
+assets/
+  css/  js/                   前端资源（不构建，直接引用）
+  data/                       database.bundle.js、real_elevation.js、offline_roads.js、
+                              release_manifest.json（DB 侧发布声明）
+  models/                     v32_asset_manifest.json + 两个 deprecated GLB
+database/                     spatial_demo.db / schema.sql / 构建与导出脚本
+docs/                         架构、数据来源、DEM 说明、V16–V35 各版说明、P0 台账、版本口径
+analysis/                     问题总清单、验收评分卡、执行计划、tools/check_version.py
+qa/                           历史 QA 产物；V35 证据包规范见 qa/v35/README.md
 ```
+
+数据库重建（仅在需要时，普通演示**不需要**这一步）：
+
+```bash
+python database/build_database.py
+python database/export_frontend_bundle.py
+```
+
+> ⚠️ V35 **不允许**改数据库二进制。发布版本由 `config/release.json` 声明；DB 内 `metadata.version=6.0.0` 是数据模型版本，改动需先经 lead 批准。
+
+**文件维护归属**（改之前先看 owner，避免多人同时写同一文件）：
+
+| 文件 / 目录 | 维护方 | 备注 |
+|---|---|---|
+| `README.md`、`docs/P0台账.md`、`docs/版本声明与发布口径.md`、`docs/QA证据包规范.md`、`docs/V35_W0_版本单一源自检记录.md`、`config/release.json`、两份 `config/*manifest*`、`NOTICE` | 产品组（product-manager） | 本组只写这些 |
+| `docs/CRS.md`、`config/terrain_sources_v24.json`、`config/terrain_data_manifest.json`、`assets/data/geographic_anchors.js`、`assets/data/core_geography.geojson` | geo-surveyor | **本 README 只引用，不改写** |
+| `assets/data/geo_claims.json`、`analysis/geo/*` | geo-expert | 同上 |
+| `index.html`、`assets/css/*`、`assets/js/app.js`、`assets/js/ui/*` | uiux-designer | 页脚版本与 `SPATIAL_RELEASE` 由其实施 |
+| `assets/js/scene/*`、`assets/js/geo/*` | modeler-3d / geo-surveyor | 本组不碰 JS |
+
+---
+
+## 10. 文档索引
+
+| 想看什么 | 去哪儿 |
+|---|---|
+| 这一版到底缺什么、怎么验 | [验收标准与评分卡](analysis/验收标准与评分卡.md)、[P0 台账](docs/P0台账.md) |
+| 版本号为什么这么定、怎么升级 | [版本声明与发布口径](docs/版本声明与发布口径.md)、[`config/release.json`](config/release.json) |
+| QA 证据怎么放、怎么复跑 | [QA 证据包规范](docs/QA证据包规范.md)、[`qa/v35/README.md`](qa/v35/README.md) |
+| 架构与交互 | [ARCHITECTURE](docs/ARCHITECTURE.md)、[INTERACTION_SPEC](docs/INTERACTION_SPEC.md) |
+| 数据来源与 DEM 现状 | [DATA_SOURCES](docs/DATA_SOURCES.md)、[地形数据来源与授权](docs/地形数据来源与授权.md)、[DEM 集成说明](docs/DEM_真实高程集成说明.md) |
+| 坐标系、锚点与地形数据清单（**只读引用，维护方 geo-surveyor**） | [CRS](docs/CRS.md)、`assets/data/geographic_anchors.js`、`config/terrain_data_manifest.json`、`config/terrain_sources_v24.json`、`assets/data/core_geography.geojson` |
+| 数字口径的勘误（**最高优先级**） | [账本勘误_geo复核](analysis/账本勘误_geo复核.md)、`assets/data/geo_claims.json`（归 geo-expert） |
+| GLB 资产 | [GL 模型导入说明](docs/V32_GL模型导入说明.md)、[`v32_asset_manifest.json`](assets/models/v32_asset_manifest.json) |
+| 发布声明（机读） | [`project_manifest.json`](config/project_manifest.json)、[`build_manifest.json`](config/build_manifest.json)、[`release_manifest.json`](assets/data/release_manifest.json) |
+| 88 项问题原清单 | [3D 建模问题总清单](analysis/3D建模问题总清单.md) |
+| 逐版历史（V16–V34） | `docs/` 下的 `V*` 文档；当前发布口径只认本 README 与 `config/release.json` |
+
+---
+
+## 11. 变更记录（V35，本文件）
+
+- 删除首行指向不存在文件 `README_V13_请先阅读.md` 的死链（G02）。
+- 版本从 V7/V6 堆叠口径收敛为 `35.0.0` 单一源，并新增五处一致性校验脚本（A01/G01/D07，VA-01）。
+- 明确离线/在线边界与坐标系统差异（A10，VA-10）。
+- 真实高程、开放路网、GPU、照片、在线地图改为逐条显式披露，禁止反向宣传（G03/F08/F01，VA-19）。
+- GLB 裁决：保留文件、标记 `deprecated_at_runtime`、网页不加载（F08）。
+- 新增 19 个历史 P0 台账与 V35 QA 证据包规范（G04/G06，VA-34/VA-40）。
+- 新增 `NOTICE` 与合规边界（G12，VA-41）。
+
+> 早期版本说明保留在 `docs/` 内作为历史记录，但**不再作为对外口径**。任何与本 README 冲突的旧文档，以本 README + `config/release.json` 为准。

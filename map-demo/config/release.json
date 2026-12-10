@@ -1,0 +1,265 @@
+{
+  "schema": "release-manifest-v1",
+  "$comment": [
+    "V35 唯一版本真源（single source of truth）。禁止在任何其它文件里自行定义发布版本号。",
+    "任何版本变更：只改本文件的 version / generated_at，然后按 declarations 逐处同步，",
+    "最后运行 `python analysis/tools/check_version.py`，必须 5/5 PASS 才能交付。",
+    "本文件是事实声明，不是营销文案：data_status 中任何 MISSING 都不许在对外材料里改写成已具备。"
+  ],
+  "product": {
+    "name": "黔境 · 大国工程志",
+    "name_en": "Guizhou Spatial Cinema",
+    "subject": "FAST 中国天眼 + 花江峡谷大桥 双站点概念三维空间叙事",
+    "author": "陈俊良",
+    "data_provider": "中央民族大学新闻与传播学院赴贵州省“大国工程”调研团联合贵州民族大学“聚力黔山 共结籽情”实践团",
+    "kind": "纯静态离线 Web 概念演示（无构建 / 无 npm / 无 Blender）"
+  },
+  "version": "35.0.0",
+  "version_label": "V35",
+  "release_channel": "concept-preview",
+  "release_channel_note": "概念演示版：可演示、可复跑、不可作为测绘成果或导航产品交付",
+  "license": {
+    "file": "LICENSE",
+    "type": "All Rights Reserved + Read-Only Demo License",
+    "type_zh": "保留所有权利 + 只读演示许可",
+    "authoritative_language": "zh",
+    "grants": [
+      "为非商业目的查看、运行、离线部署",
+      "原样完整分发本包（须附带 LICENSE 与 NOTICE）",
+      "在论文/报告/评审中引用与截图（须保留署名与非测绘声明）"
+    ],
+    "prohibits": [
+      "商业使用（收费产品、客户交付物、广告素材、托管服务）",
+      "再分发修改版",
+      "抽取代码/几何/数据/照片清单用于其他项目或训练集",
+      "移除或改写署名、NOTICE、页面非测绘声明、版本标识",
+      "用于测绘、勘界、报建、施工放样、导航、自动驾驶、应急指挥、保险定损或任何安全攸关用途"
+    ],
+    "third_party_override": "CC BY-SA 照片、Mapzen/Tilezen 等数据源、高德/Google 在线 SDK 各自遵循原许可，不受本许可限制",
+    "rationale": "不用 MIT/CC BY-SA 全覆盖：包内 CC BY-SA 照片为 copyleft，与宽松代码许可混用会产生再分发义务冲突",
+    "va": "VA-41",
+    "status": "present"
+  },
+  "generated_at": "2026-12-04",
+  "data_asof": "2026-08-22",
+  "data_asof_detail": {
+    "database_bundle": "2026-08-22",
+    "build_manifest": "2026-10-22",
+    "note": "data_asof 取数据库内容时间（最保守口径）。build_manifest 更晚生成，但描述的是同一数据集，不代表数据更新。",
+    "confidence": "low",
+    "why_low": "仅有数据库 metadata 自述时间，无独立取证（无外部数据快照哈希链）"
+  },
+  "data_schema_version": "6.0.0",
+  "data_schema_version_source": "database/spatial_demo.db => table metadata, key 'version'",
+  "data_schema_version_note": [
+    "数据库二进制在 V35 中只允许**追加 nullable 列**（无 sqlite3 迁移许可）；DB 内 metadata.version 仍是 6.0.0。",
+    "V35 W1 追加的列是 building_instances.height_basis TEXT（可空），属追加式变更，不改变既有列语义，因此数据模型版本不上调。",
+    "6.0.0 是**数据模型版本**（表结构 + 字段语义），不是发布版本。发布版本由本文件的 version 承载，",
+    "并由 assets/data/release_manifest.json（与 database.bundle.js 同目录的发布声明）对外声明。",
+    "database/seed_data.json 与 database/schema.sql 必须**同版本配套**：旧 seed + 新 schema 会因列不匹配导致 build_database.py 报错。",
+    "check_version.py 会校验：DB 内 6.0.0 == 本文件 data_schema_version，防止有人静默换库。"
+  ],
+  "declarations": [
+    {
+      "id": "manifest",
+      "owner": "product-manager",
+      "meaning": "机器可读构建声明",
+      "files": [
+        "config/project_manifest.json",
+        "config/build_manifest.json"
+      ],
+      "pointer": "release.version 与 version",
+      "expected": "35.0.0",
+      "in_package": true
+    },
+    {
+      "id": "db",
+      "owner": "product-manager",
+      "meaning": "数据库侧发布声明（DB 二进制不可改，按约定用同目录 manifest 声明发布版本；DB 内部 metadata.version 只承载 data_schema_version）",
+      "files": [
+        "assets/data/release_manifest.json"
+      ],
+      "pointer": "version",
+      "expected": "35.0.0",
+      "in_package": true,
+      "cross_check": "database/spatial_demo.db:metadata.version == data_schema_version (6.0.0)"
+    },
+    {
+      "id": "readme",
+      "owner": "product-manager",
+      "meaning": "人类可读入口",
+      "files": [
+        "README.md"
+      ],
+      "pointer": "首行标记 <!-- release:35.0.0 --> 与正文版本行",
+      "expected": "35.0.0",
+      "in_package": true
+    },
+    {
+      "id": "footer",
+      "owner": "uiux-designer",
+      "meaning": "页面页脚可见版本（index.html 唯一 owner 是 uiux，PM 不写 HTML）",
+      "files": [
+        "index.html"
+      ],
+      "pointer": "<footer id=\"releaseFooter\"> 内 data-release-version=\"35.0.0\"",
+      "expected": "35.0.0",
+      "in_package": true,
+      "declared_at_line": 237,
+      "request": "已由 uiux-designer 落地：index.html:237 <footer id=\"releaseFooter\"> 含 data-release-version=\"35.0.0\"（--strict 校验已 PASS）"
+    },
+    {
+      "id": "code",
+      "owner": "uiux-designer",
+      "meaning": "JS 运行时版本常量（由 uiux 在 assets/js/app.js 定义；PM 不写 JS）",
+      "files": [
+        "assets/js/app.js"
+      ],
+      "pointer": "window.SPATIAL_RELEASE = { version: \"35.0.0\", ... }",
+      "expected": "35.0.0",
+      "in_package": true,
+      "declared_at_line": 3,
+      "request": "已由 uiux-designer 落地：assets/js/app.js:3 定义 window.SPATIAL_RELEASE，assets/js/ui/truth-bar.js:39 读取；全仓仅一处定义（校验已 PASS）"
+    }
+  ],
+  "data_status": {
+    "real_elevation": {
+      "state": "MISSING",
+      "value": "null",
+      "evidence": "assets/data/real_elevation.js:1 => window.SPATIAL_REAL_ELEVATION = null",
+      "detail": "两个站点（FAST 106.8566259/25.6528077、花江 105.588056/25.704722）的 DEM 均为 not_downloaded",
+      "evidence2": "config/terrain_sources_v24.json => sites[].current_dem_status = \"not_downloaded\"",
+      "consequence": "地形为明确标示的模拟地形；不得在任何对外材料中写“真实高程已接入/可查看真实地形”"
+    },
+    "terrain": {
+      "state": "SIMULATED",
+      "detail": "程序化模拟地形（10090 个采样点），非 DEM 网格，非测绘",
+      "evidence": "config/build_manifest.json counts.terrain_samples = 10090；config/terrain_sources_v24.json default_status = simulated_terrain_until_real_dem_import"
+    },
+    "offline_roads": {
+      "state": "MISSING",
+      "detail": "开放真实路网为空，只能用公开道路名与连接方向做事实陈述，不能证明现实可达行车路线",
+      "evidence": "assets/data/offline_roads.js:1 => SpatialApp.OpenRoads.status = \"missing\", lines = []"
+    },
+    "glb_assets": {
+      "state": "DEPRECATED_AT_RUNTIME",
+      "runtime_uses_file": false,
+      "detail": "两个 GLB（40654/356 面）保留为离线可导入资产，网页运行时从不加载；场景几何全部为 JS 程序化生成",
+      "evidence": "assets/models/v32_asset_manifest.json => assets[].runtime_uses_file = false"
+    },
+    "photography": {
+      "state": "NOT_BUNDLED",
+      "detail": "包内照片 0 张，实景照片模块已于 V13 停用；不存在“现场实景离线可看”的能力",
+      "evidence": "config/build_manifest.json counts.media_assets = 0；photography_downloaded_to_project = 0"
+    },
+    "online_providers": {
+      "state": "NOT_TESTED",
+      "detail": "高德 / Google 3D 在线地图仅为可配置实验入口，需要使用者自备合法 Key、备案域名/安全代理与配额，且属于与服务商不同的坐标系统",
+      "evidence": "config/build_manifest.json online_providers => \"live auth not tested\""
+    },
+    "gpu_render": {
+      "state": "NOT_VALIDATED",
+      "detail": "无真实 GPU 验收证据：无真实着色器编译、无 p50/p95 帧时间、无深度附件截图；WebGL2 管线默认关闭、走 Canvas 兼容路径",
+      "evidence": "qa/V33_浏览器验收摘要.json => webgl2_available = false；config/build_manifest.json ux_audit.real_terrain_tiles_loaded = false"
+    },
+    "terrain_3d_v36": {
+      "state": "DERIVED",
+      "detail": "V36 真视 3D 预览层使用 Terrarium z14 公开 DEM（30 m 源，双线性重采样到 8.6/17.2 m 网格），非测绘；V35 概念画布地形仍为 SIMULATED，两者在真值条中分别标注",
+      "evidence": "config/v36_feature.json；config/terrain_sources_v24.json => v36_public_dem.status=IMPORTED；assets/data/dem_huajiang_v36.js",
+      "consequence": "可在 3D 模式写「公开 DEM 派生三维地形」，不得写「真实地形/实测高程/测绘成果」"
+    }
+  },
+  "truth_policy": {
+    "VERIFIED": "有公开来源可核的事实数据（名称、尺度、时间、公开统计）",
+    "SIMULATED": "受公开关系约束的 MVP 概念几何，非测绘精度",
+    "CONCEPTUAL": "纯概念/教学构造，不指向任何真实现场实体或实测值",
+    "MISSING": "本包未取得该数据，界面必须灰显并说明，不得用模拟值冒充",
+    "GLB": "可导入资产，网页运行时不加载（deprecated_at_runtime）"
+  },
+  "claim_policy": {
+    "authority": "analysis/账本勘误_geo复核.md（geo-expert 复核结论；与 88 项清单冲突时以勘误为准，ID 不变）",
+    "evidence_pack": "assets/data/geo_claims.json（32 claims / 7 checks / 6 裁定）；复跑 node analysis/geo/tools/validate_claims.js",
+    "dual_value_required": [
+      "625 m = 桥面距水面净空：有公开来源（贵州省交通运输厅 2025-09-29），属 VERIFIED；必须写成「公开口径 625 ｜ 场景渲染 650 ｜ 差 10 m ｜ 非实测」双值形式",
+      "1420 m = 主跨：同为上述公开来源，VERIFIED；同样须注明场景并非实测"
+    ],
+    "value_must_be_conceptual": [
+      "塔高：公开来源缺失，DB 260 / 渲染 285 / GLB 874 三值皆 UNVERIFIED；不得在 UI/文档显示为真实值",
+      "桥面宽：无公开来源，禁止作为真实值显示"
+    ],
+    "scene_grid_only": [
+      "网格最大坡度 212.9% 折合 64.8°（arctan 2.129），不是 46.6°；仅 3/9384 格 >200%（0.03%），中位 29.7%（16.6°）",
+      "桥下切口站点口径 = 34 站河槽 / 19 站恰 627 m / 35 站受削 / 7 站仍 >600 m（净空中位 23 m）；禁止再用「48/58」",
+      "道路点与地形高差须分站点：FAST −52.1~+83.9 m、花江 −110.6~+719.8 m；禁止把两段拼接成一个区间"
+    ],
+    "rule": "凡来自场景网格的坡度/高差/净空，一律标「场景网格口径」；公开工程指标与场景值必须同时出现且可解释差值。真实 DEM 未下载期间，验收一票否决项是「宣称真实」，不是「没有真实数据」。"
+  },
+  "banned_claims": [
+    "真实高程（作为已具备能力）",
+    "真实地形",
+    "实测（泛指，不含「非实测/未实测」语境时禁止）",
+    "实测 625 / 实测 1420",
+    "净空 625 m（单值、不带公开/场景双值）",
+    "真实塔高 / 真实桥面宽（无公开来源）",
+    "以 212.9% 称 46.6°，或以「48/58 站」计桥下切口",
+    "测绘级 / 测绘精度 / 测绘成果",
+    "高写实（作为已验收的渲染能力）",
+    "AAA / 3A 视觉成品 / 电影级成品",
+    "现场实景已随包提供",
+    "可作真实路线导航",
+    "以 212.9% 坡度作为实测/验证值（应为场景网格口径：最大 64.8°、仅 3/9384 格 >200%、中位 29.7%）",
+    "以「19 个桥墩净空」为统计口径（应为桥下切口站点 34/19/35/7、净空中位约 23 m）",
+    "把 ±150 m 崖壁/峰丛误差当作实测误差（是模型估计，非实测）",
+    "以 625 m 作为场景渲染值或实测值（场景渲染 650，差 10 m，非实测）"
+  ],
+  "offline_online": {
+    "default_mode": "OFFLINE",
+    "offline_scope": [
+      "概念三维场景、站点锚点、空间资料卡、时间轴、驾驶概念演示、FAST 科普",
+      "全部随包：index.html + assets/css + assets/js + assets/data/database.bundle.js"
+    ],
+    "online_scope": [
+      "高德 JS API 2.1Beta 地形模式（需自备 Key + 安全代理/JSCode + 联网）",
+      "Google Maps JavaScript API maps3d（需自备 Key + 计费 + 联网）",
+      "AWS Terrarium / Mapzen 公开高程瓦片（运行时可选拉取，未验收、未缓存、未随包）"
+    ],
+    "crs_divergence": "离线场景为局部平面坐标；高德为 GCJ-02（国测局加密偏移），Google 为 WGS84。在线底图与离线几何不在同一坐标系统，不得叠加后声称“配准一致”。",
+    "rule": "对外统一表述为：默认离线；在线地图是可选增强，缺 Key/断网/未备案时不可用，且与离线场景不是同一坐标系。"
+  },
+  "release_criteria": {
+    "doc": "analysis/验收标准与评分卡.md §3-§5",
+    "pass_line": "总分 >= 85 且 P0 未闭环 = 0 且 P1 未闭环 <= 2（书面豁免）",
+    "hard_gates": [
+      "5 处版本一致（check_version.py 全绿）",
+      "README 相对链接 0 断链",
+      "real_elevation 为 null 时全仓禁止“真实高程”卖点",
+      "GLB 不接入就必须标 deprecated 且文档一致",
+      "QA 证据随包且第三人可按 manifest 复跑"
+    ]
+  },
+  "known_gaps": [
+    "2D 概念画布的 DB 地形仍为模拟（真实 DEM 仅接入 V36 3D 预览层，公开源 30 m，非测绘）",
+    "开放路网未接入（missing）",
+    "无真实 GPU / 真机 / 真实 http 导航验收",
+    "在线地图 Key 未提供、未实测",
+    "包内无照片素材（0 张）",
+    "DB 二进制版本停留在数据模型 6.0.0（发布版本由本文件声明）"
+  ],
+  "documents": {
+    "入口": "README.md",
+    "版本契约": "docs/版本声明与发布口径.md",
+    "P0 台账": "docs/P0台账.md",
+    "QA 证据规范": "docs/QA证据包规范.md",
+    "问题清单": "analysis/3D建模问题总清单.md",
+    "验收标准": "analysis/验收标准与评分卡.md",
+    "执行计划": "analysis/产品小组与执行计划.md",
+    "合规": "NOTICE",
+    "许可": "LICENSE",
+    "合规清单": "NOTICE §8（VA-41 4/4）",
+    "冻结清单": "analysis/FREEZE.json",
+    "验收报告": "analysis/V35_验收报告.md",
+    "证据包入口": "qa/v35/README.md",
+    "版本自检记录": "docs/V35_W0_版本单一源自检记录.md",
+    "账本勘误（数字权威）": "analysis/账本勘误_geo复核.md"
+  }
+}

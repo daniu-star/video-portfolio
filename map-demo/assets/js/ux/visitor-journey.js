@@ -42,6 +42,7 @@ const Journey={opened:false,lastFocus:null,
   if(action==='story'){NS.App.toggleStory();NS.UI.toast(NS.state.story?'自动故事播放中：再次点击可暂停':'自动故事已暂停');return}
   if(action==='data'){NS.UI.openDatabase();return}
   if(action==='theme'){const names=['nebula','solar','aurora'],idx=names.indexOf(NS.state.theme),next=names[(idx+1)%names.length];NS.setState({theme:next});document.body.dataset.theme=next;NS.UI.renderTimeline();NS.UI.toast('视觉主题：'+NS.DB.themes[next].name);return}
+  if(action==='timeline'){NS.App.startTimelineFocus();NS.UI.toast('时间轴：拖动下方滑块查看建设演化，按 Esc 退出');return}
   if(action==='help'){NS.Geo.showDialog('geoHelp');return}
  },
  syncInspector(){const collapsed=document.body.classList.contains('inspector-collapsed');$('inspectorToggle').setAttribute('aria-expanded',String(!collapsed));$('inspectorToggle').querySelector('span').textContent=collapsed?'展开地点资料':'收起资料面板'},

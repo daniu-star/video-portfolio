@@ -1,0 +1,134 @@
+/* V36 真视 3D 模式样式：只在 body.v36-true3d 下生效，不改变 V35 概念画质外观。
+ * 目标：
+ *  1) 真值条由 1240×274 全宽面板收为左上角紧凑条（实测 p50 从 45 提到 88），不遮挡地形；
+ *  2) 去掉 V35 给 Canvas 叠加的 contrast/saturate 滤镜，避免与渲染器自身色调映射重复；
+ *  3) 关掉装饰性全屏渐变/颗粒在 3D 模式下对画面的压暗（保留 UI 层）；
+ *  4) 3D 模式下隐藏与 3D 重复的 2D 场景说明层（grain/scan/time-aura），它们只是概念画质的氛围。 */
+
+/* 1. 画布：渲染器已做色调映射，禁止二次滤镜 */
+body.v36-true3d #cinematicTerrainCanvas {
+  filter: none !important;
+}
+
+/* 2. 真值条：左上紧凑条，去掉 backdrop-blur（WebGL 上开销大且会压暗） */
+body.v36-true3d #dataTruthBar {
+  top: 64px !important;
+  bottom: auto !important;
+  left: 12px !important;
+  right: auto !important;
+  width: min(92vw, 560px) !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 8px 12px !important;
+  border: 1px solid rgba(255, 255, 255, .16) !important;
+  border-radius: 10px !important;
+  background: rgba(8, 18, 24, .78) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .35) !important;
+}
+
+/* 3D 模式下折叠态的摘要只留两行，deck 卡不显示 */
+body.v36-true3d #dataTruthBar.is-collapsed #w3Deck { display: none !important; }
+body.v36-true3d #dataTruthBar.is-collapsed .v35-truth-summary {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  margin: 6px 0 0 !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+body.v36-true3d #dataTruthBar.is-collapsed .v35-truth-head {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+/* 摘要里的每行原本是块级，导致 line-clamp 失效（移动端 251px 高）；3D 模式改成行内流，真正压到 2 行。 */
+body.v36-true3d #dataTruthBar.is-collapsed .v35-truth-summary .v35-sum-row {
+  display: inline !important;
+}
+body.v36-true3d #dataTruthBar.is-collapsed .v35-truth-summary .v35-sum-row + .v35-sum-row::before {
+  content: " · ";
+  opacity: .55;
+}
+
+/* 展开态仍允许完整阅读，但同样不铺满屏幕 */
+body.v36-true3d #dataTruthBar:not(.is-collapsed) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-image: none !important;
+  background: rgba(8, 18, 24, .92) !important;
+}
+
+/* 3. 概念画质的氛围层在 3D 模式下不叠加（它们只服务于 Canvas2D 画面） */
+body.v36-true3d .grain,
+body.v36-true3d .scan,
+body.v36-true3d .time-aura { display: none !important; }
+body.v36-true3d main.app::before,
+body.v36-true3d main.app::after { display: none !important; }
+body.v36-true3d main.app { background: none !important; }
+body.v36-true3d .world { background: #05080f !important; }
+body.v36-true3d .world::after { display: none !important; }
+
+/* 4. 3D 模式按钮组：与右侧既有按钮列对齐 */
+body.v36-true3d .v36-true3d-btn {
+  background: rgba(12, 24, 32, .86) !important;
+  border-color: rgba(126, 224, 255, .55) !important;
+  color: #eaf7ff !important;
+}
+
+/* 5. 移动端：紧凑条不超过 92vw，按钮保持 44×44 */
+@media (max-width: 900px) {
+  body.v36-true3d #dataTruthBar.is-collapsed {
+    top: 56px !important;
+    left: 8px !important;
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+  body.v36-true3d #dataTruthBar.is-collapsed .v35-truth-summary { font-size: 13px !important; }
+  body.v36-true3d .v36-true3d-btn,
+  body.v36-true3d .v36-reset-btn { min-width: 44px !important; min-height: 44px !important; }
+  body.v36-true3d .v36-truth {
+    max-width: calc(100vw - 16px) !important;
+    font-size: 12px !important;
+  }
+}
+
+/* V36：真视 3D 是独立渲染层，2D 专用的浮层在 3D 下会遮挡画面中央，隐藏之（不影响 2D 默认体验）。 */
+body.v36-true3d #v27BoatBoard,
+body.v36-true3d #v28RenderHud { display: none !important; }
+
+/* 5. 3D 模式默认紧凑：五问仍在摘要里逐条可读，但完整事实表折叠，避免 560×708 / 359×1211 盖满画面。
+ *    用户点“展开”时加 .v36-expanded，恢复完整 dl（限高 60vh 内部滚动）。 */
+/* V46：3D 默认后，真值条必须仍然五问可读（T3 J1.1 / AC-1 要求 answered>=5）。
+   改为两列紧凑排版，而不是隐藏 body；折叠仍可点“紧凑”收回为只读摘要。 */
+body.v36-true3d #dataTruthBar:not(.v36-expanded) .v35-truth-body {
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px 14px; margin-top: 4px; padding-top: 4px;
+}
+body.v36-true3d #dataTruthBar:not(.v36-expanded) .v35-truth-body > * { margin: 0 !important; }
+body.v36-true3d #dataTruthBar:not(.v36-expanded) .v35-truth-summary { display: none !important; }
+body.v36-true3d #dataTruthBar:not(.v36-expanded) .v35-truth-summary {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 3 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  margin: 6px 0 0 !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+}
+body.v36-true3d #dataTruthBar:not(.v36-expanded) .v35-truth-summary .v35-sum-row { display: inline !important; }
+body.v36-true3d #dataTruthBar:not(.v36-expanded) .v35-truth-summary .v35-sum-row + .v35-sum-row::before {
+  content: " · "; opacity: .55;
+}
+body.v36-true3d #dataTruthBar.v36-expanded {
+  max-height: 60vh !important;
+  overflow: auto !important;
+}
+@media (max-width: 900px) {
+  body.v36-true3d #dataTruthBar:not(.v36-expanded) .v35-truth-summary { font-size: 16px !important; -webkit-line-clamp: 4 !important; }
+}
+
+/* 6. 紧凑态下不显示 w3 图例卡（3D 模式下另有一个更短的 #v36Truth 行内披露） */
+body.v36-true3d #dataTruthBar:not(.v36-expanded) #w3Deck { display: none !important; }

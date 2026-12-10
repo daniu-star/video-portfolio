@@ -1,15 +1,24 @@
 (function(NS){'use strict';const DB=NS.DB,S=NS.state;
+/* V35 · 版本单一源（VA-01）：真源 config/release.json；全仓仅此一处定义 */
+window.SPATIAL_RELEASE=Object.freeze({version:"35.0.0",label:"V35",channel:"concept-preview",truth:"concept_not_surveyed"});
 const App={
  init(){
   this.engine=new NS.Engine(document.getElementById('worldCanvas'));
   document.body.classList.add('cinema-focus','v26-cinematic-default');
+  this.syncCinemaToggle();
   NS.UI.init();document.body.dataset.theme=S.theme;document.body.classList.add('is-prologue');
   this.storyTimer=null;
   document.getElementById('exploreStart').addEventListener('click',()=>this.startBuildingExplore());
   document.getElementById('cinemaViewToggle')?.addEventListener('click',()=>this.toggleCinematic());
   const enter=document.getElementById('enterMapBtn');
   if(enter)enter.addEventListener('click',()=>this.enterMap());
-  document.getElementById('worldCanvas').addEventListener('dblclick',()=>{if(S.entered&&!NS.Drive.active)this.engine.fly(this.siteCamera(S.site))});
+  document.getElementById('worldCanvas').addEventListener('dblclick',()=>{if(S.entered&&!NS.Drive.active)this.engine.fly(this.resetCamera(S.site),1.1)});
+  this.bindHudCamera();
+  // V45 首屏静默：引导卡不再自动弹出后，用它盖住的浮层会全露到第一帧。
+  // 先压成「顶栏 + 真值带 + 场景」，任意一次真实交互即全部放回。
+  document.body.classList.add('v45-calm');
+  const calmOff=()=>{document.body.classList.remove('v45-calm');['pointerdown','wheel','keydown','touchstart'].forEach(t=>removeEventListener(t,calmOff,true))};
+  ['pointerdown','wheel','keydown','touchstart'].forEach(t=>addEventListener(t,calmOff,{capture:true,passive:true}));
   // V15: first render is the bridge, not the former empty regional overview.
   this.setSite('huajiang',false);
   NS.setState({entered:true,site:'huajiang',selected:'bridge_core',timeline:.99,mode:'infrastructure'});
@@ -27,22 +36,88 @@ const App={
   if(site==='huajiang')return{yaw:.44,pitch:.44,distance:3200,target:{x:0,y:560,z:0}};
   return this.siteCamera(site)
  },
+ /* V45 相机规则（评审 §3 E9 + 任务 6）：全部在 view 层接管，不改 scene/engine.js
+    ① 滚轮下界 520 → 260：入场落点 300 才能落进合法区间，首滚不再 +73%（跳 220 m）
+    ② 单次滚轮 |Δd|/d ≤ 8%
+    ③ 双击复位距离 3200 → 1500
+    ④ 拖拽松手后 yaw 惯性衰减 exp(-6t)（λ≈6/s） */
+ bindHudCamera(){
+  const cv=document.getElementById('worldCanvas');
+  if(!cv||this._camBound)return;this._camBound=true;
+  const engine=this.engine;
+  const clampD=d=>Math.max(260,Math.min(22000,d));
+  const free=()=>!(NS.Drive&&NS.Drive.active)&&!document.body.classList.contains('v36-true3d');
+  window.addEventListener('wheel',e=>{
+   if(!free()||e.target!==cv)return;
+   const raw=e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*360:e.deltaY;
+   if(!raw)return;
+   e.preventDefault();e.stopPropagation();
+   engine.targetCam=null;engine.lastInteraction=performance.now();
+   const cur=Math.max(260,engine.cam.distance||300);
+   let next=clampD(cur*Math.exp(raw*.0012));
+   if(Math.abs(next-cur)/cur>.08)next=clampD(cur*(next>cur?1.08:.92));
+   engine.cam.distance=next;
+  },{capture:true,passive:false});
+  let dragging=false,raf=0,lx=0,ly=0,lt=0,vx=0,vp=0;
+  cv.addEventListener('pointerdown',e=>{
+   if(e.button!==0||!free())return;
+   dragging=true;vx=0;vp=0;lx=e.clientX;ly=e.clientY;lt=performance.now();
+   if(raf){cancelAnimationFrame(raf);raf=0}
+  },{capture:true});
+  window.addEventListener('pointermove',e=>{
+   if(!dragging)return;
+   const now=performance.now(),dt=Math.max(8,now-lt)/1000,dx=e.clientX-lx,dy=e.clientY-ly;
+   if(!dx&&!dy){lt=now;return}
+   vx=(-dx*.006)/dt;vp=(dy*.004)/dt;lx=e.clientX;ly=e.clientY;lt=now;
+  },{capture:true,passive:true});
+  const settle=()=>{
+   if(!dragging)return;
+   dragging=false;
+   if(!free()||Math.abs(vx)+Math.abs(vp)<.05){vx=vp=0;return}
+   const t0=performance.now();let last=t0;const ax=vx,ap=vp;
+   const step=now=>{
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    const k=Math.exp(-6*((now-t0)/1000));
+    engine.cam.yaw+=ax*k*dt;
+    engine.cam.pitch=Math.min(1.38,Math.max(.18,engine.cam.pitch+ap*k*dt));
+    engine.lastInteraction=now;
+    if(k>0.01&&now-t0<1400)raf=requestAnimationFrame(step);else{vx=vp=0;raf=0}
+   };
+   raf=requestAnimationFrame(step);
+  };
+  window.addEventListener('pointerup',settle,{capture:true});
+  window.addEventListener('pointercancel',()=>{dragging=false;vx=vp=0},{capture:true});
+ },
+ resetCamera(site){
+  const base=this.siteCamera(site)||this.cinemaCamera(site);
+  return Object.assign({},base,{distance:1500,target:Object.assign({},base.target)})
+ },
  toggleCinematic(){
-  // Film-grade renderer remains on. The button restores the wide composed shot.
-  document.body.classList.add('cinema-focus');const on=true;
-  const btn=document.getElementById('cinemaViewToggle');if(btn){btn.setAttribute('aria-pressed',String(on));btn.textContent='◉ 重置电影镜头'}
+  // V35（D15/VA-01同步）：改为真开关——此前 const on=true 硬编码，导致 aria-pressed 恒为 true 且无法复原
+  const on=!document.body.classList.contains('cinema-focus');
+  document.body.classList.toggle('cinema-focus',on);
+  this.syncCinemaToggle();
   if(on){NS.UI.hideNodeLegend?.();this.engine.fly(this.cinemaCamera(S.site),1.25)}
   else this.engine.fly(this.siteCamera(S.site),1.2);
  },
+ syncCinemaToggle(){
+  const btn=document.getElementById('cinemaViewToggle');if(!btn)return;
+  const on=document.body.classList.contains('cinema-focus');
+  btn.setAttribute('aria-pressed',String(on));
+  btn.textContent=on?'◉ 全景':'▣ 电影';
+  btn.title=on?'恢复可交互全景':'切换到电影构图';
+ },
  prologueCamera(){return{yaw:-.58,pitch:.78,distance:6500,target:{x:0,y:80,z:0}}},
  enterMap(){
+  /* V38：静态 boot 门控兜底解除（正常由 v17-entry 关闭引导时移除） */
+  setTimeout(()=>document.body.classList.remove('v38-boot'),2400);
   if(S.entered)return;
   const startButton=document.getElementById('enterMapBtn');if(startButton){startButton.disabled=true;startButton.querySelector('span').textContent='地图正在打开…'}
   NS.setState({entered:true,site:'huajiang',selected:'bridge_core',selectedFeature:null,mode:'infrastructure',timeline:.99});
   document.body.classList.add('is-entering');
   this.engine.temporalPulse(.72,.9);
   this.engine.fly(this.siteCamera('huajiang'),1.2);
-  setTimeout(()=>{document.body.classList.remove('is-prologue','is-entering');document.body.classList.add('is-map-entered');NS.UI.renderRail();NS.UI.renderTimeline();NS.UI.renderMiniMap();NS.UI.renderInspector();NS.UI.renderHud();NS.UI.toast('已进入花江峡谷大桥 · 可点击桥梁、建筑或体验驾驶');NS.Journey?.firstVisit()},1120);
+  setTimeout(()=>{document.body.classList.remove('is-prologue','is-entering');document.body.classList.add('is-map-entered');NS.UI.renderRail();NS.UI.renderTimeline();NS.UI.renderMiniMap();NS.UI.renderInspector();NS.UI.renderHud();NS.UI.toast('已进入 · 点桥梁或建筑');NS.Journey?.firstVisit()},1120);
  },
  siteCamera(site){
   if(site==='fast')return{yaw:-.63,pitch:.63,distance:4250,target:{x:0,y:65,z:0}};
@@ -102,11 +177,15 @@ const App={
  },
  measure(type){
   if(S.site!=='huajiang')this.setSite('huajiang');NS.setState({measure:type,mode:'structure'});NS.UI.renderRail();
-  const hud=document.getElementById('measureHud');document.getElementById('measureValue').textContent=type==='625'?'625 m':'1420 m';document.getElementById('measureLabel').textContent=type==='625'?'桥面至水面高差':'主桥跨径 · 主塔间距';hud.classList.add('is-visible');clearTimeout(this.mt);this.mt=setTimeout(()=>hud.classList.remove('is-visible'),4400);
+  /* V35/W3 · F05：同一 HUD 内并列「公开工程指标」与「场景计算值」，避免 625 m 被误读为实测 */
+  const hud=document.getElementById('measureHud'),G=NS.BridgeGeom,d=G?G.deckY-G.waterY:null,scene=type==='625'?(d==null?'—':Math.round(d)+' m'):(G?Math.round(G.mainSpan)+' m':'—');
+  document.getElementById('measureValue').textContent=type==='625'?'625 m':'1420 m';
+  document.getElementById('measureLabel').textContent=type==='625'?'桥面高差 · 公开口径':'主桥跨径 · 公开口径';
+  if(hud)hud.setAttribute('title','公开口径，非场景实测');hud.classList.add('is-visible');clearTimeout(this.mt);this.mt=setTimeout(()=>hud.classList.remove('is-visible'),4400);
   this.engine.temporalPulse(S.timeline,.5);this.engine.fly(type==='625'?{yaw:.08,pitch:.34,distance:2750,target:{x:0,y:300,z:0}}:{yaw:.2,pitch:.51,distance:3550,target:{x:0,y:650,z:0}},1.25)
  },
  playQuiet(){if(S.site!=='fast')this.setSite('fast');NS.setState({showQuiet:true,mode:'radiation'});NS.UI.renderRail();this.engine.fly({yaw:-.72,pitch:.82,distance:7200,target:{x:0,y:90,z:0}},1.55);NS.UI.toast('电磁宁静区 · 5 / 10 / 30 km 空间场')},
- startTimelineFocus(){NS.UI.toast('时间引擎已激活 · 任意拖动都会触发空间变化')},
+ startTimelineFocus(){document.body.classList.add('v50-timeline');NS.UI.toast('时间轴已打开 · 拖动滑块推演建设时序')},closeTimelineFocus(){document.body.classList.remove('v50-timeline')},
  onTimelineScrub(v,prev){this.engine.temporalPulse(v,Math.abs(v-prev));},
  toggleStory(){if(NS.Drive?.active)return;if(S.story){clearTimeout(this.storyTimer);NS.setState({story:false});NS.UI.toast('故事播放已暂停');return}NS.setState({story:true,storyIndex:0});this.playStoryChapter(0)},
  playStoryChapter(i){

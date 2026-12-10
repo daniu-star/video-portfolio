@@ -21,7 +21,7 @@ class CinematicTerrain3D{
   const fs=`#version 300 es
    precision highp float;
    in vec3 vNormal,vPos;in float vShade,vElevation,vDepth;
-   uniform vec3 uSun,uFog;uniform float uTime;out vec4 outColor;
+   uniform vec3 uSun,uFog,uTint;uniform float uTime,uTintMix,uExposure;out vec4 outColor;
    float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
      return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+1.),f.x),f.y);}
@@ -37,10 +37,10 @@ class CinematicTerrain3D{
      vec3 detailNormal=normalize(n+vec3(gx*.17*(1.+cliff),0.,gz*.17*(1.+cliff)));
      float ndotl=max(.0,dot(detailNormal,sun));
      float rockGrain=noise(uv*.035+vec2(vPos.y*.0015));
-     vec3 forestA=vec3(.084,.195,.146), forestB=vec3(.215,.295,.195);
-     vec3 grassA=vec3(.29,.365,.225),grassB=vec3(.39,.43,.25);
-     vec3 slate=vec3(.31,.32,.30),stone=vec3(.52,.50,.43);
-     vec3 vegetation=mix(forestA,forestB,smoothstep(.2,.78,soil));
+     vec3 forestA=vec3(.075,.161,.227), forestB=vec3(.122,.251,.329);
+     vec3 grassA=vec3(.145,.290,.373),grassB=vec3(.184,.353,.439);
+     vec3 slate=vec3(.055,.120,.160),stone=vec3(.184,.353,.439);
+     vec3 vegetation=mix(forestA,forestB,smoothstep(.2,.78,soil));\n     // E02 elevation bands: four discrete steps survive the lighting math and read as landform terraces.\n     float bandF=floor(clamp(vElevation,0.,.999)*4.)/4.;\n     vegetation=mix(vegetation,mix(forestA,grassB,bandF),.26);
      vegetation=mix(vegetation,mix(grassA,grassB,grain),smoothstep(.22,.74,vElevation)*(.58+.3*grain));
      vec3 geology=mix(slate,stone,smoothstep(.2,.82,rockGrain));
      // Cliff bands run with geological height, resisting the appearance of sprayed-on flat noise.
@@ -55,8 +55,13 @@ class CinematicTerrain3D{
      float horizon=.18*max(0.,dot(detailNormal,normalize(vec3(-sun.x,.15,-sun.z))));
      vec3 color=material*(key+sky*.64+horizon);
      color+=material*vec3(.18,.12,.045)*pow(ndotl,7.)*.23;
+     // J5.1: five maturity stages repaint the landform between a golden survey grade and a
+     // deep-blue built-up grade. Same film stock, different hour; the tint is interpolated
+     // CPU-side so the shader stays branch-free.
+     color=mix(color,uTint,clamp(uTintMix,0.,.85));
+     color*=uExposure;
      // Atmospheric perspective is distance driven, not an indiscriminate blur.
-     float haze=smoothstep(3200.,14600.,vDepth)*.36;
+     float haze=smoothstep(1200.,5200.,vDepth)*.46;\n     if(vDepth>4200.)color*=.90;
      color=mix(color,uFog,haze);
      // ACES-inspired soft shoulder; keep texture intact in daylight.
      color=max(color,vec3(0.));
@@ -69,7 +74,7 @@ class CinematicTerrain3D{
    gl.attachShader(program,sh);gl.deleteShader(sh);
   }
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn('cinematic terrain program unavailable',gl.getProgramInfoLog(program));return}
-  this.program=program;this.locations={};['uEye','uRight','uUp','uForward','uSize','uFocal','uDepthClip','uMinHeight','uHeightRange','uSun','uFog','uTime'].forEach(k=>this.locations[k]=gl.getUniformLocation(program,k));
+  this.program=program;this.locations={};['uEye','uRight','uUp','uForward','uSize','uFocal','uDepthClip','uMinHeight','uHeightRange','uSun','uFog','uTime','uTint','uTintMix','uExposure'].forEach(k=>this.locations[k]=gl.getUniformLocation(program,k));
   this.ready=true;gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   canvas.addEventListener('webglcontextlost',ev=>{ev.preventDefault();this.ready=false;this.waterReady=false;},{passive:false});
   canvas.addEventListener('webglcontextrestored',()=>{this.ready=false;this.meshCache={};this.waterProgram=null;this.contextLost=true;console.info('terrain: GPU context restored, reload required to recreate resources')});
@@ -149,11 +154,11 @@ class CinematicTerrain3D{
     void main(){
      vec2 p=world.xz;float swell=sin(p.x*.017+tick*.6)*cos(p.y*.023-tick*.44);
      float ripple=n(p*.09+vec2(tick*.1,0.))-0.5;
-     vec3 deep=vec3(.025,.16,.19),shallow=vec3(.10,.30,.32);
+     vec3 deep=vec3(.055,.185,.245),shallow=vec3(.095,.275,.345);
      vec3 color=mix(deep,shallow,.53+.20*swell+.17*ripple);
      float glint=pow(max(0.,sin(p.x*.18-p.y*.05+tick*1.9)),23.)*.08;
      float strands=pow(max(0.,sin(p.y*.09+p.x*.04+tick*.8)),18.)*.05;
-     color+=vec3(.41,.47,.39)*(glint+strands);
+     color+=vec3(.200,.450,.550)*(glint+strands);
      frag=vec4(color,1.);
     }`;
    const shaders=[];for(const [type,code] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,fsrc]]){const sh=gl.createShader(type);gl.shaderSource(sh,code);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error('water shader: '+gl.getShaderInfoLog(sh));shaders.push(sh)}
@@ -173,7 +178,10 @@ class CinematicTerrain3D{
  render(site,cam,width,height,time){if(!this.active(site))return false;
   const gl=this.gl,dpr=Math.min(1.4,window.devicePixelRatio||1),w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));
   if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}
-  this.waterReady=false;this.driveReady=false;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);gl.viewport(0,0,w,h);gl.clearColor(.31,.45,.50,(NS.Drive?.active?1:0));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  this.waterReady=false;this.driveReady=false;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);gl.viewport(0,0,w,h);
+  const mat=NS.SceneMaturity&&NS.SceneMaturity.at?NS.SceneMaturity.at(NS.state?.timeline||0):null;
+  const tri=hex=>NS.Math3D.hex(hex).map(v=>v/255);
+  if(mat){const c=tri(mat.skyTop);gl.clearColor(c[0],c[1],c[2],(NS.Drive?.active?1:0))}else gl.clearColor(.075,.161,.227,(NS.Drive?.active?1:0));gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const cp=cam.pose?.eye||{x:cam.target.x+cam.distance*Math.cos(cam.pitch)*Math.sin(cam.yaw),y:cam.target.y+cam.distance*Math.sin(cam.pitch),z:cam.target.z+cam.distance*Math.cos(cam.pitch)*Math.cos(cam.yaw)};
   const aim=cam.pose?.look||cam.target;
   const M=NS.Math3D;const f=M.norm({x:aim.x-cp.x,y:aim.y-cp.y,z:aim.z-cp.z}),r=M.norm(M.cross(f,{x:0,y:1,z:0})),u=M.cross(r,f);
@@ -182,7 +190,8 @@ class CinematicTerrain3D{
   vec3('uEye',cp);vec3('uRight',r);vec3('uUp',u);vec3('uForward',f);
   gl.uniform2f(L.uSize,width,height);const viewFocal=Math.min(width,height)*(cam.pose?.91:1.02);gl.uniform1f(L.uFocal,viewFocal);
   gl.uniform2fv(L.uDepthClip,NS.ProjectionV33.clip);gl.uniform1f(L.uMinHeight,model.min);gl.uniform1f(L.uHeightRange,model.range);
-  gl.uniform3f(L.uSun,-.66,.82,.42);gl.uniform3f(L.uFog,.59,.68,.64);gl.uniform1f(L.uTime,time);
+  gl.uniform3f(L.uSun,-.66,.82,.42);gl.uniform3f(L.uFog,...(mat?tri(mat.fog):[.075,.161,.227]));gl.uniform1f(L.uTime,time);
+  gl.uniform3f(L.uTint,...(mat?tri(mat.terrainHigh):[.184,.353,.439]));gl.uniform1f(L.uTintMix,mat?mat.tintMix:.0);gl.uniform1f(L.uExposure,mat?mat.exposure:1.0);
   gl.drawElements(gl.TRIANGLES,model.count,gl.UNSIGNED_INT,0);gl.bindVertexArray(null);
   if(site==='huajiang'&&NS.HuajiangRiver){try{this.renderRiverWater(cp,f,r,u,width,height,time,viewFocal)}catch(err){console.warn('WebGL water fallback:',err?.message);this.waterReady=false}}
   if(NS.RenderSafetyV33?.canUseGPUDrive()&&site==='huajiang'&&NS.V32DriveWorld){

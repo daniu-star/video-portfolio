@@ -1,0 +1,711 @@
+/* V35 / W3 · UI 可读性 / 时间轴语义 / 移动端手势 / 数据空洞 / 证据包（VA-35/36/37、D15、E09/E10、F03–F07/F09）
+   只做叠加，不改前序文件语义；加载顺序在 v35-truth.css 之后（index.html 末尾）。
+   色板与场景同源：金 #e9cb92（工程/桥）、青 #6de8ff（数据/水系）、砂 #f0c98a（概念几何）、珊瑚 #ff9d8a（缺失）。 */
+:root {
+  --w3-gold: #e9cb92;
+  --w3-teal: #6de8ff;
+  --w3-sand: #f0c98a;
+  --w3-coral: #ff9d8a;
+  --w3-violet: #c8b6ff;
+  --w3-ink: #eef4fb;
+  --w3-muted: #c3d1e0;
+  --w3-line: rgba(233, 203, 146, .26);
+  --w3-card: rgba(7, 12, 25, .82);
+}
+
+/* ---------- 图例 / 数据空洞 / 比例尺 / 时间同步：并入真值条 footer（首屏常驻、不另起浮层） ---------- */
+/* w3 区块：真值条内的独立区（不是 footer 的 flex 子项）
+   桌面双列：左=比例尺/空洞/时间同步，右=数据图例/导出；单行高度优先，避免把卡片撑高 */
+#w3Deck {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(226, 208, 169, .22);
+}
+#w3Deck > * { margin: 0; }
+#w3Row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#w3Row #w3Export { margin-left: auto; }
+#w3Deck #w3ScaleInline .w3-scale-row { display: inline; }
+#w3Deck #w3ScaleInline .w3-scale-row + .w3-scale-row::before { content: " · "; color: rgba(226, 239, 255, .45); }
+#w3More > summary {
+  cursor: pointer;
+  list-style: none;
+  font: 12px/1.5 var(--sans, system-ui, sans-serif);
+  color: #ffe1a6;
+  padding: 2px 0;
+}
+#w3More > summary::-webkit-details-marker { display: none; }
+#w3More > summary::before { content: "▸ "; color: rgba(233, 203, 146, .9); }
+#w3More[open] > summary::before { content: "▾ "; }
+#w3More > summary:hover { color: #fff3d6; }
+#w3More > summary:focus-visible { outline: 2px solid var(--w3-teal); outline-offset: 2px; }
+#w3More > *:not(summary) { margin-top: 5px; }
+
+@media (min-width: 961px) {
+  body.v17-touring #w3Deck { display: none; }
+}
+
+/* 移动端：随真值条的折叠状态一起收起，展开时卡片内部滚动，避免把首屏吃掉 */
+@media (max-width: 960px) {
+  #w3Deck {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "scale" "legend" "gap" "time" "export";
+    gap: 4px;
+  }
+  #w3Deck #w3ScaleInline .w3-scale-row { display: block; }
+  #w3Deck #w3ScaleInline .w3-scale-row + .w3-scale-row::before { content: none; }
+  #dataTruthBar.is-collapsed #w3Deck { display: none; }
+  #dataTruthBar { max-height: min(62dvh, 520px); overflow: auto; }
+  #dataTruthBar.is-collapsed { max-height: none; overflow: visible; }
+  #w3Legend .w3-chip, #w3Legend .w3-axis { font-size: 16px !important; }
+}
+
+#w3Legend,
+#w3GapBar,
+#w3ScaleInline,
+#w3TimeSync {
+  font: 12px/1.55 var(--sans, system-ui, sans-serif);
+  color: var(--w3-muted);
+  margin: 6px 0 0;
+}
+#w3Legend { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+#w3Legend b { color: var(--w3-ink); font-weight: 600; }
+#w3Legend .w3-axis {
+  color: rgba(233, 203, 146, .9);
+  letter-spacing: .06em;
+  font: 11px/1.5 var(--mono, monospace);
+  text-transform: uppercase;
+}
+#w3Legend .w3-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  font: 11.5px/1.7 var(--mono, monospace);
+}
+#w3Legend .w3-chip.is-verified { color: #8ee0b0; border-color: rgba(120, 224, 160, .35); }
+#w3Legend .w3-chip.is-unverified { color: #ffe1a6; border-color: rgba(255, 225, 166, .32); }
+#w3Legend .w3-chip.is-missing { color: var(--w3-coral); border-color: rgba(255, 157, 138, .36); }
+#w3Legend .w3-chip.is-surveyed { color: #a9d6ff; border-color: rgba(169, 214, 255, .3); }
+#w3Legend .w3-chip.is-derived { color: #9fd3ff; border-color: rgba(159, 211, 255, .3); }
+#w3Legend .w3-chip.is-simulated { color: var(--w3-sand); border-color: rgba(240, 201, 138, .34); }
+#w3Legend .w3-chip.is-conceptual { color: var(--w3-violet); border-color: rgba(200, 182, 255, .3); }
+#w3Legend .w3-elevator { color: rgba(243, 236, 222, .92); }
+#w3Legend .w3-elevator i { color: var(--w3-sand); font-style: normal; }
+
+/* 数据空洞：用 CSS 斜纹做“缺失”视觉编码，和城市/桥体的实体面区分（F09/VA-09） */
+#w3GapBar {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 8px;
+  border: 1px dashed rgba(255, 157, 138, .42);
+  border-radius: 8px;
+  background: rgba(255, 120, 96, .07);
+  color: #ffd9d2;
+}
+#w3GapBar .w3-hatch {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 157, 138, .5);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 157, 138, .5) 0 2px, rgba(255, 157, 138, .08) 2px 7px);
+}
+#w3GapBar b { color: #ffb3a6; }
+
+/* 比例尺 / 压缩比 / 方位 / 垂直夸张（F06/VA-05）：总览时必须常驻 */
+#w3ScaleInline { display: none; }
+#w3ScaleInline.is-on { display: block; color: #ffdfa8; }
+#w3ScaleInline .w3-scale-row { display: block; font: 12px/1.5 var(--mono, monospace); }
+
+/* 时间轴 ↔ 真值同步（E09/E10）：拖动时间轴时真值条同步显示口径 */
+#w3TimeSync { color: #bcd0e2; }
+#w3TimeSync b { color: var(--w3-teal); font-weight: 600; }
+
+/* 导出证据包（F10/VA-38） */
+#w3Export {
+  margin-top: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(233, 203, 146, .5);
+  background: rgba(233, 203, 146, .1);
+  color: #ffe7bb;
+  font: 12px/1.2 var(--sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+#w3Export:hover { background: rgba(233, 203, 146, .2); color: #fff; }
+#w3Export:focus-visible { outline: 2px solid var(--w3-teal); outline-offset: 2px; }
+
+/* ---------- D15：驾驶模式语义 HUD（速度/位置/进度/数据状态） ---------- */
+#w3DriveFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(233, 203, 146, .22);
+  font: 12px/1.5 var(--sans, system-ui, sans-serif);
+  color: #e6eef7;
+}
+#w3DriveFacts span b { color: var(--w3-gold); font-weight: 600; }
+#w3DriveFacts .w3-drive-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 201, 138, .4);
+  color: var(--w3-sand);
+  font: 11px/1.7 var(--mono, monospace);
+  letter-spacing: .04em;
+}
+#w3DriveFacts .w3-drive-hint { color: #aebdcd; }
+
+/* ---------- E10：可打断的镜头动画（跳过动画 chip，仅动画期间出现） ---------- */
+#w3Skip {
+  position: fixed;
+  right: 14px;
+  bottom: 110px;
+  z-index: 112;
+  display: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(109, 232, 255, .55);
+  background: rgba(6, 20, 32, .88);
+  color: #cdf4ff;
+  font: 12px/1.2 var(--sans, system-ui, sans-serif);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+  cursor: pointer;
+}
+#w3Skip.is-on { display: inline-flex; align-items: center; gap: 6px; }
+#w3Skip:hover { background: rgba(109, 232, 255, .18); color: #fff; }
+#w3Skip:focus-visible { outline: 2px solid var(--w3-teal); outline-offset: 2px; }
+
+/* ---------- 手势：画布交给单指拖动/双指缩放，避免与页面滚动互抢 ---------- */
+#worldCanvas { touch-action: none; }
+
+/* ---------- 移动端可读性（F03–F07 / W3-U1 / VA-37）：正文 ≥16px） ---------- */
+@media (max-width: 960px) {
+  #w3Legend,
+  #w3GapBar,
+  #w3ScaleInline,
+  #w3TimeSync,
+  #w3DriveFacts,
+  #w3DriveFacts .w3-drive-hint,
+  #w3GapBar b,
+  #w3ScaleInline .w3-scale-row {
+    font-size: 16px !important;
+    line-height: 1.5;
+  }
+  #w3Legend .w3-axis { font-size: 13px !important; }
+  #w3Legend .w3-chip { font-size: 13px !important; padding: 1px 7px; }
+  #w3DriveFacts .w3-drive-badge { font-size: 12.5px !important; }
+  #w3Export { min-height: 44px; padding: 0 16px; font-size: 16px; }
+  #w3Skip { bottom: 128px; min-height: 44px; font-size: 16px; }
+
+  /* 正文类文本统一到 16px（含原本 9–12px 的 HUD/按钮说明） */
+  .journey-bar button,
+  .journey-bar small,
+  .journey-secondary,
+  .drive-btn,
+  .drive-eyebrow,
+  .v31-physics span,
+  #drivePct,
+  #driveViewName,
+  #v31Speed + small,
+  .legend .status,
+  .road-legend,
+  .road-legend small,
+  #nodeLegend,
+  .node-legend .node-legend-kicker,
+  .feature-panel,
+  .inspector-content,
+  .db-lead,
+  .db-table td,
+  .db-table th,
+  .visitor-guide p,
+  .visitor-guide-grid small,
+  .visitor-guide-grid em,
+  .visitor-guide-foot,
+  .mobile-more-menu button,
+  #hudSub,
+  .v28-render-hud,
+  .timeline-head span,
+  .timeline-copy small,
+  .timeline-progress i span,
+  .fast-game-top small,
+  .geo-hud p,
+  .v35-badge,
+  .v35-truth-warn {
+    font-size: 16px !important;
+    line-height: 1.45;
+  }
+
+  /* 触控目标 ≥44px（VA-37） */
+  .journey-bar button,
+  .journey-secondary,
+  #cinemaViewToggle,
+  #geoHelpOpen,
+  #geoOpen,
+  .mobile-more-btn,
+  .icon-btn,
+  .drive-btn,
+  .tab,
+  #driveInfo,
+  #v26BoatClose,
+  #v26BoatPause,
+  #v26BoatReset,
+  .geo-hud-actions button,
+  .geo-sheet-actions button,
+  .v35-truth-toggle,
+  .node-legend-close,
+  .feature-close,
+  .mobile-more-menu button,
+  .theme-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* 触控设备（不分宽度）也保证 44px */
+@media (pointer: coarse) {
+  .journey-bar button,
+  .journey-secondary,
+  .drive-btn,
+  .v35-truth-toggle,
+  #w3Export,
+  .icon-btn,
+  .mobile-more-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ---------- 390 宽：底部体验条不再横向溢出（VA-37 / journeyGuideBtn x=391） ---------- */
+@media (max-width: 650px) {
+  #journeyBar {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    transform: none !important;
+    flex-wrap: wrap !important;
+    justify-content: center;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    padding: 6px 8px;
+  }
+  /* 子按钮只保留主标签，副标签在窄屏隐藏——文字换行会把按钮撑高、把底栏顶出视口 */
+  #journeyBar > button {
+    /* T2/F03：不裁字。按钮按内容宽度、超宽时整条换行（flex-wrap 已开），
+       避免 ellipsis 把「体验桥梁穿越」这类主标签截断。 */
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    text-align: left;
+    line-height: 1.2;
+    padding: 6px 9px;
+    min-height: 44px;
+    align-items: center;
+  }
+  /* 只隐藏副标签（small 与 explore 的说明 span），主标签一律保留可见 */
+  #journeyBar small { display: none !important; }
+  #journeyBar .explore-start > span { display: none !important; }
+  #journeyBar [hidden] { display: none !important; }
+  .legend { display: flex !important; }
+  #measureHud { max-width: calc(100vw - 24px); }
+}
+
+/* ---------- 对比度提升：原本 9–11px 的灰蓝说明文字在深底上 <4.5:1（T4 实测半透明底更差，故提高前景明度并加深底） ---------- */
+.v28-render-hud { background: rgba(5,15,24,.9) !important; }
+.road-legend, #roadLegend { background: rgba(5,13,22,.9) !important; }
+#driveHud, .drive-hud { background-color: rgba(5,13,22,.92) !important; }
+#nodeLegend, .node-legend { background: rgba(5,13,22,.92) !important; }
+.legend .status { color: #eaf3fb; }
+#roadLegendTruth { color: #e6f0f8; }
+#hudSub { color: #e2edf7; }
+.legend .status { color: #eaf3fb; }
+.road-legend small,
+#roadLegendTruth { color: #cfe0ee; }
+.timeline-copy small,
+.timeline-progress i span { color: #cfdcea; }
+.drive-eyebrow,
+.v31-physics span { color: #cdd9e6; }
+#hudSub { color: #d5e3f0; }
+.v28-render-hud { color: #d9e7f3; }
+.node-legend .node-legend-kicker { color: #ffe3ae; }
+.feature-panel .feature-status,
+.data-note { color: #d7e3ef; }
+
+/* ---------- 时间轴与图例语义统一（E09）：同一状态词同一含义 ---------- */
+#timeline .timeline-progress i span { letter-spacing: .02em; }
+#timeline .timeline-head > div > span { color: var(--w3-gold); }
+.timeline-legend-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font: 11.5px/1.5 var(--mono, monospace);
+  color: #d2dfeb;
+}
+.timeline-legend-line b { color: #ffe7bb; font-weight: 600; }
+
+/* 减少动效偏好：去掉模糊/动画，保留可读性（E10） */
+@media (prefers-reduced-motion: reduce) {
+  #dataTruthBar.v35-truth { backdrop-filter: none; }
+  #w3Skip { transition: none; }
+}
+
+/* ------------------------------------------------------------------
+   F03 / VA-37 最终覆盖（本文件最后加载）：v26-river-cinema.css 在 ≤650px 用
+   `#journeyBar > * { font-size:10px!important; min-height:36px!important }`
+   与 `flex-wrap:nowrap` 压小并排一地，导致主标签被 ellipsis 截断、字号仅 10px。
+   这里用同特异性选择器（且更靠后）覆盖为：正文 16px、触控 44px、允许换行、
+   不裁字、页面无横向滚动。
+   ------------------------------------------------------------------ */
+@media (max-width: 650px) {
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    transform: none !important;
+    /* 两行换行：字号 16px、触控 44px、不裁字、页面与容器都不横向滚动。 */
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    max-height: none !important;
+    justify-content: center !important;
+    padding: 6px 8px !important;
+    gap: 6px !important;
+    row-gap: 6px !important;
+  }
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar > * {
+    flex: 0 0 auto !important;
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+    padding: 8px 10px !important;
+    min-height: 44px !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  /* 底栏占两行（约 106px）后上移：把渲染 HUD 挪到真值条下方，避免互相遮挡 */
+  /* AC-1 折叠态改为逐行五问后真值条变高（390 折叠 260px），HUD 需要再下移，避免压住真值条底部 */
+  body.v26-cinematic-default .v28-render-hud {
+    bottom: auto !important;
+    top: 380px !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   F03 字号/裁切收尾：时间轴进度条标签（components.css 里 span/b 是 8px，
+   ≤960 被本文件提到 16px 后会被 17px 高的 i 垂直裁掉）→ 移动端改为自适应高度；
+   桌面端同处 8px 偏小，提到 11px 保证可读。node-hero 长标题横向溢出用断词修掉。
+   ------------------------------------------------------------------ */
+@media (max-width: 960px) {
+  #timeline .timeline-progress i {
+    height: auto !important;
+    min-height: 40px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    overflow: visible !important;
+    padding: 5px 6px !important;
+    gap: 2px;
+  }
+  #timeline .timeline-progress i span,
+  #timeline .timeline-progress i b {
+    position: static !important;
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
+  #nodeLegend .node-hero h3,
+  #nodeLegend .node-hero p {
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+}
+@media (min-width: 961px) {
+  #timeline .timeline-progress i span,
+  #timeline .timeline-progress i b {
+    font-size: 11px !important;
+  }
+  .legend .status {
+    font-size: 11px !important;
+  }
+  #nodeLegend .node-hero h3,
+  #nodeLegend .node-hero p {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
+
+/* ---------- F03 收尾：移动端真值条内的说明小字/图例 chip 统一 16px（实测 .v35-truth-facts dd small=13.5、.w3-chip=9.5） ---------- */
+@media (max-width: 960px) {
+  #dataTruthBar .v35-truth-facts dd small,
+  #dataTruthBar .v35-truth-facts dd small.keep,
+  #dataTruthBar .v3-axis,
+  #dataTruthBar .w3-axis,
+  #dataTruthBar .w3-chip,
+  #dataTruthBar .w3-axis-group,
+  #dataTruthBar .w3-axis-label {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+  #dataTruthBar .v35-truth-grades .w3-chip { font-size: 16px !important; }
+}
+
+/* ---------- 390 触控补齐（lead 复核）：scene 侧生成的控件，UI 层只抬最小命中尺寸，不动定位/层级 ---------- */
+@media (max-width: 900px) {
+  #v28QualityToggle,
+  #v29PortalBridge,
+  #v21Toggle {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+  /* 内部若是按钮/图标容器，同样保证 44 命中区，不改布局 */
+  #v29PortalBridge button,
+  #v28QualityToggle > * {
+    min-height: 44px;
+    min-width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* ---------- AC-1：折叠态逐行五问（哪/多高/精度/来源/时间），正文 16px ---------- */
+#dataTruthBar .v35-truth-summary { display: none; }
+#dataTruthBar .v35-sum-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 1px 0;
+  white-space: normal;
+}
+#dataTruthBar .v35-sum-k {
+  flex: 0 0 auto;
+  min-width: 3.2em;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #f0d6a4;
+}
+#dataTruthBar .v35-sum-v { flex: 1 1 auto; min-width: 0; color: #eef6fb; overflow-wrap: anywhere; }
+#dataTruthBar.is-collapsed .v35-truth-summary {
+  display: block !important;
+  -webkit-line-clamp: none !important;
+  overflow: visible !important;
+  max-height: none !important;
+}
+@media (max-width: 960px) {
+  #dataTruthBar .v35-sum-row { font-size: 16px !important; }
+  #dataTruthBar .v35-sum-k { font-size: 13px !important; }
+}
+
+/* ---------- M4.1：移动端剩余触控目标补齐（lead 复核清单，只抬最小尺寸，不改定位/层级） ---------- */
+@media (max-width: 900px) {
+  #siteSelect,
+  #skip,
+  #v28QualityToggle,
+  #v21Toggle,
+  #map {
+    min-height: 44px !important;
+  }
+  #skip,
+  #v28QualityToggle,
+  #v21Toggle {
+    min-width: 44px !important;
+  }
+  #siteSelect { padding-top: 10px !important; padding-bottom: 10px !important; }
+}
+
+/* ---------- M4.1 续：首屏引导内的「跳过引导 / 自己看地图 / 跟我看看天眼」实际是 data-v17-action 按钮 ---------- */
+@media (max-width: 900px) {
+  .v17-tour-top [data-v17-action="skip"],
+  .v17-tour-actions [data-v17-action="map"],
+  .v17-tour-actions [data-v17-action="start"],
+  [data-v22-action="skip"],
+  #visitorGuide button {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+  .v17-tour-top [data-v17-action="skip"] { padding: 8px 12px !important; }
+}
+
+/* ---------- 390 布局让位：真值条限高 300（超出内部滚动），渲染 HUD 下移到 380 避免压住真值条底部 ---------- */
+@media (max-width: 960px) {
+  #dataTruthBar { max-height: 300px !important; overflow-y: auto !important; }
+  #dataTruthBar.is-collapsed { max-height: none !important; overflow: visible !important; }
+  .v28-render-hud { top: 380px !important; bottom: auto !important; }
+}
+
+/* ---------- T4 复测红点：字号（正文 16 / 辅助 ≥12） ---------- */
+/* 真值条：解释性 small 判为正文 → 16px（桌面与移动统一） */
+#dataTruthBar .fact dd small { font-size: 16px !important; line-height: 1.45 !important; }
+#dataTruthBar #v35FactPrecision,
+#dataTruthBar #v35FactSource { font-size: 16px !important; }
+/* 辅助：kicker / 三徽章 / dt / 折叠按钮 / 站点名 全部 ≥12px */
+#dataTruthBar .v35-truth-kicker { font-size: 12px !important; letter-spacing: .14em !important; color: #f2d9a8 !important; }
+#dataTruthBar .v35-badge { font-size: 12px !important; padding: 3px 8px !important; }
+#dataTruthBar .fact dt { font-size: 12px !important; letter-spacing: .12em !important; color: #f0d8a8 !important; }
+#dataTruthBar .v35-truth-toggle { font-size: 12px !important; min-height: 32px !important; padding: 5px 12px !important; }
+#dataTruthBar .v35-truth-site { font-size: 14px !important; color: #eaf3fb !important; }
+#dataTruthBar .v35-truth-warn { font-size: 16px !important; color: #ffd9d2 !important; }
+/* T4 ②：真值条底色加深，让所有辅助文字对比 ≥4.5:1（含最坏合成层） */
+#dataTruthBar.v35-truth {
+  background: linear-gradient(180deg, rgba(4, 8, 17, .975), rgba(3, 6, 14, .965)) !important;
+}
+#dataTruthBar .v35-truth-facts dd { color: #f0f6fc !important; }
+#dataTruthBar .v35-truth-facts dd small { color: #e4eef8 !important; }
+#dataTruthBar .v35-sum-v { color: #f2f8fd !important; }
+#dataTruthBar .v35-sum-k { color: #f4dcae !important; }
+#dataTruthBar .w3-axis-label { color: #f2d9a8 !important; }
+#dataTruthBar .w3-axis { color: #f2d9a8 !important; }
+/* 其余适配：快速开始/HUD 副标题/移动端 portal small 的辅助字 */
+#dataTruthBar .w3-gap, #dataTruthBar .w3-time, #dataTruthBar .w3-scale-row { font-size: 16px !important; }
+#w3More > summary { font-size: 12px !important; }
+#w3More > summary { color: #ffe7bb !important; }
+
+/* ---------- T4 ①其余辅助字号 & ②其余对比（journey/portal/HUD/legend） ---------- */
+#journeyBar > button, .journey-bar button { color: #eef5fb !important; }
+#journeyBar small, .journey-bar small { font-size: 12px !important; color: #dbe7f2 !important; letter-spacing: .04em; }
+#v29PortalBridge small, .v29-portal small, .v29-portal-label small { font-size: 12px !important; color: #dbe8f4 !important; }
+#hudSub { color: #e9f2fa !important; font-size: 12px !important; }
+.v28-render-hud { background: rgba(4, 13, 22, .92) !important; color: #e8f3ee !important; font-size: 12px !important; }
+.v28-render-hud button { font-size: 12px !important; min-height: 30px; }
+.legend .status { color: #f2f8fd !important; background: rgba(3, 8, 16, .9) !important; font-size: 12px !important; }
+#nodeLegend, .node-legend { background: rgba(3, 8, 16, .92) !important; }
+#nodeLegend .node-hero h3, #nodeLegend .node-hero p { color: #eef5fb !important; }
+#roadLegend, .road-legend { background: rgba(3, 8, 16, .92) !important; }
+#roadLegendTruth, .road-legend small { color: #e4eef8 !important; font-size: 12px !important; }
+#timelineLabel, .timeline-copy small, #timeline .timeline-head span { color: #e2ecf6 !important; }
+.timeline-progress i span, .timeline-progress i b { color: #f1f7fd !important; }
+
+/* ---------- T4 ① 收尾：w3-chip 12px；桌面 journeyBar 主标签 16px（正文口径） ---------- */
+#dataTruthBar .w3-chip { font-size: 12px !important; }
+#dataTruthBar .w3-axis-group { font-size: 12px !important; }
+@media (min-width: 961px) {
+  #journeyBar > button, .journey-bar button { font-size: 16px !important; line-height: 1.3 !important; padding: 8px 12px !important; }
+  #journeyBar small, .journey-bar small { font-size: 12px !important; }
+}
+
+/* ---------- T4 ①代价控制：真值条加宽 + 五列重配，避免 16px 正文把首屏撑到 313px ---------- */
+@media (min-width: 961px) {
+  #dataTruthBar { width: min(1240px, calc(100vw - 28px)) !important; }
+  #dataTruthBar .v35-truth-facts { grid-template-columns: 1.15fr .9fr 1.45fr 1.35fr 1.05fr !important; gap: 10px 14px !important; }
+  #dataTruthBar .fact dd small { line-height: 1.38 !important; margin-top: 1px !important; }
+  #dataTruthBar .v35-truth-head { gap: 8px 10px !important; }
+}
+
+/* ---------- 首屏层级：真值条（顶）与引导卡（中）不重叠。真值条 16px 正文后高约 310，
+   引导卡下移 70px，仍留 17px 间隙；引导卡为一次性首访层，下移不改变其内容与层级。 ---------- */
+@media (min-width: 961px) {
+  body.v17-touring .v17-intro { top: calc(50% + 70px) !important; }
+}
+
+/* 引导卡在 welcome 态被 v22-merge.css 用 `top:50%!important`（0,3,0）钉住，
+   这里用更高特异性把它下移 86px，给 16px 正文后的真值条（y16–324）留 12px 间隙。 */
+@media (min-width: 961px) {
+  body.v22-welcome-open.v17-touring .v17-intro.v22-welcome {
+    top: calc(50% + 86px) !important;
+  }
+}
+
+/* ============ T4 v3 清零：触控 / 辅助字号 / 对比度（2026-12-04 04:4x） ============ */
+
+/* A. 折叠按钮触控回归：两种状态都必须 ≥44px 高 */
+#dataTruthBar .v35-truth-toggle {
+  min-height: 44px !important;
+  padding: 8px 12px !important;
+}
+
+/* B. 辅助字号：9–11px → 12px（不缩放，靠加宽/换行容纳） */
+#exploreStart > span,
+body .explore-start > span { font-size: 12px !important; line-height: 1.3 !important; }
+#v27BoatBoard small, body .v27BoatBoard small { font-size: 12px !important; line-height: 1.35 !important; }
+#measureLabel { font-size: 12px !important; line-height: 1.35 !important; }
+#releaseFooter, #releaseFooter > span { font-size: 12px !important; line-height: 1.5 !important; }
+#dataTruthBar #terrainTruth span, #dataTruthBar #terrainTruth button,
+body #terrainTruth span, body #terrainTruth button { font-size: 12px !important; line-height: 1.35 !important; }
+#w3Legend .w3-axis, #w3Legend .w3-axis-group { font-size: 12px !important; line-height: 1.4 !important; }
+
+/* C. 对比度：从 token 层调亮度 + 给浮层实底，目标 ≥4.5:1（不把 footer 做得比正文亮） */
+#releaseFooter {
+  color: #eee3cb !important;
+  background: rgba(3, 7, 14, .78);
+  padding: 2px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(233, 203, 146, .18);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+}
+#releaseFooter > span { color: #f6edd8 !important; }
+#w3Legend .w3-chip.is-unverified {
+  color: #fff1cf !important;
+  background: rgba(3, 8, 16, .62);
+  border-color: rgba(255, 233, 190, .42) !important;
+}
+#w3Legend .w3-chip.is-missing {
+  color: #ffc9bd !important;
+  background: rgba(3, 8, 16, .62);
+  border-color: rgba(255, 170, 150, .42) !important;
+}
+#w3Legend .w3-chip { background-color: rgba(3, 8, 16, .5); }
+#exploreStart > span,
+body .explore-start > span { color: #dceae5 !important; }
+
+/* 兜底：提示条文字 11px → 12px（T4 辅助字号门禁） */
+#toast { font-size: 12px !important; line-height: 1.5 !important; }
+
+/* 390 横向溢出真凶：assets/css/cinematic.css:2 的 `.app:before{inset:-20%}`，
+   在 390 宽时算出 left=-78px / 宽 546px → body.scrollWidth 469。装饰层不需要横向出血，
+   只保留纵向出血（vertical 仍 -20%），横向归零。 */
+main.app::before,
+main.app:before {
+  inset: -20% 0 !important;
+  max-width: 100% !important;
+}
+
+/* 残余 3px：cinematic.css 的 `@keyframes drift` 给 .app:before 加到 scale(1.04)，
+   390 宽时右缘 405px → body.scrollWidth 393。装饰光晕不需要该位移/缩放动画。 */
+main.app::before,
+main.app:before {
+  animation: none !important;
+  transform: none !important;
+}
+
+/* body.scrollWidth 残余 +2px：`.world` 内两个 100% 画布在 DPR=2 下布局取整溢出 2px，
+   而 `.world` 只是画布容器（子元素均 inset:0），加 overflow:hidden 让溢出不再传播到 body。
+   注意：fixed 定位的 #v29PortalLayer 不受影响（.world 未建 containing block）。 */
+.world { overflow: hidden; }
+
+/* ===== H. T4 最终轮尾项（RD-01b@mobile）：4 个辅助标签 10–11px → 12px =====
+   仅移动触控视口；只抬字号，不改布局/尺寸/定位，避免回退 44px 触控与横向溢出。
+   选择器与 T4 报告逐字对齐：
+   1 button#v29PortalBridge > span  「花江峡谷大桥 · 点击过桥」
+   2 button#cinemaViewToggle        「◉ 重置电影镜头」
+   3 button#mobileMoreBtn           「更多」
+   4 button#v27BoatBoard > span > strong「花江游船码头」 */
+@media (max-width: 900px) {
+  #v29PortalBridge > span,
+  #cinemaViewToggle,
+  #mobileMoreBtn,
+  #v27BoatBoard > span > strong {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+  }
+}

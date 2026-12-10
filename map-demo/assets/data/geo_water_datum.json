@@ -1,0 +1,189 @@
+{
+  "schema": "geo-water-datum-v1",
+  "version": "35.1.0",
+  "generated_by": "analysis/tools/gen_geo_water_datum.mjs",
+  "deterministic": true,
+  "data_asof": "2026-08-22",
+  "scope": "花江峡谷大桥桥位水面/垂直基准。FAST 站点无水面要素。",
+  "sources": {
+    "bridge_params": "assets/data/database.bundle.js → structures.huajiang_bridge_model.params（SIMULATED）",
+    "water_plane_code": "assets/js/geo/huajiang-river-v26.js（本文件只读，未改动）",
+    "render_deck_code": "assets/js/math.js:43 NS.BridgeGeom（engine.js 已改为读它）",
+    "terrain": "assets/data/database.bundle.js → terrain.huajiang（网格 100 m，最近邻取值）"
+  },
+  "bridge": {
+    "name": "花江峡谷大桥（六安高速 S57）",
+    "published": {
+      "height_above_water_m": 625,
+      "main_span_m": 1420,
+      "total_length_m": 2890,
+      "note": "公开工程参数；本包内以 SIMULATED 几何表达，桥梁本体精度归 W2。"
+    },
+    "deck_scene_y": {
+      "data_side_db": {
+        "value": 650,
+        "source": "structures.huajiang_bridge_model.params.deckY"
+      },
+      "render_side_engine": {
+        "value": 650,
+        "source": "assets/js/math.js NS.BridgeGeom.deckY"
+      },
+      "conflict_m": 0,
+      "status": "CONSISTENT",
+      "note": "B12 已统一（W1 改 DB structures.params.deckY 640→650、towerTopY 900→910）：DB 与渲染同为 650 m，差 0。"
+    },
+    "span_render_m": 1420,
+    "render_contract": {
+      "source": "assets/js/math.js → NS.BridgeGeom（V35 W2 单一常量源）",
+      "deckY": 650,
+      "towerTopY": 910,
+      "waterY": 25,
+      "published_clearance_m": 625,
+      "tower_h_m": 260,
+      "water_y_matches_authored_plane": true,
+      "note": "V35 W2 把桥面/塔顶/水面冻结为唯一常量源；DB structures.params 与之一致时 B12 闭合。"
+    }
+  },
+  "water_surface": {
+    "status": "AUTHORED_SIMULATED",
+    "datum": "MISSING",
+    "datum_definition": "本包没有任何实测水位/水文基准（无绝对高程、无 WGS84 垂直基准、无当地理论最低潮面）。水面仅为场景几何约定，禁止解读为海拔或真实水位。",
+    "formula": {
+      "text": "y(z) = 25 − 0.009 × z",
+      "bridge_water_y_at_z0": 25,
+      "longitudinal_grade": 0.009,
+      "longitudinal_grade_permille": 9,
+      "code": "assets/js/geo/huajiang-river-v26.js:6,12（bridgeWaterY=(NS.BridgeGeom&&Number.isFinite(NS.BridgeGeom.waterY))?NS.BridgeGeom.waterY:25；y=bridgeWaterY-z*0.009）",
+      "z_range_m": [
+        -3420,
+        3420
+      ]
+    },
+    "implied_from_published_clearance": {
+      "by_data_deck": 25,
+      "by_render_deck": 25,
+      "note": "625 m 桥面至水面高差是公开参数；反推水面高度取决于桥面口径（DB 650 / 渲染 650，差 0 m）。B12 已在 W1 统一为 650，两种算法得同一水面；代码采用渲染口径 → 水面 25。"
+    },
+    "longitudinal_grade_check": {
+      "threshold_permille": 3,
+      "measured_permille": 9,
+      "verdict": "FAIL",
+      "requirement": "VA-12：纵坡 ≤3‰，或明确标注“示意水面”",
+      "current_labeling": "sourceStatus=\"SIMULATED\"，但 UI 未显式写“水面为示意、纵坡非实测”"
+    }
+  },
+  "suspension_check": {
+    "description": "VA-11：水面高程 = 桥位河床 + 常量；抽查 5 点与地形相交（无悬空）",
+    "method": "在桥位中心线 x=0 上取 5 个 z 点，比较水面 y(z) 与地形网格最近邻高程；判据：水面应位于河床上方 1–15 m（浅槽水深），既不高悬也不埋入地形",
+    "channel_criterion_m": [
+      1,
+      15
+    ],
+    "water_minus_terrain_m": {
+      "min": -20.18,
+      "max": 241.63
+    },
+    "floating_count": 3,
+    "buried_count": 2,
+    "spots_total": 5,
+    "worst_floating_m": 241.63,
+    "worst_buried_m": -20.18,
+    "at_bridge_center": {
+      "scene": {
+        "x": 0,
+        "z": 0
+      },
+      "terrain_y": -79.81,
+      "water_y": 25,
+      "water_minus_terrain_m": 104.81
+    },
+    "spots": [
+      {
+        "scene": {
+          "x": 0,
+          "z": -700
+        },
+        "terrain_y": -86.41,
+        "water_y": 31.3,
+        "water_minus_terrain_m": 117.71,
+        "above_ground": true
+      },
+      {
+        "scene": {
+          "x": 0,
+          "z": -350
+        },
+        "terrain_y": -213.47,
+        "water_y": 28.15,
+        "water_minus_terrain_m": 241.63,
+        "above_ground": true
+      },
+      {
+        "scene": {
+          "x": 0,
+          "z": 0
+        },
+        "terrain_y": -79.81,
+        "water_y": 25,
+        "water_minus_terrain_m": 104.81,
+        "above_ground": true
+      },
+      {
+        "scene": {
+          "x": 0,
+          "z": 350
+        },
+        "terrain_y": 42.01,
+        "water_y": 21.85,
+        "water_minus_terrain_m": -20.16,
+        "above_ground": false
+      },
+      {
+        "scene": {
+          "x": 0,
+          "z": 700
+        },
+        "terrain_y": 38.88,
+        "water_y": 18.7,
+        "water_minus_terrain_m": -20.18,
+        "above_ground": false
+      }
+    ],
+    "verdict": "FAIL_NO_CHANNEL",
+    "conclusion": "5 个抽查点中 3 点水面悬空（最高 241.63 m，桥中心处 104.81 m）、2 点水面埋入地形（最深 -20.18 m）——水面与地形既不相交也不成槽，即 B01 的“105 m 差”。根因：模拟地形在桥位中心线 z∈[−700,0] 处被压到 −80~−213 m 的深坑，而 z∈[+350,+700] 处又抬到 +39~+42 m；水面却是 25−(0.009)z 的近水平面。修复必须重切河槽（见 required_fix.option A），不是改水面数值。"
+  },
+  "terrain_along_centerline": {
+    "note": "桥位中心线 x=0、河道影响域内地形最近邻高程范围（模拟地形，100 m 网格）",
+    "min_y": -220.19,
+    "min_at_z": -420,
+    "max_y": 676.53,
+    "max_at_z": -3420,
+    "at_bridge_center": -79.81
+  },
+  "required_fix": {
+    "owner": "3d-modeler（W2 几何）",
+    "owner_note": "水面/河床几何与桥下切口都在 assets/js/geo/huajiang-river-v26.js 与 W2 桥下切口修复范围内；本任务（W1 数据）只交付判据与真值，不改渲染代码。",
+    "recommended": {
+      "option": "A",
+      "title": "按水面重切河槽（推荐）",
+      "detail": "保持水面 y(z)=25−0.009z（与 625 m 桥面高差、渲染 deckY=650 自洽），把 x∈[−width,wet] 范围内的地形谷底整形到水面以下 4–9 m（即谷底 ≈ 16–21），使水-地相交且桥下是河槽而非 310 m 平台。切削量约 104.81 m（抬升谷底）。",
+      "consequence": "净空恢复为 625 m；VA-11 通过；VA-12 仍需把 9‰ 改到 ≤3‰ 或标注示意。"
+    },
+    "rejected": {
+      "option": "B",
+      "title": "把水面降到谷底（−80）",
+      "detail": "水面降到 -79.81 m 会让桥面至水面高差变成 729.81 m，与公开 625 m 矛盾，必须同时改 deckY 与全部桥塔/缆索常量。",
+      "why_rejected": "等于用一个错误掩盖另一个错误，且破坏公开工程参数。"
+    },
+    "secondary": [
+      "B12：已在 W1 统一（DB deckY=650、towerTopY=910 与渲染一致），水面反推值不再随口径变化。",
+      "VA-12：纵坡 9‰ 必须下调到 ≤3‰（或让水面跟随真实河床坡度）并显式标注“示意水面”。"
+    ]
+  },
+  "do_not_use_for": [
+    "navigation",
+    "flood modeling",
+    "engineering planning",
+    "surveying"
+  ]
+}

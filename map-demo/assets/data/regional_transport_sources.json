@@ -3,17 +3,29 @@
   "verified_infrastructure": [
     {
       "name": "六安高速 S57 / 花江峡谷大桥",
-      "bridge_lat": 25.7047,
-      "bridge_lon": 105.5881,
+      "bridge_lat": 25.704722,
+      "bridge_lon": 105.588056,
       "source": "https://english.www.gov.cn/news/202412/27/content_WS676e4de6c6d0868f4e8ee502.html",
-      "geometry_status": "reference-point-only"
+      "geometry_status": "reference-point-only",
+      "derived_from": "assets/data/geographic_anchors.js#huajiang",
+      "anchor_field": "lat/lon",
+      "horizontal_crs": "EPSG:4326 (WGS84)",
+      "horizontal_accuracy_m": null,
+      "accuracy_status": "DERIVED_FROM_ANCHOR",
+      "derived_note": "V35/W1：原值 25.7047 / 105.5881 与唯一锚点差 5.05 m，已按锚点派生修正（Δ=0）。保留 geometry_status=reference-point-only：该点只用于区域定位，不含桥位线形。"
     },
     {
       "name": "中国天眼 FAST",
       "lat": 25.6528077,
       "lon": 106.8566259,
       "source": "https://commons.wikimedia.org/wiki/Category:Five_hundred_meter_Aperture_Spherical_Telescope",
-      "geometry_status": "point-of-interest"
+      "geometry_status": "point-of-interest",
+      "derived_from": "assets/data/geographic_anchors.js#fast",
+      "anchor_field": "lat/lon",
+      "horizontal_crs": "EPSG:4326 (WGS84)",
+      "horizontal_accuracy_m": null,
+      "accuracy_status": "DERIVED_FROM_ANCHOR",
+      "derived_note": "V35/W1：与唯一锚点逐位一致（Δ=0）。"
     }
   ],
   "screen_corridors": "概念性空间联系（不可导航，不可计算里程/车程）",

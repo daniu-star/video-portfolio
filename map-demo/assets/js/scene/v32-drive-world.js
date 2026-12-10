@@ -106,7 +106,7 @@ class DriveWorld{
  bindBuffer(vao,buffer){const gl=this.gl;gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   const stride=40;for(const [attr,n,offset] of [['aPos',3,0],['aNorm',3,12],['aColor',3,24],['aMaterial',1,36]]){
    const loc=gl.getAttribLocation(this.program,attr);if(loc<0)continue;gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,stride,offset)}gl.bindVertexArray(null)}
- buildRoute(route){const m=new MeshBuilder(),width=11.4,len=route.length,segments=Math.min(550,Math.ceil(len/12));
+ buildRoute(route){const G=NS.BridgeGeom,m=new MeshBuilder(),width=G.deckHalfZ,len=route.length,segments=Math.min(550,Math.ceil(len/12));
   const point=(fr,s,y)=>V(fr.position.x+fr.side.x*s,fr.position.y+y,fr.position.z+fr.side.z*s);
   for(let i=0;i<segments;i++){const a=route.at(i/segments),b=route.at((i+1)/segments),p=(f,s,h)=>point(f,s,h);
    m.quad(p(a,-width,1.22),p(b,-width,1.22),p(b,width,1.22),p(a,width,1.22),'road',V(0,1,0));
@@ -116,29 +116,34 @@ class DriveWorld{
     m.quad(p(a,s,-.6),p(b,s,-.6),p(b,s,.85),p(a,s,.85),'deck');
    }
    const mid=i/segments*len;
-   if(Math.floor(mid/11)%2===0){for(const s of [-.22,.22]){} m.quad(p(a,-.22,1.3),p(b,-.22,1.3),p(b,.22,1.3),p(a,.22,1.3),'lane',V(0,1,0))}
+   if(Math.floor(mid/11)%2===0){m.quad(p(a,-.22,1.3),p(b,-.22,1.3),p(b,.22,1.3),p(a,.22,1.3),'lane',V(0,1,0))}
    for(const s of [-8.3,8.3])if(mid>210){if(i%13===0)m.quad(p(a,s-.16,1.3),p(b,s-.16,1.3),p(b,s+.16,1.3),p(a,s+.16,1.3),'lane',V(0,1,0))}
   }
-  for(let d=0;d<len;d+=21){const f=route.at(d/len);for(const s of [-12.5,12.5]){
+  for(let d=0;d<len;d+=21){const f=route.at(d/len);for(const s of [-G.railingZ,G.railingZ]){
    const b=point(f,s,1.1),u=point(f,s,4.0);m.tube(b,u,.19,'steel',6);
    if(d+21<len){const n=route.at((d+21)/len);m.tube(point(f,s,3.5),point(n,s,3.5),.33,'metal',7);m.tube(point(f,s,2.55),point(n,s,2.55),.15,'steel',6)}
    m.box(point(f,s,3.9),V(.36,.14,.23),'metal');
   }}
   // Parapet along the modeled deck, underneath the crash barriers.
   for(const s of [-14,14])for(let d=0;d<len;d+=25){const f=route.at(d/len),q=route.at(Math.min(1,(d+25)/len));m.tube(point(f,s,-2.9),point(q,s,-2.9),.68,'steel',8)}
-  // 1420-m educational suspension geometry, towers at +/-710 scene x; not an as-built component survey.
-  const towerXs=[-710,710];for(const tx of towerXs){for(const z of [-21,21]){
-    const y=650;m.box(V(tx,y+107,z),V(9,108,9),'concrete');
-    m.box(V(tx,y+216,z),V(13,8,13),'concrete');
-    for(let k=0;k<3;k++){m.box(V(tx,y+18+k*83,z),V(9.7,1.15,9.7),'stone')}
-   }m.box(V(tx,798,0),V(10,8,25),'concrete');m.box(V(tx,860,0),V(11,7,29),'concrete')}
-  const cableY=x=>{const t=Math.abs(x);return t<=710?692+171*(t/710)**2:863-173*((t-710)/850)};
-  for(const z of [-18,18]){
-   let prev=null;for(let x=-1560;x<=1560;x+=13){const a=V(x,cableY(x),z);if(prev)m.tube(prev,a,1.5,'cable',9);prev=a;}
-   for(let x=-700;x<=700;x+=39){const y=cableY(x),q=V(x,y,z);m.tube(q,V(x,662,z),.36,'metal',6)}
+  // 1420-m educational suspension geometry read from NS.BridgeGeom (single constant source):
+  // deck +650, tower base 615, tower top 910, saddle 908, cable mid 755 (sag 153), 88 hangers.
+  // Tower/cable/width markers are conceptual modelling, not an as-built component survey.
+  const deckY=G.deckY,topY=G.towerTopY;
+  for(const tx of [-G.towerX,G.towerX]){for(const z of [-G.towerLegZ,G.towerLegZ]){
+    m.box(V(tx,(G.towerBaseY+topY)/2,z),V(9,topY-G.towerBaseY,9),'concrete');
+    for(let k=0;k<3;k++){m.box(V(tx,G.towerBaseY+18+k*83,z),V(9.7,1.15,9.7),'stone')}
+   }
+   m.box(V(tx,topY-4.5,0),V(10.4,9,2*G.towerLegZ+9),'concrete');
+   m.box(V(tx,G.saddleY,0),V(9,2.4,2*G.cablePlaneZ+4),'concrete');
+   m.box(V(tx,G.cableMidY,0),V(10,8,2*G.towerLegZ+6),'concrete');
+  }
+  for(const z of [-G.cablePlaneZ,G.cablePlaneZ]){
+   let prev=null;for(let x=-G.totalLength/2;x<=G.totalLength/2;x+=13){const a=V(x,G.cableYSide(x),z);if(prev)m.tube(prev,a,1.5,'cable',9);prev=a}
+   for(let k=0;k<G.hangerCount;k++){const x=G.hangerX(k);m.tube(V(x,G.cableY(x),z),V(x,G.hangerBottomY,z),.36,'metal',6)}
   }
   // Bridge deck girder ribs: visible in chase/cinematic, modelled independently of asphalt.
-  for(let x=-1460;x<=1460;x+=44){const f=route.at(Math.min(1,Math.max(0,(x+2140)/len)));for(const z of [-10,0,10])m.box(V(x,648,z),V(1.0,4,1.4),'steel')}
+  for(let x=-G.totalLength/2;x<=G.totalLength/2;x+=44){const f=route.at(Math.min(1,Math.max(0,(x+2140)/len)));for(const z of [-10,0,10])m.box(V(x,G.deckY-2,z),V(1.0,4,1.4),'steel')}
   this.route=route;const data=m.array,gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,this.staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);this.staticCount=data.length/10;
   this.geometryStats={triangles:m.triangles,vertices:this.staticCount,source:'PROCEDURAL_EDUCATIONAL'};
  }

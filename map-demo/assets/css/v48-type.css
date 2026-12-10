@@ -1,0 +1,476 @@
+/* ============================================================================
+   v48-type.css — 黔境 · 大国工程志 / 字体与排版层
+   加载位置：index.html <head> 末尾，紧跟 assets/css/v45-hud.css 之后（最后一层）。
+   只做排版：字族、字号、字重、行高、字距、数字对齐、断行、光栅化。
+   不做交互、不做布局重构、不改任何 JS。
+
+   实测基线（1440×900，Windows 10 x64，Chrome 158 无头，app.js 类脚本屏蔽，
+   仅 CSS+HTML 渲染；见 analysis/v48/roles/01-type-evidence.json）：
+     · 可见文本块 46 个，其中中文 39 个
+     · 渲染出的字号只有 7 种：13px×19、12px×14、16×5、11×5、18×1、42×1、44×1
+       → 中文 <15px 占 33/39 = 84.6%，11px 还有 5 处
+     · 字重 5 种：400×38（82.6%）+ 700×4 + 750×2 + 650×1 + 600×1
+     · 字距 8 种，中文 >.04em 的 10 处，最大 .42em（.v39-kicker 实测 5.04px）
+     · 行高 9 种：1.2×12、1.23×11、1.3×8 → 13px 中文只有 15.6px 行高
+     · 文字色 15 种（5 个令牌 + 10 个游离值）
+     · tabular-nums 命中 0；text-wrap: balance 命中 0
+     · 对比度硬失败 1 处：#measureValue 用 background-clip:text + 透明前景，
+       实测 ratio 1.05（需要 3.0）
+   本文件按"一次修一个可测缺陷"组织，每条注释以 [D-n] 标出对应的诊断编号。
+   ========================================================================== */
+
+/* ─────────────────────────────────────────────────────────────────────────
+   1. 令牌重定义（不新增档位：仍是 5 档字号 / 2 档字重，与 v45-tokens.css 一致）
+      旧值 13/14/16/20/32 → 新值 13/15/17/21/clamp(34,3.6vw,44)
+      [D-1] 正文 14→15：中文 15px 是 96dpi 下笔画面宽的下限；实测 84.6% 中文
+            落在 11–13px，13px 雅黑的行高被压到 1.2（15.6px），字身几乎相接。
+      [D-2] UI 16→17：journeyBar 主按钮 16px/1.3 在 44px 高按钮里显得缩，
+            17px 时 17×1.4=23.8px 仍在 44px 安全区内（实测按钮盒高 44px）。
+      [D-3] 标题 20→21：面板 h2 实测 22px、camera-hud title 22px、inspector h2 22px
+            三处游离值收敛到 21px，靠字重 700 + 负字距补回视觉量感，而不是靠加号。
+      [D-4] 页面 32→clamp(34,3.6vw,44)：实测同一屏并存 41px(.v27-overview h2)、
+            42px(#measureValue)、44px(.v39-title) 三个"展示级"值，与 32px 令牌脱节。
+            clamp 把它们收成一档：1440px 宽时 = 3.6vw = 51.8 → 取上界 44px，
+            与现有 44px 完全一致，不改变观感，只消除游离值。
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --t-aux: 13px;
+  --t-body: 15px;
+  --t-ui: 17px;
+  --t-title: 21px;
+  --t-page: clamp(34px, 3.6vw, 44px);
+
+  /* 行高：3 档（v38 已有 3 档，沿用数量，只改用途与值） */
+  --lh-dense: 1.3;    /* 仪器带 / 单行读数 */
+  --lh-ui: 1.45;      /* 按钮、标签、下拉 */
+  --lh-body: 1.6;     /* 中文正文（实测旧值 1.2–1.3，中文需要 ≥1.55） */
+  --lh-title: 1.15;   /* 展示级中文标题 */
+
+  /* 字距：中文只用 0 或极轻负值（绝对值 ≤ .02em，远低于 .04em 上限） */
+  --ls-cjk: 0;
+  --ls-tight: -.01em;   /* 15–21px 中文标题 */
+  --ls-display: -.02em; /* 34px+ 中文标题 */
+  --ls-mono: .02em;     /* 等宽数字/英文眉标，仅 Latin */
+
+  /* [D-5] 字体栈：Windows 上 Latin 缺 Segoe UI 是"土"的主因之一。
+     旧栈 Inter→SF Pro Display→PingFang SC→Microsoft YaHei 在 Windows 上前三个
+     全部落空，整站中英文数字一律走雅黑，数字比例宽（实测 system-ui 与
+     Microsoft YaHei 的 "0123456789" 在 32px 下同为 187.66px，说明 system-ui
+     在 Windows 就是雅黑）。新栈第一顺位放 Segoe UI：Latin/数字用 Segoe，
+     汉字按逐字回退落到雅黑，这是 Windows 上唯一免费且稳的"西文-中文"配对。
+     macOS 上 Segoe UI 不存在，-apple-system/BlinkMacSystemFont 接管 Latin
+     （SF），汉字落到 PingFang SC —— 两端都是"系统 UI 字体 + 系统黑体"。 */
+  --font-cjk: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
+              "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
+              "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans CN",
+              "WenQuanYi Micro Hei", "Heiti SC", "SimHei", system-ui, sans-serif;
+  /* 等宽：数字/版本号/坐标。Cascadia Mono 是 Win10 1809+ 自带，Consolas 兜底，
+     macOS 走 SF Mono/Menlo。前三档在 Windows 都能命中，不会落到 Courier。 */
+  --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", ui-monospace,
+               SFMono-Regular, Menlo, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  /* 展示级中文衬线：仅 prologue 一处的手写体保留（STKaiti 是唯一可用离线楷体），
+     并且只允许用于 ≤8 个字的标题，不用于任何正文。 */
+  --font-kai: "STKaiti", "KaiTi", "Kaiti SC", "STKaiti SC", "FangSong", serif;
+
+  /* 复合简写，供单点覆盖使用（避免每个选择器抄一遍 6 条属性） */
+  --type-body: 400 var(--t-body)/var(--lh-body) var(--font-cjk);
+  --type-ui: 400 var(--t-ui)/var(--lh-ui) var(--font-cjk);
+  --type-num: 400 var(--t-aux)/var(--lh-dense) var(--font-mono);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   2. 全局光栅化与合成字重
+      [D-6] 实测 750/650/600 各命中 1–2 次（span"◎"18px/750、"玩天眼像素冒险"
+            16px/750、#exploreStart 650）。这些字重在 Windows 上没有真实字面，
+            Chromium 用合成加粗（描边偏移）画，边缘发虚、笔画粘连。
+            font-synthesis:none 让 650/750 直接回落到最近的真实字面（700）。
+      [D-7] antialiased 在 Windows Chromium 是空操作，在 macOS 上能避免
+            中文在深底上的"过粗"，两端都设不会互相伤害。
+   ─────────────────────────────────────────────────────────────────────────── */
+html {
+  font-family: var(--font-cjk);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;            /* [D-6] 杀合成字重 */
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  font-family: var(--font-cjk);
+  font-weight: 400;
+  letter-spacing: var(--ls-cjk);   /* [D-8] 汉字默认零字距；旧值靠 .02/.04/.06em 散开 */
+}
+/* 表单控件不会继承字族（实测 #siteSelect 走的是 UA 默认 Arial），必须显式接上 */
+button, input, select, optgroup, textarea, option {
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+#siteSelect, #siteSelect option {
+  font-family: var(--font-cjk);
+  font-size: var(--t-body);        /* 实测 13px → 15px；顶栏 44px 高，15×1.45=21.8 可容纳 */
+  font-weight: 400;
+  letter-spacing: var(--ls-cjk);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   3. 字重阶梯（2 档：400 = 叙述，700 = 断言）
+      [D-9] v45-tokens.css:65-73 用一条 `font-weight:400 !important` 把
+            .topbar / #dataTruthBar / .legend / #v39Boot / #v17Intro 内部全部压平，
+            实测顶栏 5 个按钮全是 400，只有 .brand h1 靠自己更强的一条 !important
+            逃出来（13px/700）。结果：顶栏没有层级，像一排标签。
+            这里把"标题/按钮/状态"三类重新抬回 700，正文保持 400。
+   ───────────────────────────────────────────────────────────────────────── */
+body .topbar .brand h1,
+body .topbar button,
+body .topbar .status,
+body #journeyBar button,
+body #journeyBar b,
+body #dataTruthBar .v35-truth-site,
+body #dataTruthBar .v35-badge,
+body #dataTruthBar .v35-truth-toggle,
+body .legend .status,
+body .legend b,
+body aside.inspector h2,
+body .camera-hud .value { font-weight: 700 !important; }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   4. 顶栏（44px 高，实测 .brand h1 13px/700/lh 1 → 13px 行高把方块字上下切掉）
+      [D-10] 站名 13px→15px，行高 1→1.35；字距 .06em→-.01em。
+             中文 13px + letter-spacing .06em 是最典型的"糊 + 散"组合。
+      [D-11] 副标题 .brand small 11px + mono 栈渲染中文（实测 ui-monospace 命中，
+             中文其实回落雅黑，等于白切栈）→ 13px 正黑、零字距。
+   ───────────────────────────────────────────────────────────────────────── */
+/* 提权说明：v45-hud.css:77 的 `body .topbar.glass .brand h1`（0,3,2）带 !important，
+   会压住 `body .topbar .brand h1`（0,2,2）——首轮注入实测站名仍是 13px。
+   这里用属性选择器把同一条规则抬到 (0,5,2)，不新增类名、不改 DOM。 */
+body[class] .topbar[class].glass[class] .brand[class] h1 {
+  font-size: var(--t-body) !important;       /* 13 → 15 */
+  line-height: 1.35 !important;              /* 1 → 1.35 */
+  letter-spacing: var(--ls-tight) !important;/* .06em → -.01em */
+}
+body .topbar .brand small {
+  font-family: var(--font-cjk) !important;   /* mono 栈 → 正黑（含中文） */
+  font-size: var(--t-aux) !important;        /* 11 → 13 */
+  line-height: 1.3 !important;
+  letter-spacing: var(--ls-cjk) !important;
+  color: var(--ink-2) !important;            /* 由 400 弱化改为 700 + 72% 白，靠字重而不是靠更淡 */
+}
+body .topbar button,
+body .topbar .status {
+  font-size: var(--t-body) !important;       /* 实测 13px → 15px；按钮盒高 44，15×1.45=21.8 OK */
+  line-height: var(--lh-ui) !important;
+  letter-spacing: var(--ls-cjk) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   5. 底部行动条 journeyBar（实测盒 819×73，按钮 16px/1.3，内部 small 12px）
+      [D-12] 主按钮 16→17，副标题 small 12→13 并且不再用"三种角色 · NPC对话"
+             这种 12px 密集文案；行高 1.3→1.45，让"体验桥梁穿越 / 路线演示"
+             两行不贴在一起。
+      [D-13] 主副层级改成 700/400 + 尺寸 17/13，不再靠 16/12 的 4px 差硬撑。
+   ───────────────────────────────────────────────────────────────────────── */
+body #journeyBar button {
+  font-size: var(--t-ui) !important;         /* 16 → 17 */
+  line-height: var(--lh-ui) !important;
+  letter-spacing: var(--ls-cjk) !important;
+}
+/* 只碰"副标题"那几格：`#journeyBar button > span` 里还有 "◎" 18px 与
+   "玩天眼像素冒险" 16px 两个主标签，首轮统一 13px 把它们压扁了（回归，已修）。 */
+body #journeyBar button small,
+body #journeyBar #exploreStart span {
+  font-size: var(--t-aux) !important;        /* 12 → 13 */
+  line-height: 1.35 !important;
+  letter-spacing: var(--ls-cjk) !important;
+  font-weight: 400 !important;               /* 副行不跟着加粗 */
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   6. 数据真值带 #dataTruthBar —— 唯一的"密集仪器带例外"
+      为什么豁免：实测该带 468×76、clip-path 裁切，v45-hud.css:172-660 有 88 条
+      !important 规则锁死高度/行高（含 .fact 18px 定高、dd 1.2 行高、foot display:none、
+      以及 ≤?px 的响应式二次覆盖）。把中文从 13px 抬到 15px 会让 5 组键值在
+      76px 内物理放不下（每行 18px × 3 行 = 54px，叠加 head 32px 已超 76px）。
+      所以这里只做三件不改几何的事：
+        a) 字族接正黑（徽章原来走 mono 栈，中文回落雅黑，白搭）
+        b) 数字/日期/精度值全部 tabular-nums，避免 625 m / ±50–150 m 抖宽
+        c) 字距归零，行高从 1.2 微调到 1.3（+1.3px，仍 ≤18px 定高）
+      [D-14] dt 的 .12em 字距（实测 1.44px）在 3 个汉字上是灾难：字与字脱开。
+   ───────────────────────────────────────────────────────────────────────── */
+body #dataTruthBar.v35-truth {
+  font-family: var(--font-cjk) !important;
+  letter-spacing: var(--ls-cjk) !important;
+}
+body #dataTruthBar .v35-truth-site {
+  font-family: var(--font-cjk) !important;
+  letter-spacing: var(--ls-cjk) !important;  /* .04em → 0 */
+  line-height: 1.25 !important;              /* 1.2 → 1.25（不再是 1.3：head 行高 +1px 会把折叠态顶出 1px 溢出） */
+}
+body #dataTruthBar .v35-badge {
+  font-family: var(--font-cjk) !important;   /* mono → 正黑（内容含中文） */
+  font-size: var(--t-aux) !important;        /* 12 → 13（徽章 +4px 宽，head 仍 360 < 468） */
+  line-height: 1.3 !important;
+  letter-spacing: var(--ls-cjk) !important;
+}
+/* 实测该按钮是带内唯一没接上正黑栈的元素（computed 停在 Inter） */
+body #dataTruthBar .v35-truth-toggle {
+  font-family: var(--font-cjk) !important;
+  letter-spacing: var(--ls-cjk) !important;
+}
+body #dataTruthBar .v35-truth-summary {
+  font-family: var(--font-cjk) !important;
+  letter-spacing: var(--ls-cjk) !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25 !important;              /* 1.23 → 1.25（不取 1.35：折叠态会被多顶 2px） */
+}
+body #dataTruthBar .v35-truth-facts dt {
+  font-family: var(--font-cjk) !important;   /* mono → 正黑（dt 是纯中文） */
+  font-size: var(--t-aux) !important;        /* 12 → 13：18px 定高事实行仍容得下 13×1.3=16.9 */
+  letter-spacing: var(--ls-cjk) !important;  /* .12em → 0 */
+  line-height: 1.3 !important;
+  color: var(--ink-2) !important;            /* 标签弱化交给颜色，不交给字距 */
+}
+body #dataTruthBar .v35-truth-facts dd,
+body #dataTruthBar .v35-truth-facts dd b,
+body #dataTruthBar .v35-truth-facts dd small,
+body #dataTruthBar .v35-truth-facts dd span {
+  font-family: var(--font-cjk) !important;
+  font-variant-numeric: tabular-nums;        /* [D-15] 实测 tabular 命中 0 */
+  font-feature-settings: "tnum" 1, "kern" 1;
+  letter-spacing: var(--ls-cjk) !important;
+  line-height: 1.3 !important;
+}
+/* 数字/日期单独用等宽：只对"纯数字值"下手，避免把中文正文推成 mono */
+body #v35FactHeight, body #v35FactDate, body #v35FactRelease, body #v35FactPrecision {
+  font-family: var(--font-mono) !important;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  letter-spacing: var(--ls-mono) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   7. 测距读数 #measureValue（42px）
+      [D-16] 唯一一处对比度硬失败：background-clip:text + color:transparent，
+             实测前景 alpha=0 → ratio 1.05（要求 3.0）。在软件渲染/强制颜色模式下
+             这行字会直接消失。修法：保留 mono 与字号，去掉渐变裁切，回到实色，
+             并把 tabular-nums + zero 打开（读数跳动时不抖宽）。
+   ───────────────────────────────────────────────────────────────────────── */
+body #measureValue,
+body .measure-hud .value {
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  background-image: none !important;
+  color: #F4F9FF !important;
+  -webkit-text-fill-color: #F4F9FF !important;
+  font-family: var(--font-mono) !important;
+  font-size: var(--t-page) !important;       /* 42 → clamp 上界 44（1440 宽时） */
+  font-weight: 700 !important;               /* 600 → 700，杀合成字重 */
+  line-height: 1.1 !important;
+  letter-spacing: var(--ls-display) !important;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+body #measureLabel,
+body #measureHud .label,
+body .measure-hud .label {
+  font-family: var(--font-cjk) !important;   /* 中文标签不该用 mono */
+  font-size: var(--t-aux) !important;        /* 12 → 13 */
+  letter-spacing: var(--ls-cjk) !important;  /* .18em → 0 */
+  line-height: 1.3 !important;
+  color: var(--ink-2) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   8. 相机 HUD / 小地图 / 侧栏（三处 10–12px + 大正字距的"制图标注"误用）
+      [D-17] .camera-hud .shot 实测 10px/ls .28em、.mini-map-head 10px/ls .12em、
+             aside.inspector .kicker 10px/ls .18em —— 中文落在 10px 且字距放大，
+             这是最"土"的一组。中文一律不出现在 10px；眉标改成 mono 英文数字才允许小。
+   ───────────────────────────────────────────────────────────────────────── */
+body .camera-hud .shot,
+body .mini-map .mini-map-head,
+body aside.inspector .kicker {
+  font-family: var(--font-mono) !important;
+  font-size: var(--t-aux) !important;        /* 10 → 13 */
+  letter-spacing: var(--ls-mono) !important; /* .28/.18/.12em → .02em */
+  line-height: var(--lh-dense) !important;
+  text-transform: uppercase;
+}
+body .camera-hud .title { font-size: var(--t-title) !important; line-height: 1.25 !important; letter-spacing: var(--ls-tight) !important; font-weight: 700 !important; }
+body .camera-hud .sub   { font-size: var(--t-body) !important; line-height: var(--lh-ui) !important; letter-spacing: var(--ls-cjk) !important; color: var(--ink-2) !important; }
+body aside.inspector h2 { font-size: var(--t-title) !important; line-height: 1.25 !important; letter-spacing: var(--ls-tight) !important; }
+body aside.inspector .kicker { color: var(--gold) !important; }
+
+/* 面板正文：12 → 15，行高 1.6，并限宽（实测 inspector p 12px/1.6=19.2px）
+   [D-18] 中文长句行宽应落在 24–34 字；这里用 ch 限宽而不是改容器宽度。 */
+body aside.inspector p,
+body #dataModal p,
+body .v26-boat-body {
+  font-size: var(--t-body) !important;
+  line-height: var(--lh-body) !important;
+  letter-spacing: var(--ls-cjk) !important;
+  max-width: 32em;
+  overflow-wrap: break-word;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   9. 图例 / 状态标签（11–13px + mono 渲染中文）
+      [D-19] .legend b 11px/700、"高速公路/国道和主要干线" 11px/400 —— 11px 中文
+             在雅黑下字身仅 8px，笔画直接糊。统一 13px，行高 1.35。
+   ───────────────────────────────────────────────────────────────────────── */
+/* 提权：w3-ui.css:591 `.legend .status{font-size:12px!important}`(0,2,0) 与旧
+   components.css 里的 `.legend .status`(0,2,0) 会压住 `body .legend b` 之外的同级规则；
+   用属性选择器把整组抬到 (0,3,0) 以上，首轮注入实测 11px 未生效即因此。 */
+body[class] .legend[class],
+body[class] .legend[class] * {
+  letter-spacing: var(--ls-cjk) !important;
+  font-family: var(--font-cjk) !important;
+  font-variant-numeric: tabular-nums;
+}
+body[class] .legend[class] b { font-size: var(--t-aux) !important; line-height: 1.35 !important; }
+body[class] .legend[class] span,
+body[class] .legend[class] small { font-size: var(--t-aux) !important; line-height: 1.35 !important; }
+body[class] .legend[class] .status { font-size: var(--t-aux) !important; letter-spacing: var(--ls-cjk) !important; }
+
+/* [D-19b] 实测 11px 的 5 个元素其实不在 .legend 里（.legend 在 1440 宽是无 JS 隐藏态），
+   而是 #roadLegend.road-legend（index.html:180）的 <b>区域路网</b> + 4 个
+   <span><i></i>高速公路…</span>。它们才是"图例里最小的中文"。 */
+body[class] #roadLegend[class] b,
+body[class] #roadLegend[class] span,
+body[class] #roadLegend[class] small {
+  font-family: var(--font-cjk) !important;
+  font-size: var(--t-aux) !important;        /* 11 / 12 → 13 */
+  line-height: 1.3 !important;
+  letter-spacing: var(--ls-cjk) !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   10. 页脚 / 版本号（13px，ls .08em，rgba .48）
+       [D-20] 实测 #releaseFooter 13px / ls 1.04px(.08em) / color rgba(...,.48) /
+              单行 43.8 字宽 —— 中文标点 + 8% 字距 + 48% 白，是"看起来脏"的一块。
+               字距归零、颜色提到 ink-2（72%）、行高 1.5→1.6，字号维持 13px
+               （页脚在 20px 高的固定条里，15px 会顶破）。
+   ───────────────────────────────────────────────────────────────────────── */
+body #releaseFooter,
+body #releaseFooter * {
+  font-family: var(--font-cjk) !important;
+  letter-spacing: var(--ls-cjk) !important;
+  color: var(--ink-2) !important;
+  line-height: 1.6 !important;
+  overflow-wrap: anywhere;      /* 长英文串 © EOX / Copernicus Sentinel-2 允许断 */
+}
+body #releaseFooter span[data-release-version] {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   11. 展示级标题 / 序章（41 / 44 / 172.8px）
+       [D-21] .v39-title 用 Georgia 渲染中文：Georgia 没有汉字，中文其实回落雅黑
+              常规体，等于"标题用正文字重" —— 这是标题发软的根因。改成系统黑体 700
+              + -.02em 负字距，标题靠字重与紧排获得"工程铭牌"感。
+       [D-22] prologue 负字距 -.08em 在 172.8px 上等于 -13.8px，
+              两个汉字会相互侵入；中文大标题安全负字距是 -.02em。
+   ───────────────────────────────────────────────────────────────────────── */
+body .v39-title,
+body #v39Boot .v39-title,
+body .v27-overview-heading h2 {
+  font-family: var(--font-cjk) !important;
+  font-size: var(--t-page) !important;
+  font-weight: 700 !important;
+  line-height: var(--lh-title) !important;
+  letter-spacing: var(--ls-display) !important;
+  text-wrap: balance;            /* 标题单行平衡：Chrome 114+，老浏览器自动忽略 */
+}
+body .v39-kicker,
+body .v27-overview-heading p {
+  font-family: var(--font-cjk) !important;
+  font-size: var(--t-aux) !important;        /* 12 → 13 */
+  letter-spacing: .04em !important;          /* .42em → .04em（上限值） */
+  line-height: 1.35 !important;
+  text-wrap: balance;
+}
+body #prologue .prologue-title {
+  font-family: var(--font-kai) !important;
+  letter-spacing: -.02em !important;         /* -.08em → -.02em */
+  line-height: .92 !important;               /* .8 → .92，让楷体不上下相撞 */
+}
+body #prologue .prologue-subtitle {
+  font-family: var(--font-kai) !important;
+  font-size: var(--t-ui) !important;         /* 20.88 → 17（楷体正文不需要 21） */
+  letter-spacing: .12em !important;          /* .42em → .12em；楷体是唯一允许微开的地方 */
+  line-height: 1.5 !important;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   12. 中文断行与标点
+      [D-23] 全站 text-wrap 命中 0、text-spacing-trim 0。中文标题在多处被
+             硬断成两行（.v27-overview h2"两处山地，一张地图"）。
+             balance 让标题两行等长；text-spacing-trim 收掉行首行尾的全角空白。
+   ───────────────────────────────────────────────────────────────────────── */
+body {
+  line-break: strict;            /* 中文避头尾严格模式 */
+  text-wrap: pretty;             /* 段落防孤字；不支持的浏览器忽略 */
+}
+heading, h1, h2, h3, .v39-title, .v27-overview-heading h2, .v35-truth-site {
+  text-wrap: balance;
+}
+@supports (text-spacing-trim: space-first) {
+  body { text-spacing-trim: space-first; }   /* 中文标点挤压，Chrome 123+ */
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   13. 数字统一（.v35 事实值 / 日期 / journeyBar 计数 / 状态灯旁的数字）
+      [D-24] 全站 tabular 命中 0，而 HUD 里最多的就是会变的数字
+             （625 m、1420 m、127 km、±50–150 m、0.00 g）。比例数字一变宽，
+             整行左右跳。这里给"承载数字的容器"统一打开 tnum。
+   ───────────────────────────────────────────────────────────────────────── */
+body #v39Sub,
+body .v35-truth-badges,
+body .journey-meta,
+body [data-num],
+body .value, body .unit {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "kern" 1;
+}
+body .unit {
+  font-family: var(--font-mono) !important;
+  font-size: 0.82em !important;      /* 单位比数值小半档 */
+  letter-spacing: var(--ls-mono) !important;
+  color: var(--ink-2) !important;
+  margin-left: .18em;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   14. 窄屏：不新增档位，只保证 15px 不被压回 12px
+      [D-25] v45-hud.css:608-660 在窄屏把 .v35-truth-summary 压到 12px、
+             .v35-truth-site 压到 12px。这里只保住正文档不被二次压缩。
+   ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  :root { --t-body: 15px; --t-ui: 16px; --t-title: 19px; }
+  body .v35-truth-summary { font-size: var(--t-aux) !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   15. 降级与无障碍
+      [D-26] 系统开启"减少动效"时不动排版（排版本身无动画），但强制关闭
+             text-wrap 平衡产生的重排抖动风险 —— 这里保持幂等：
+             本文件不含任何 transition/animation，全部样式为静态排版。
+   ───────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  /* 排版层没有动效可关；保留此块作为契约声明（避免后续有人往这里加过渡） */
+}
+@media (prefers-contrast: more) {
+  :root { --ink-2: rgba(237, 243, 250, .88); --ink-3: rgba(237, 243, 250, .72); }
+}
+
+/* [V48-lead] 合成字重收口：实测仍有 .fast-quick/.explore-start 两组 650/750（旧规则特异性更高） */
+body .fast-quick,body .fast-quick span,body .fast-quick b{font-weight:var(--w-med,600)!important}
+body .explore-start,body .explore-start b,body .explore-start span{font-weight:var(--w-med,600)!important}
+
+/* v48.2 —— 3D 常驻控件最小字号（此前 11px，低于 12px 可读下限） */
+body #v36True3dBtn, body #v36ResetBtn{font-size:13px !important;line-height:1.2 !important;letter-spacing:0 !important}
+body .v36-true3d-btn{min-width:92px;justify-content:center}
+body #v36ResetBtn{min-width:64px;justify-content:center}

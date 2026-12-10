@@ -1,0 +1,30 @@
+/* v48-motion.css · 只用 transform/translate/opacity；全部动效受 reduce/coarse 约束
+   施工：lead（V48）。开关：html[data-v48="on"]。只用 cursor 承担“形状”，聚光/标签/渐显画在 #worldCanvas 2D 层。 */
+:root{--v48-ease:cubic-bezier(.22,1,.36,1);--v48-hold:1000ms;--v48-mx:0px;--v48-my:0px;--v48-tx:0deg;--v48-ty:0deg}
+
+/* 1 光标 6 态：!important 压过 engine.js:1161 写的 inline style */
+html[data-v48-cur="idle"] #worldCanvas{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><g stroke='%23040a14' stroke-width='3' stroke-linecap='round'><path d='M12 3v5M12 16v5M3 12h5M16 12h5'/></g><g stroke='%237fe9ff' stroke-width='1.25' stroke-linecap='round'><path d='M12 3v5M12 16v5M3 12h5M16 12h5'/></g><circle cx='12' cy='12' r='1.6' fill='%237fe9ff'/></svg>") 12 12,crosshair!important}
+html[data-v48-cur="feature"] #worldCanvas{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><circle cx='13' cy='13' r='8.5' fill='none' stroke='%23040a14' stroke-width='3'/><circle cx='13' cy='13' r='8.5' fill='none' stroke='%237fe9ff' stroke-width='1.25'/><g stroke='%237fe9ff' stroke-width='1.25' stroke-linecap='round'><path d='M13 1.5v3M13 21.5v3M1.5 13h3M21.5 13h3'/></g></svg>") 13 13,crosshair!important}
+html[data-v48-cur="node"] #worldCanvas{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='11' cy='11' r='7' fill='none' stroke='%23040a14' stroke-width='3'/><circle cx='11' cy='11' r='7' fill='none' stroke='%237fe9ff' stroke-width='1.25'/></svg>") 11 11,crosshair!important}
+html[data-v48-cur="drag"] #worldCanvas{cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><g fill='none' stroke='%23040a14' stroke-width='3'><path d='M12 4v16M4 12h16'/></g><g fill='none' stroke='%237fe9ff' stroke-width='1.25' stroke-linecap='round'><path d='M12 4v3M12 17v3M4 12h3M17 12h3'/><path d='M5 5l2 2M19 19l-2-2M19 5l-2 2M5 19l2-2' opacity='.5'/></g></svg>") 12 12,grabbing!important}
+html[data-v48-cur="busy"] #worldCanvas,html[data-v48-cur="off"] #worldCanvas{cursor:progress!important}
+html[data-v48-cur="blocked"] #worldCanvas,body.pixel-is-open #worldCanvas{cursor:not-allowed!important}
+
+/* 2 倾斜卡片：transform 必须写在卡片自身（#featurePanel 是 overflow:hidden 的 containing block） */
+[data-v48-tilt]{transform:perspective(600px) rotateX(var(--v48-tx)) rotateY(var(--v48-ty));transition:transform .35s var(--v48-ease);will-change:transform}
+
+/* 3 磁吸：translate 长写，绕开 v45-hud.css:938 的 transform:none!important */
+[data-v48-mag]{translate:var(--v48-mx) var(--v48-my);transition:translate .12s var(--v48-ease);will-change:translate}
+
+/* 4 下拉 #mobileMoreMenu（.theme-pop 是死代码）：离开靠 transition-delay 而非 timer，1 s 内重入自动反向插值 */
+body #mobileMoreMenu.glass{opacity:1;translate:0 0;pointer-events:auto!important;transition:opacity .18s var(--v48-ease),translate .18s var(--v48-ease)}
+body #mobileMoreMenu.glass[data-v48-more="out"]{pointer-events:none!important}
+
+/* 5 降级 */
+@media (prefers-reduced-motion:reduce){
+  [data-v48-tilt],[data-v48-mag]{transform:none!important;translate:none!important;transition:none!important}
+  body #mobileMoreMenu.glass{transition-duration:.01s!important;transition-delay:0s!important}
+}
+@media (pointer:coarse){
+  [data-v48-tilt],[data-v48-mag]{transform:none!important;translate:none!important}
+}
