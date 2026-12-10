@@ -1,0 +1,106 @@
+{
+  "schema": "spatial-geodata-v36/1",
+  "generated_at": "2026-12-04T16:43:24+08:00",
+  "datasets": [
+    {
+      "id": "dem",
+      "name": "Mapzen Terrarium (SRTM 1arcsec + GMTED2010)",
+      "license": "AWS Open Data / Mapzen terms",
+      "asof": "2026-12-04T16:42:13+0800",
+      "vertical_datum": "EGM96 geoid approximated by tiles; NOT surveyed; local datum offset uncontrolled",
+      "accuracy": "SRTM 1 arc-second (~30 m) nominal; city/steep terrain ±10–20 m; bridge deck NOT in DEM",
+      "sites": [
+        {
+          "id": "fast",
+          "file": "assets\\data\\dem_fast_v36.js",
+          "bytes": 1577672,
+          "n": 769,
+          "step_ns": 19.109,
+          "step_ew": 17.226,
+          "min": 618,
+          "max": 1326,
+          "probes": {
+            "dish_center": 842
+          },
+          "tiles": 64,
+          "seconds": 0.4
+        },
+        {
+          "id": "huajiang",
+          "file": "assets\\data\\dem_huajiang_v36.js",
+          "bytes": 1096452,
+          "n": 641,
+          "step_ns": 9.555,
+          "step_ew": 8.609,
+          "min": 465,
+          "max": 1490,
+          "probes": {
+            "bridge_deck_point": 503,
+            "rim_max_1_2km": 1293,
+            "canyon_relief_m": 790
+          },
+          "tiles": 56,
+          "seconds": 0.3
+        }
+      ]
+    },
+    {
+      "id": "osm",
+      "name": "OpenStreetMap via Overpass/OSM API",
+      "license": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors",
+      "asof": "2026-12-04",
+      "counts": {
+        "highway": 511,
+        "waterway": 21,
+        "place": 41,
+        "viewpoint": 4,
+        "building": 151,
+        "bridge": 1
+      },
+      "path": "assets/data/osm_v36.js",
+      "raw": "assets/data/geo_raw/osm/raw.json",
+      "scene_frame": {
+        "fast": {
+          "lat": 25.6528077,
+          "lon": 106.8566259,
+          "az_deg": 0.0,
+          "clip_r_m": 3500.0
+        },
+        "huajiang": {
+          "lat": 25.7048788,
+          "lon": 105.5878845,
+          "az_deg": 46.58,
+          "clip_r_m": 2700.0
+        }
+      },
+      "clip_r_m": {
+        "fast": 3500.0,
+        "huajiang": 2700.0
+      },
+      "stats": {
+        "fast": {
+          "highway_in": 511,
+          "highway_kept": 31,
+          "highway_segments": 365,
+          "waterway_in": 13,
+          "waterway_kept": 0,
+          "clipped_km": 36.509163518046435
+        },
+        "huajiang": {
+          "highway_in": 511,
+          "highway_kept": 76,
+          "highway_segments": 568,
+          "waterway_in": 13,
+          "waterway_kept": 6,
+          "clipped_km": 69.9390316186779
+        }
+      }
+    }
+  ],
+  "notes": [
+    "公开数据，非测绘成果；不得用于导航、工程、执法",
+    "桥面/主跨为公开参数，塔高与桥宽无公开源（概念值）",
+    "OSM 桥 way 为桥面面要素（长 2897.6 m），形心偏离主跨中心 735 m，场景桥轴按两端点反算"
+  ]
+}

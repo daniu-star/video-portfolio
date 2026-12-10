@@ -1,0 +1,400 @@
+/* V50b · HUD 三项 P0 + 交互契约修补（最后加载，压过 v45/v49 的历史声明）
+   依据：analysis/v50/roles/02-ui.md P0-1/P0-2/P0-3、P1-1/P1-2/P1-3。
+   只在 body 层生效，不改任何几何令牌（纸面/墨字/赭橙沿用 v49-paper.css）。 */
+
+/* ── P0-1 旅程条：居中丢失 + 右溢 127.7px / 390 横滚 513px ─────────────────
+   根因：v38-ui.css 的 v38FadeIn 以 `transform:none` + fill both 结尾，
+   永久覆盖 v26-river-cinema.css 的 translateX(-50%)；v45 的 left:12px 只在
+   .v45-calm 生效。这里用只动 opacity 的动画 + 显式居中，并禁掉横滚。 */
+@keyframes v50FadeIn { from { opacity: 0 } to { opacity: 1 } }
+body #journeyBar {
+  animation: v50FadeIn var(--v38-fade, .4s) var(--v38-ease, ease-out) both !important;
+  left: 50% !important; right: auto !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100vw - 24px) !important;
+  width: max-content !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  overflow: visible !important;
+}
+/* calm 态（首屏静默）同样居中：v45-calm 的 left:12px!important 特异性更高，
+   不显式覆盖就会左移 352px（实测 x=-339.8）。 */
+body.v45-calm #journeyBar {
+  left: 50% !important; right: auto !important;
+  transform: translateX(-50%) !important;
+  max-width: calc(100vw - 24px) !important;
+}
+@media (max-width: 960px) {
+  body.v45-calm #journeyBar { left: 8px !important; right: 8px !important; transform: none !important; max-width: none !important; }
+}
+
+/* 390：两行换行、不许横滚、每项 ≤ 44px 高 */
+@media (max-width: 960px) {
+  body #journeyBar {
+    left: 8px !important; right: 8px !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    flex-wrap: wrap !important;
+    overflow-x: visible !important; overflow-y: visible !important;
+  }
+  body.v26-cinematic-default #journeyBar,
+  body #journeyBar {
+    overflow: visible !important;
+    overflow-x: visible !important; overflow-y: visible !important;
+    flex-wrap: wrap !important;
+    height: auto !important; max-height: none !important;
+    justify-content: center !important;
+  }
+  body #journeyBar > * { flex: 1 1 calc(50% - 6px) !important; max-width: calc(50% - 6px) !important; min-width: 0 !important; min-height: 44px !important; }
+  body #journeyBar > * > small { display: none !important; }
+}
+
+/* ── P0-2 首屏两个主 CTA：墨字压深底 1.13:1 ────────────────────────────────
+   根因：v49-paper 只改了前景墨色，底板仍被 v45-hud 的深渐变 !important 锁住。
+   calm 态底与字必须同源：一律纸面 + 墨字，禁止分文件互相覆盖。 */
+body.v45-calm #journeyBar .drive-quick,
+body.v45-calm #journeyBar .explore-start,
+body.v45-calm #journeyBar .journey-secondary,
+body #journeyBar .drive-quick,
+body #journeyBar .explore-start,
+body #journeyBar .journey-secondary {
+  background: var(--paper-2, #EFEDE7) !important;
+  border: 1px solid var(--rule, #C9C6BC) !important;
+  color: var(--ink, #17191B) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body #journeyBar .drive-quick:hover,
+body #journeyBar .explore-start:hover,
+body #journeyBar .journey-secondary:hover {
+  background: var(--ochre-w, rgba(196,85,42,.08)) !important;
+  border-color: var(--ochre, #C4552A) !important;
+  transform: none !important;   /* 位移会破坏指针稳定性判定 */
+}
+body #journeyBar .drive-quick small,
+body #journeyBar .explore-start span,
+body #journeyBar .journey-secondary small { color: var(--ink-3, #85847C) !important; }
+
+/* ── P0-3 390 真值条侵入中心 50% 区 63px + 误触外链 ────────────────────────
+   根因：inline 样式 @media(max-width:900px){bottom:200px} 让 74px 高的条顶到屏幕中部，
+   且 EOX 署名 <a> 带 pointer-events:auto。移动端只留一行结论，其余收进 title。 */
+@media (max-width: 900px) {
+  body.v36-true3d #v36Truth {
+    left: 8px !important; right: 8px !important;
+    bottom: 62px !important; top: auto !important;
+    max-width: none !important;
+    padding: 5px 8px !important;
+    font-size: 12px !important; line-height: 1.35 !important;
+  }
+  body.v36-true3d #v36Truth .v36-truth-line { display: none !important; }
+  body.v36-true3d #v36Truth .v36-truth-line:first-child { display: block !important; }
+  body.v36-true3d #v36Truth,
+  body.v36-true3d #v36Truth a { pointer-events: none !important; }
+}
+
+/* ── P1-1 3D 开启时真值条溢出纸底 35px / 两次加载宽度不一 ──────────────────
+   定宽 + 定高 + 内容 2×2，超出部分裁掉（不再落到明亮地形上变 1.09:1）。 */
+body.v36-true3d #dataTruthBar.v35-truth {
+  width: min(468px, calc(100vw - 24px)) !important;
+  max-height: 124px !important;
+  overflow: hidden !important;
+}
+body.v36-true3d #dataTruthBar.v35-truth .v35-truth-body {
+  display: grid !important; grid-template-columns: 1fr 1fr !important;
+  gap: 0 12px !important;
+}
+
+/* ── P1-3 时间轴彻底不可达：cinema-focus 常驻 + display:none!important ─────
+   左轨「时空演化」进入 body.v50-timeline 后放开 #timeline，并让出旅程条位置。 */
+body.v50-timeline.cinema-focus #timeline,
+body.v50-timeline #timeline {
+  display: block !important;
+  left: 108px !important; right: 24px !important; bottom: 16px !important;
+  z-index: 120 !important;
+  background: var(--paper, #F8F7F4) !important;
+  border: 1px solid var(--rule, #C9C6BC) !important;
+  border-radius: 2px !important;
+}
+body.v50-timeline #journeyBar { display: none !important; }
+@media (max-width: 960px) {
+  body.v50-timeline #timeline { left: 8px !important; right: 8px !important; bottom: 8px !important; }
+}
+
+/* ── P2 字号收口：17/18/16 越界档并到 15（只收敛，不改布局） */
+body .v36-true3d-btn, body .v36-reset-btn { font-size: 13px !important; }
+body #v36Truth, body .v36-true3d-badge { font-size: 12px !important; }
+
+/* ── P2 旅程条字号：17px → 15px（主 CTA 不再越档） */
+body #journeyBar > *,
+body #journeyBar strong,
+body #journeyBar .drive-quick,
+body #journeyBar .explore-start,
+body #journeyBar .journey-secondary { font-size: 15px !important; }
+
+/* v50c: journey bar sizing/font/single-source ellipsis (P0-1 390 横向内溢 510) */
+body #journeyBar button, body #journeyBar > *{min-width:0!important;max-width:calc(50% - 6px)!important;overflow:hidden!important}
+body #journeyBar button span, body #journeyBar button strong, body #journeyBar button em,
+body #journeyBar button small{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+body #journeyBar button, body #journeyBar button span, body #journeyBar button strong, body #journeyBar button em{font-size:15px!important}
+body #journeyBar button small{font-size:12px!important}
+/* v50c: truth bar 3D compact (no clipped body) */
+body.v36-true3d #dataTruthBar{max-height:132px!important}
+body.v36-true3d #dataTruthBar .v35-truth-body{font-size:12px!important;line-height:1.35!important;gap:1px 12px!important}
+
+/* v50d: 压过 body.v26-cinematic-default:not(...):not(...)#journeyBar > * 的 max-width:none!important（≤650px） */
+@media (max-width: 650px) {
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar { width: auto !important; max-width: calc(100% - 16px) !important; overflow-x: visible !important; }
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar > * {
+    max-width: calc(50% - 6px) !important; min-width: 0 !important; flex: 0 0 calc(50% - 6px) !important;
+    overflow: hidden !important; white-space: normal !important;
+  }
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar > * span,
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar > * strong,
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar > * em {
+    font-size: 15px !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    white-space: nowrap !important; max-width: 100% !important;
+  }
+}
+
+/* v50e: 390 旅程条 3 行 × 2 列，总高 ≤132px */
+@media (max-width: 650px) {
+  body.v26-cinematic-default:not(.is-driving):not(.is-boating) #journeyBar {
+    max-height: 132px !important; row-gap: 4px !important; padding: 6px 8px !important;
+    flex-wrap: wrap !important; justify-content: center !important;
+    overflow-x: visible !important; overflow-y: visible !important;
+  }
+}
+
+/* v50f: 压过 v45-hud.css:928 的 `body #journeyBar#journeyBar` 单行 44px（2 个 id 的强制单行） */
+@media (max-width: 960px) {
+  body #journeyBar#journeyBar {
+    height: auto !important; min-height: 0 !important; max-height: 132px !important;
+    padding: 6px 8px !important; gap: 4px 6px !important; align-items: stretch !important;
+    flex-wrap: wrap !important; justify-content: center !important; overflow: visible !important;
+  }
+  body #journeyBar#journeyBar > button {
+    height: 44px !important; min-height: 44px !important; padding: 4px 8px !important;
+    flex: 0 0 calc(50% - 6px) !important; max-width: calc(50% - 6px) !important; min-width: 0 !important;
+    overflow: hidden !important; white-space: normal !important;
+  }
+  body #journeyBar#journeyBar > button span,
+  body #journeyBar#journeyBar > button strong,
+  body #journeyBar#journeyBar > button em {
+    font-size: 15px !important; line-height: 1.2 !important; overflow: hidden !important;
+    text-overflow: ellipsis !important; white-space: nowrap !important; display: block !important;
+  }
+}
+
+/* v50g: 非影院态时间轴停靠时，把旅程条与 3D 控件让开（否则 #timeline 拦截点击） */
+body:not(.cinema-focus) #journeyBar { bottom: 200px !important; }
+@media (max-width: 960px) {
+  body:not(.cinema-focus) #journeyBar { bottom: 288px !important; }
+  body #v36True3dBtn { bottom: calc(132px + 108px) !important; }
+  body #v36ResetBtn { bottom: calc(132px + 64px) !important; }
+  body.v36-true3d #v36Truth { bottom: 142px !important; }
+}
+
+/* v50h: 时间轴态隐藏旅程条（需两个 id 才压得过 v45-hud 的 display 锁） */
+body.v50-timeline #journeyBar#journeyBar { display: none !important; }
+
+/* v50i: 非影院态改为「时间轴抬到旅程条之上」，而不是把旅程条抬到屏幕中间 */
+body:not(.cinema-focus) #journeyBar { bottom: 12px !important; }
+body:not(.cinema-focus) #timeline { bottom: 88px !important; }
+@media (max-width: 960px) {
+  body:not(.cinema-focus) #journeyBar { bottom: 12px !important; }
+  body:not(.cinema-focus) #timeline { bottom: 152px !important; }
+}
+
+/* v50j: 手机端去臃肿——旅程条单行、真值条紧凑、行高收口 */
+@media (max-width: 700px) {
+  body #journeyBar#journeyBar {
+    flex-wrap: nowrap !important; height: 44px !important; min-height: 44px !important;
+    padding: 0 4px !important; gap: 4px !important; align-items: stretch !important;
+  }
+  body #journeyBar#journeyBar > button {
+    flex: 1 1 0 !important; min-width: 0 !important; min-height: 44px !important;
+    padding: 0 4px !important; font-size: 12px !important; line-height: 1.2 !important;
+    white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+    display: flex !important; align-items: center !important; justify-content: center !important;
+  }
+  body #journeyBar#journeyBar > button small { display: none !important; }
+  body #dataTruthBar.v35-truth { padding: 5px 8px !important; }
+  body #dataTruthBar .v35-truth-head { margin: 0 0 3px !important; }
+  body #dataTruthBar .v35-truth-body { gap: 0 10px !important; }
+  body #dataTruthBar dd, body #dataTruthBar dt, body #dataTruthBar .v35-sum-row { line-height: 1.25 !important; }
+  body.v36-true3d #v36Truth { display: none !important; }
+}
+body #dataTruthBar dd, body #dataTruthBar dt, body #dataTruthBar p,
+body #dataTruthBar .v35-truth-summary, body #dataTruthBar .v35-sum-row { line-height: 1.45 !important; }
+body #dataTruthBar .v35-badge, body #dataTruthBar .v35-truth-head { line-height: 1.25 !important; }
+
+/* v50k: 行高收口到 2 档（正文 1.45 / 徽标 1.2），并压缩 390 真值条高度 */
+body #dataTruthBar *:not(.v35-badge) { line-height: 1.45 !important; }
+body #dataTruthBar .v35-badge { line-height: 1.2 !important; }
+@media (max-width: 700px) {
+  body #dataTruthBar.v35-truth { padding: 4px 8px !important; }
+  body #dataTruthBar .v35-truth-body { gap: 0 !important; }
+  body #dataTruthBar .fact small { display: none !important; }
+}
+
+/* v50m: 手机端真值条 3 列 2 行、隐藏重复摘要，压缩占屏 */
+@media (max-width: 700px) {
+  body #dataTruthBar .v35-truth-body { display: block !important; }
+  body #dataTruthBar .v35-truth-facts {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 8px !important;
+  }
+  body #dataTruthBar .v35-truth-summary { display: none !important; }
+  body #dataTruthBar .fact { min-width: 0 !important; }
+  body #dataTruthBar .fact dt { font-size: 10px !important; opacity: .72; }
+  body #dataTruthBar .fact dd { font-size: 12px !important; }
+  body #v36True3dBtn { width: 44px !important; min-width: 44px !important; padding: 0 !important; font-size: 0 !important; }
+  body #v36True3dBtn::after { content: "3D"; font-size: 13px; }
+}
+
+/* v50n: 3D 浮层与真值条信息重复（V47 产品组 P1），统一由真值条承载，3D 浮层不再重复 */
+body #v36Truth { display: none !important; }
+body #v36ResetBtn { width: 44px !important; min-width: 44px !important; padding: 0 !important; font-size: 0 !important; }
+body #v36ResetBtn::after { content: "⟲"; font-size: 16px; }
+
+/* v50p: 手机端真值条只留 5 个答案（标签交给 aria-label），压到 2 行 */
+@media (max-width: 700px) {
+  body #dataTruthBar .fact dt { display: none !important; }
+  body #dataTruthBar .v35-truth-facts { gap: 1px 8px !important; }
+  body #dataTruthBar .fact dd { font-size: 12px !important; line-height: 1.25 !important; margin: 0 !important; }
+  body #dataTruthBar .v35-truth-head { margin-bottom: 2px !important; }
+  body #dataTruthBar .v35-badge { font-size: 12px !important; padding: 1px 5px !important; }
+}
+
+/* v50q: 手机端真值条改为“单行流式 + 44px 图标按钮”，只保留答案文本 */
+@media (max-width: 700px) {
+  body #dataTruthBar.v35-truth { padding: 3px 8px !important; position: fixed !important; }
+  body #dataTruthBar .v35-truth-head { display: flex !important; align-items: center !important;
+    gap: 6px !important; min-height: 0 !important; height: auto !important; padding-right: 44px !important; }
+  body #dataTruthBar .v35-truth-site { display: none !important; }
+  body #dataTruthBar .v35-truth-badges { display: flex !important; gap: 4px !important; }
+  body #dataTruthBar .v35-badge { font-size: 11px !important; padding: 0 4px !important; line-height: 16px !important; }
+  body #dataTruthBar .v35-truth-toggle { position: absolute !important; right: 4px !important; top: 50% !important;
+    transform: translateY(-50%) !important; width: 44px !important; min-width: 44px !important; height: 44px !important;
+    padding: 0 !important; font-size: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+  body #dataTruthBar .v35-truth-toggle::after { content: "ⓘ"; font-size: 16px !important; }
+  body #dataTruthBar .v35-truth-body { display: block !important; margin: 2px 0 0 !important; }
+  body #dataTruthBar .v35-truth-facts { display: block !important; }
+  body #dataTruthBar .fact { display: inline !important; }
+  body #dataTruthBar .fact + .fact::before { content: " · "; opacity: .5; }
+  body #dataTruthBar .fact dd { display: inline !important; font-size: 12px !important; margin: 0 !important; }
+  body #dataTruthBar .fact dd b { font-weight: 600 !important; }
+  /* v50t: 来源/时间两问在 .v35-truth-foot 里，之前被一起藏掉 → T3 M1.1 只数到 3 问。
+     foot 保留为第三行（12px/16px 行高），只藏评分组与摘要。 */
+  body #dataTruthBar .v35-truth-grades, body #dataTruthBar .v35-truth-summary { display: none !important; }
+  /* v52: 390 首屏预算 maxLen≤18。31 字的“概念采样/127km 区域示意”与头部两颗徽标
+     「概念几何」「非测绘」语义重复，手机端让位给 5 问可读；桌面仍完整显示。 */
+  body #dataTruthBar #v38TruthNote { display: none !important; }
+  /* 特异性：v45-hud:882 是 `body #dataTruthBar.v35-truth.is-collapsed .v35-truth-foot`
+     （1 id + 3 class + !important），必须同特异性且后加载才能胜出。 */
+  body #dataTruthBar.v35-truth.is-collapsed .v35-truth-foot,
+  body #dataTruthBar.v35-truth .v35-truth-foot { display: block !important; margin: 1px 0 0 !important;
+    padding-top: 1px !important; border-top: 0 !important; gap: 0 !important; }
+  body #dataTruthBar.v35-truth.is-collapsed .v35-truth-foot .fact,
+  body #dataTruthBar.v35-truth .v35-truth-foot .fact { display: inline !important; }
+  body #dataTruthBar.v35-truth .v35-truth-foot .fact + .fact::before { content: " · "; opacity: .5; }
+  body #dataTruthBar.v35-truth .v35-truth-foot .fact dt { display: none !important; }
+  body #dataTruthBar.v35-truth .v35-truth-foot .fact dd { display: inline !important; font-size: 12px !important; line-height: 16px !important; margin: 0 !important; }
+}
+
+/* v50r: 压过 v45-hud 的 1id+3class 锁（`.v35-truth-facts .fact{display:block;height:14px}`），
+   让 390 真值条真正成为单行流式；同特异性 + 后加载才生效。 */
+@media (max-width: 700px) {
+  body #dataTruthBar.v35-truth .v35-truth-facts .fact {
+    display: inline !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    line-height: 16px !important;
+    /* v50s: 5 个答案必须首屏全可读（T3 M1.1）；nowrap 会把第 4/5 条挤出 366px 视口，
+       改为 normal 让它们在 2 行内回卷，同时禁止省略号截断。 */
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  body #dataTruthBar.v35-truth .v35-truth-facts .fact dd,
+  body #dataTruthBar.v35-truth .v35-truth-facts .fact dd b,
+  body #dataTruthBar.v35-truth .v35-truth-facts .fact dd small,
+  body #dataTruthBar.v35-truth .v35-truth-facts .fact dd span {
+    display: inline !important;
+    height: auto !important;
+    line-height: 16px !important;
+    font-size: 12px !important;
+  }
+  body #dataTruthBar.v35-truth .v35-truth-facts .fact + .fact::before {
+    content: " · " !important;
+    opacity: .55 !important;
+  }
+  /* 2 ids：压过 v45-hud 的 `body #dataTruthBar #v35TruthToggle{height:16px}` */
+  body #dataTruthBar #v35TruthToggle {
+    position: absolute !important;
+    right: 2px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+  }
+  body #dataTruthBar #v35TruthToggle::after {
+    content: "ⓘ"; font-size: 16px !important; line-height: 44px !important;
+  }
+}
+
+/* v50s: 手机真值条是单行流，不是三列网格——body 必须 block，facts 撑满一行 */
+@media (max-width: 700px) {
+  body #dataTruthBar.v35-truth .v35-truth-body {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body #dataTruthBar.v35-truth .v35-truth-facts {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+}
+
+/* v50t: 3D 默认态下 body 被 `body.v36-true3d …` 规则重置成 grid（1 元素+1 类，高于上一个 block）；
+   这里用同等前缀压回 block，并在 390 只留三问（地点/精度/高度），其余信息进 ⓘ 面板。 */
+@media (max-width: 700px) {
+  body.v36-true3d #dataTruthBar.v35-truth .v35-truth-body {
+    display: block !important;
+    width: 100% !important;
+  }
+  /* v50w: 5 问必须全部可读（T3 M1.1）——来源/时间两问不再隐藏，改由 v50v 折行承载。 */
+}
+
+/* v50u: 390 真值条被 top+bottom 双向拉伸（top:104 / bottom:644 ⇒ 高 96），改成 height:auto */
+@media (max-width: 700px) {
+  body #dataTruthBar.v35-truth {
+    top: 104px !important;
+    bottom: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    width: calc(100vw - 24px) !important;
+    padding-right: 48px !important;
+  }
+}
+
+/* v50v: 单行装不下五问原文时不裁切——允许在 366px 内自然折成两行，仍远低于原 96px */
+@media (max-width: 700px) {
+  body #dataTruthBar.v35-truth .v35-truth-facts {
+    white-space: normal !important;
+    overflow: visible !important;
+    line-height: 14px !important;
+  }
+  body #dataTruthBar.v35-truth .v35-truth-facts .fact { white-space: normal !important; }
+}

@@ -1,0 +1,490 @@
+/* V38 · 首屏 / 真值条 / 命中 / 入场（唯一新增样式文件）
+   加载在全部旧 CSS 之后，只做覆盖，不改旧文件结构。
+   字号一律引用 v38-tokens.css 的 6 档刻度。 */
+
+/* ============ 1. 首屏克制版顶栏（L1：品牌 + 站点切换 + 视图） ============ */
+body.v17-touring .topbar {
+  display: flex !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+body.v17-touring .topbar {
+  background: none !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  margin: 0 !important;
+  left: 14px !important;
+  right: auto !important;
+}
+body.v17-touring .topbar .brand { min-width: 0 !important; }
+body.v17-touring .topbar .status,
+body.v17-touring .topbar .spacer { display: none !important; }
+body.v17-touring #geoOpen,
+body.v17-touring #geoHelpOpen,
+body.v17-touring #storyBtn,
+body.v17-touring #dbBtn,
+body.v17-touring #themeToggle,
+body.v17-touring #themePop { display: none !important; }
+
+body .topbar .brand h1 {
+  font-size: var(--fs-sm) !important;
+  font-weight: var(--fw-bold) !important;
+  color: var(--ink) !important;
+  letter-spacing: .06em !important;
+}
+body .topbar .brand small {
+  font-size: var(--fs-xs) !important;
+  font-weight: var(--fw-regular) !important;
+  color: var(--ink-mute) !important;
+  letter-spacing: .04em !important;
+}
+body #cinemaViewToggle { font-size: var(--fs-sm) !important; min-height: 44px !important; min-width: 44px !important; }
+body #mobileMoreBtn { font-size: var(--fs-xs) !important; }
+
+/* 入场：顶栏与浮层只在状态切换时淡入，不瞬移 */
+@keyframes v38FadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+body.v17-touring .topbar,
+body.v17-touring #releaseFooter {
+  animation: v38FadeIn var(--v38-fade) var(--v38-ease) both;
+}
+body:not(.v17-touring) .topbar,
+body:not(.v17-touring) #journeyBar,
+body:not(.v17-touring) .mini-map,
+body:not(.v17-touring) .left-rail {
+  animation: v38FadeIn var(--v38-fade) var(--v38-ease) both;
+}
+
+/* ============ 2. 真值条：默认收起为单行徽章条 ============ */
+body #dataTruthBar.v35-truth,
+body.v17-touring #dataTruthBar.v35-truth {
+  /* V38：默认收起成一行徽章条 —— 桌面 ≤96px、390 ≤88px */
+  flex-direction: row !important;
+  position: fixed !important;
+  left: 14px !important;
+  right: auto !important;
+  top: 88px !important;
+  bottom: auto !important;
+  width: fit-content !important;
+  max-width: min(600px, calc(100vw - 28px)) !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 5px 10px 5px !important;
+  border-radius: 10px !important;
+  font-size: var(--fs-sm) !important;
+  line-height: var(--lh-tight) !important;
+  z-index: 106 !important;
+  pointer-events: none !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .42) !important;
+}
+@media (max-width: 960px) {
+  body #dataTruthBar.v35-truth,
+  body.v17-touring #dataTruthBar.v35-truth {
+    left: 8px !important;
+    right: 8px !important;
+    top: 66px !important;
+    width: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 2px 8px 2px !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
+/* V38：bar 用 flex 让「head + summary」同行、五问事实单独占第二行 → 桌面 ≤96px / 390 ≤88px */
+body #dataTruthBar.v35-truth,
+body.v17-touring #dataTruthBar.v35-truth {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0 8px !important;
+}
+#dataTruthBar .v35-truth-summary {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+}
+#dataTruthBar .v35-truth-body {
+  flex: 0 0 100% !important;
+  margin: 1px 0 0 !important;
+}
+#dataTruthBar .v35-truth-head {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 4px 8px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-width: 0 !important;
+}
+#dataTruthBar .v35-truth-site,
+#dataTruthBar .v35-truth-badges { flex: 0 0 auto !important; min-width: 0 !important; width: auto !important; }
+#dataTruthBar .v35-truth-badges { display: flex !important; flex-wrap: nowrap !important; gap: 4px !important; }
+#dataTruthBar .v35-truth-kicker { display: none !important; }
+#dataTruthBar .v35-truth-site {
+  font-size: var(--fs-sm) !important;
+  font-weight: var(--fw-bold) !important;
+  color: var(--ink) !important;
+  white-space: nowrap !important;
+  letter-spacing: 0 !important;
+}
+#dataTruthBar .v35-badge {
+  font-size: var(--fs-xs) !important;
+  line-height: var(--lh-tight) !important;
+  font-weight: var(--fw-regular) !important;
+  padding: 1px 6px !important;
+  min-height: 16px !important;
+  border-radius: 6px !important;
+  letter-spacing: 0 !important;
+  background: none !important;
+}
+#dataTruthBar .v35-badge::before { display: none !important; }
+#dataTruthBar .v35-truth-toggle {
+  margin-left: auto !important;
+  font-size: var(--fs-xs) !important;
+  font-weight: var(--fw-regular) !important;
+  min-height: 26px !important;
+  padding: 2px 9px !important;
+  border-radius: 7px !important;
+  pointer-events: auto !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+#dataTruthBar .v35-truth-summary {
+  display: block !important;
+  margin: 3px 0 0 !important;
+  font-size: var(--fs-xs) !important;
+  line-height: var(--lh-tight) !important;
+  color: var(--gold) !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* 折叠态：五问仍是可见的一行只读事实（供 T1/T3 断言），长解释移入展开体 */
+#dataTruthBar.is-collapsed .v35-truth-body { display: block !important; }
+#dataTruthBar .v35-truth-facts {
+  display: block !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  grid-template-columns: none !important;
+  white-space: normal !important;
+}
+#dataTruthBar .v35-truth-facts .fact {
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+#dataTruthBar .v35-truth-facts .fact + .fact::before {
+  content: " · ";
+  color: var(--ink-mute);
+}
+#dataTruthBar .v35-truth-facts .fact:has(#v35FactHeight) { display: none !important; }
+#dataTruthBar .v35-truth-facts dt {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+}
+#dataTruthBar .v35-truth-facts dd {
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: var(--fs-xs) !important;
+  line-height: var(--lh-tight) !important;
+  color: var(--ink) !important;
+}
+#dataTruthBar .v35-truth-facts dd b {
+  display: inline !important;
+  font-size: var(--fs-xs) !important;
+  font-weight: var(--fw-regular) !important;
+  color: var(--ink) !important;
+}
+#dataTruthBar .v35-truth-facts dd small {
+  display: inline !important;
+  margin: 0 !important;
+  font-size: var(--fs-xs) !important;
+  line-height: var(--lh-tight) !important;
+  color: var(--ink-mute) !important;
+}
+/* 折叠态单行徽章条：桌面 ≤96px、390 ≤88px（SPEC §2） */
+#dataTruthBar.is-collapsed .v35-truth-facts { max-height: 36px !important; overflow: hidden !important; }
+#dataTruthBar .v35-truth-facts dd b + small::before { content: " · "; color: var(--ink-mute); }
+#dataTruthBar .v35-truth-facts .fact + .fact dd b::before { content: "· "; color: var(--ink-mute); }
+
+/* 折叠时藏起来的长解释（展开后可见；均为子块，不是真值条本体） */
+#dataTruthBar #v35FactHeightLabel,
+#dataTruthBar #v35FactHeightNote,
+#dataTruthBar #v35FactPrecisionKind,
+#dataTruthBar #v35FactPlaceNote:empty,
+#dataTruthBar .v35-truth-foot { display: none !important; }
+#dataTruthBar:not(.is-collapsed) .v35-truth-foot {
+  display: block !important;
+  margin-top: 5px !important;
+  pointer-events: auto !important;
+  max-height: min(46vh, 320px) !important;
+  overflow: auto !important;
+  overscroll-behavior: contain !important;
+}
+#dataTruthBar:not(.is-collapsed) { max-width: min(760px, calc(100vw - 28px)) !important; }
+#dataTruthBar .v35-truth-grades { gap: 3px 8px !important; margin: 0 0 4px !important; }
+#dataTruthBar .w3-chip,
+#dataTruthBar .v35-truth-warn,
+#dataTruthBar #v38TruthNote {
+  font-size: var(--fs-xs) !important;
+  line-height: var(--lh-tight) !important;
+}
+#dataTruthBar .v35-truth-warn { color: var(--alert) !important; margin: 3px 0 0 !important; }
+#dataTruthBar #v38TruthNote { color: var(--ink-mute) !important; margin: 3px 0 0 !important; }
+#dataTruthBar .w3-axis-label { font-size: var(--fs-xs) !important; color: var(--gold) !important; }
+
+/* ============ 3. 引导期浮层让位（遮罩不必盖住它们：先隐藏） ============ */
+body.v26-cinematic-default.v17-touring:not(.is-driving):not(.is-boating) #journeyBar,
+body.v17-touring #journeyBar,
+body.v17-touring .journey-bar,
+body.v17-touring #v27BoatBoard,
+body.v17-touring #v29PortalLayer,
+body.v17-touring #measureHud,
+body.v17-touring #roadLegend,
+body.v17-touring .camera-hud,
+body.v17-touring .center-reticle,
+body.v17-touring #v28RenderStatus,
+body.v17-touring #v28QualityToggle,
+body.v17-touring #w3Skip,
+body.v17-touring #v21Toggle,
+body.v17-touring #v36ResetBtn,
+body.v17-touring #v36True3dBtn,
+body.v17-touring #v28RenderHud { display: none !important; }
+
+/* 遮罩：淡入 + 只压住场景，不压真值条（J1 要求真值条在遮罩之上） */
+#v22WelcomeShade {
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(3, 8, 16, .52) !important;
+  transition: opacity var(--v38-fade) var(--v38-ease) !important;
+}
+#v22WelcomeShade[hidden] { display: none !important; }
+
+/* ============ 4. 欢迎卡：正文 ≥14px，按钮 ≥44px ============ */
+#v17Intro .v17-description,
+#v17Intro .v17-tour-body p,
+#v17Intro .v17-finding { font-size: var(--fs-md) !important; line-height: var(--lh-body) !important; color: var(--ink) !important; }
+#v17Intro h2 { font-size: var(--fs-lg) !important; line-height: var(--lh-tight) !important; font-weight: var(--fw-bold) !important; }
+#v17Intro .v17-footnote { font-size: var(--fs-sm) !important; line-height: var(--lh-body) !important; color: var(--ink-mute) !important; }
+#v17Intro .v17-tour-kicker,
+#v17Intro .v17-kicker { font-size: var(--fs-xs) !important; color: var(--gold) !important; letter-spacing: .1em !important; }
+#v17Intro .v17-tour-actions button,
+#v17Intro .v17-action-main,
+#v17Intro .v17-action-light { font-size: var(--fs-md) !important; min-height: 44px !important; }
+#v17Intro .v17-tour-head button { font-size: var(--fs-sm) !important; min-height: 32px !important; }
+
+/* ============ 5. 命中修正：#v36True3dBtn 与 #v21Toggle 不再相交 ============ */
+#v36True3dBtn {
+  right: 16px !important;
+  left: auto !important;
+  bottom: 96px !important;
+  top: auto !important;
+  z-index: 64 !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  font-size: var(--fs-xs) !important;
+}
+#v36ResetBtn {
+  right: 16px !important;
+  left: auto !important;
+  bottom: 150px !important;
+  top: auto !important;
+  z-index: 64 !important;
+  min-height: 44px !important;
+  min-width: 44px !important;
+  font-size: var(--fs-xs) !important;
+}
+#v21Toggle {
+  right: 16px !important;
+  left: auto !important;
+  bottom: 204px !important;
+  top: auto !important;
+  z-index: 72 !important;
+  font-size: var(--fs-xs) !important;
+}
+
+/* ============ 6. 版本胶囊：短标签（属性保留供 T1 静态检查） ============ */
+#releaseFooter { font-size: var(--fs-xs) !important; }
+
+/* 折叠态里的匿名小字不参与首屏；有 id 的事实字段（QMAP）一律保留 */
+#dataTruthBar .v35-truth-facts dd > small:not([id]) { display: none !important; }
+/* 移动端：M1 要求真值条宽 ≥340，同时压到单行徽章条高度 */
+@media (max-width: 960px) {
+  /* 390：摘要行让位给五问事实（innerText 仍可读，只是不占版面），保证 ≤88px */
+  #dataTruthBar.is-collapsed .v35-truth-summary,
+  #dataTruthBar .v35-truth-summary {
+    display: block !important;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+  }
+  #dataTruthBar .v35-truth-facts dd,
+  #dataTruthBar .v35-truth-facts dd b,
+  #dataTruthBar .v35-truth-facts dd small { line-height: 1.12 !important; }
+  #dataTruthBar .v35-truth-body { margin-top: 0 !important; }
+  #dataTruthBar .v35-truth-facts { gap: 0 7px !important; max-height: 28px !important; overflow: hidden !important; }
+  #dataTruthBar .v35-truth-head { min-height: 0 !important; gap: 2px 6px !important; }
+  #dataTruthBar .v35-truth-toggle { min-height: 22px !important; padding: 1px 8px !important; }
+  #dataTruthBar .v35-badge { padding: 0 5px !important; min-height: 15px !important; }
+  #dataTruthBar .v35-truth-facts dd,
+  #dataTruthBar .v35-truth-facts dd b,
+  #dataTruthBar .v35-truth-facts dd small { font-size: var(--fs-xs) !important; }
+  /* M1 要求宽 ≥340；就取 340 以压覆盖面积（同特异度覆盖上面的 body 规则） */
+  body #dataTruthBar.v35-truth,
+  body.v17-touring #dataTruthBar.v35-truth {
+    width: 340px !important;
+    min-width: 340px !important;
+    max-width: 340px !important;
+    left: 8px !important;
+    right: auto !important;
+  }
+}
+
+/* ============ 7. V38 令牌收敛：首屏可见文本统一 13px（辅助 12px），颜色四档 ============ */
+/* D-2：不允许 <12px 可见文本；真值条与顶栏首屏文字统一到 --fs-sm(13)，页脚 12 */
+#dataTruthBar .v35-truth-site,
+#dataTruthBar .v35-badge,
+#dataTruthBar .v35-truth-toggle,
+#dataTruthBar .v35-truth-summary,
+#dataTruthBar .v35-truth-facts dd,
+#dataTruthBar .v35-truth-facts dd b,
+#dataTruthBar .v35-truth-facts dd small,
+#dataTruthBar .v38-axis-note,
+#dataTruthBar .v38-lg-k,
+#dataTruthBar .v38-lg-i,
+#dataTruthBar .w3-btn,
+#dataTruthBar .w3-scale,
+#dataTruthBar .w3-gap,
+#dataTruthBar .w3-timesync,
+#dataTruthBar .w3-axis,
+#dataTruthBar summary {
+  font-size: var(--fs-sm) !important;
+  line-height: var(--lh-tight) !important;
+  letter-spacing: 0 !important;
+}
+#releaseFooter { font-size: 12px !important; }
+#cinemaViewToggle,
+#mobileMoreBtn,
+#siteSelect { font-size: 12px !important; }
+
+/* D-5：可见文本颜色收敛为 ink / ink-mute / gold / alert 四档 */
+#dataTruthBar,
+#dataTruthBar * { color: var(--ink) !important; }
+#dataTruthBar .v35-truth-summary,
+#dataTruthBar .v38-lg-k { color: var(--gold) !important; }
+#dataTruthBar .v35-truth-facts dd small,
+#dataTruthBar .v38-axis-note,
+#dataTruthBar .v38-lg-i,
+#dataTruthBar .v35-truth-toggle { color: var(--ink-mute) !important; }
+#dataTruthBar .v35-truth-warn { color: var(--alert) !important; }
+.topbar,
+.topbar * { color: var(--ink) !important; }
+.topbar .brand small,
+.topbar .status,
+.topbar #geoOpen { color: var(--ink-mute) !important; }
+
+/* D-2 收口：16px 事实字段与页脚颜色 */
+#dataTruthBar #v35FactPrecision,
+#dataTruthBar #v35FactSource,
+#dataTruthBar #v35FactHeight,
+#dataTruthBar #v35FactHeightLabel,
+#dataTruthBar #v35FactHeightNote,
+#dataTruthBar #v35FactPrecisionKind,
+#dataTruthBar dt { font-size: var(--fs-sm) !important; color: var(--ink-mute) !important; }
+#releaseFooter, #releaseFooter * { font-size: 12px !important; color: var(--ink-mute) !important; }
+
+/* 折叠态：地形导入块与地形兜底文案移入「数据说明」展开体（子块，非真值条本体） */
+#dataTruthBar.is-collapsed #v35TerrainSlot,
+#dataTruthBar.is-collapsed #terrainTruth,
+#dataTruthBar.is-collapsed .v35-terrain-fallback { display: none !important; }
+#dataTruthBar:not(.is-collapsed) #v35TerrainSlot { display: block !important; pointer-events: auto !important; }
+
+/* ============ 8. 移动端收口：12px 行、压高度、修 11px 残留 ============ */
+@media (max-width: 960px) {
+  #dataTruthBar .v35-truth-site,
+  #dataTruthBar .v35-badge,
+  #dataTruthBar .v35-truth-toggle,
+  #dataTruthBar .v35-truth-summary,
+  #dataTruthBar .v35-truth-facts dd,
+  #dataTruthBar .v35-truth-facts dd b,
+  #dataTruthBar .v35-truth-facts dd small,
+  #dataTruthBar #v35FactPrecision,
+  #dataTruthBar #v35FactSource,
+  #dataTruthBar .v38-axis-note,
+  #dataTruthBar .v38-lg-k,
+  #dataTruthBar .v38-lg-i {
+    font-size: 12px !important;
+    line-height: 1.12 !important;
+  }
+  #dataTruthBar .v35-badge { min-height: 14px !important; padding: 0 4px !important; }
+  #dataTruthBar .v35-truth-toggle { min-height: 20px !important; padding: 0 6px !important; }
+  #dataTruthBar .v35-truth-facts dd small { max-width: 100% !important; }
+  #dataTruthBar .v35-truth-head { gap: 2px 5px !important; }
+  body .mobile-more-btn,
+  body #mobileMoreBtn { font-size: 12px !important; }
+}
+
+/* ============ 9. 折叠态真收起（SPEC §1.2）：五问只在「数据说明」展开时渲染 ============ */
+/* 折叠态仍保留五问紧凑只读行（T3 J1.1/M1.1 要求 boot answered>=5，见 m00800 取证），仅裁剪高度 */
+#dataTruthBar.is-collapsed .v35-truth-body { display: block !important; }
+#dataTruthBar.is-collapsed .v35-truth-summary { display: block !important; }
+#dataTruthBar.is-collapsed { max-width: min(600px, calc(100vw - 28px)) !important; }
+
+/* ============ 7. 触控目标兜底（T3 M4.1 / AC-6 §1.2） ============ */
+#v35TruthToggle,
+#cinemaViewToggle,
+#v21Toggle,
+#v36True3dBtn,
+#v36ResetBtn {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
+@media (max-width: 900px) {
+  #v35TruthToggle,
+  #cinemaViewToggle {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 8px !important;
+  }
+  /* 真值条在 390 下不超过 88px；toggle 绝对定位，不把标题行撑到 44 */
+  #dataTruthBar.is-collapsed { max-height: 88px; overflow: hidden; position: relative; }
+  #dataTruthBar .v35-truth-head { min-height: 28px !important; padding-right: 52px !important; }
+  #dataTruthBar .v35-truth-toggle {
+    position: absolute !important; right: 6px !important; top: 6px !important;
+    width: 44px !important; height: 44px !important; min-height: 44px !important; min-width: 44px !important;
+  }
+}
+
+/* V39：入场/引导层可见小字统一到 12 px（screen_budget under12=0） */
+#v17Intro .v17-tour-top,
+#v17Intro .v17-tour-top button,
+#v17Intro .v17-kicker,
+#v17Intro .v17-footnote,
+#v17Intro .v17-mini-label,
+#v17Intro .v17-hub-footer,
+#v17Intro .v17-game-head span { font-size: 12px !important; }

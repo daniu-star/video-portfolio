@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050812">
+  <title>黔境 · 大国工程志｜贵州超级基础设施 三维 时空地图</title>
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/cinematic.css">
+  <link rel="stylesheet" href="assets/css/prologue.css">
+  <link rel="stylesheet" href="assets/css/interactive-v7.css">
+  <link rel="stylesheet" href="assets/css/drive-v7.css">
+  <link rel="stylesheet" href="assets/css/geo-v7.css">
+  <link rel="stylesheet" href="assets/css/fast-game.css">
+<link rel="stylesheet" href="assets/css/v8-upgrade.css"><link rel="stylesheet" href="assets/css/v9-clarity.css"><link rel="stylesheet" href="assets/css/ux-repair.css"><link rel="stylesheet" href="assets/css/v10-pixel.css"><link rel="stylesheet" href="assets/css/v11-pixel.css"><link rel="stylesheet" href="assets/css/v12-guidance.css"><link rel="stylesheet" href="assets/css/v13-places.css"><link rel="stylesheet" href="assets/css/v14-transport.css"><link rel="stylesheet" href="assets/css/v15-transport.css"><link rel="stylesheet" href="assets/css/v16-games.css"><link rel="stylesheet" href="assets/css/v17-entry.css"><link rel="stylesheet" href="assets/css/v18-task-flow.css"><link rel="stylesheet" href="assets/css/v19-story-world.css">
+<link rel="stylesheet" href="assets/css/v20-journeys.css">
+<link rel="stylesheet" href="assets/css/v21-visual-physics.css">
+<link rel="stylesheet" href="assets/css/v22-merge.css">
+<link rel="stylesheet" href="assets/css/v23-pixel-journey.css">
+<link rel="stylesheet" href="assets/css/v23-terrain-bridge.css"><link rel="stylesheet" href="assets/css/v24-terrain-bridge-casebook.css"><link rel="stylesheet" href="assets/css/v25-interaction-cinema.css"><link rel="stylesheet" href="assets/css/v26-river-cinema.css"><link rel="stylesheet" href="assets/css/v27-scenic-hydrology.css">
+<link rel="stylesheet" href="assets/css/v28-geology.css">
+  <link rel="stylesheet" href="assets/css/v29-portal-depth.css">
+<link rel="stylesheet" href="assets/css/v31-vehicle-physics.css"><link rel="stylesheet" href="assets/css/v32-drive-world.css">
+<link rel="stylesheet" href="assets/css/v33-stability.css">
+<link rel="stylesheet" href="assets/css/v35-truth.css?v=36.20">
+<link rel="stylesheet" href="assets/css/w3-ui.css">
+<link rel="stylesheet" href="assets/css/v36-true3d.css?v=46.1">
+<link rel="stylesheet" href="assets/css/v38-tokens.css?v=38.1">
+<link rel="stylesheet" href="assets/css/v38-ui.css?v=39.6">
+<link rel="stylesheet" href="assets/css/v39-intro.css?v=40.2">
+<link rel="stylesheet" href="assets/css/v45-tokens.css?v=45.1">
+<link rel="stylesheet" href="assets/css/v45-hud.css?v=46.1">
+<link rel="stylesheet" href="assets/css/v48-motion.css?v=48.3">
+<link rel="stylesheet" href="assets/css/v48-type.css?v=48.6">
+<link rel="stylesheet" href="assets/css/v49-paper.css?v=49.5">
+<link rel="stylesheet" href="assets/css/v50-fix.css?v=52.10">
+<link rel="stylesheet" href="assets/css/v64-shell.css?v=64.2">
+<link rel="stylesheet" href="assets/css/v70-cross.css?v=70.2">
+</head>
+<body data-theme="cinema" data-site="huajiang" class="is-map-entered v15-direct-entry cinema-focus v26-cinematic-default v38-boot">
+<main class="app">
+  <div class="world"><canvas id="cinematicTerrainCanvas" aria-hidden="true"></canvas><canvas id="worldCanvas" role="img" tabindex="0" aria-label="贵州天眼与花江峡谷大桥概念三维空间地图，可用方向键平移、加减号缩放、R 复位视角、H 查看快捷键"></canvas><div id="geoMapStage" aria-label="获授权在线三维地图底座" hidden></div></div>
+  <div id="v29PortalLayer" class="v29-world-portals" aria-label="工程现场游戏入口">
+    <button type="button" class="v29-world-portal" id="v29PortalFast" hidden><span class="v29-ring">◎</span><span>中国天眼 · 点击探索<small>选择身份 · 走近科研现场</small></span></button>
+    <button type="button" class="v29-world-portal" id="v29PortalBridge" hidden><span class="v29-ring">↗</span><span>花江峡谷大桥 · 点击过桥<small>驾驶观察 · 五项工程知识</small></span></button>
+  </div>
+  <section id="v27Overview" class="v27-overview" aria-label="双工程空间总览">
+    <div class="v27-overview-heading"><small>贵州 · 双工程空间档案</small><h2>两处山地，一张地图</h2><p>选一个地点进入</p></div>
+    <div class="v27-overview-actions"><button type="button" data-v27-site="fast"><span>01 / 科学工程</span><strong>中国天眼</strong><small>喀斯特洼地 · 射电观测</small></button><button type="button" data-v27-site="huajiang"><span>02 / 交通工程</span><strong>花江峡谷大桥</strong><small>深切河谷 · 交通连接</small></button></div>
+    <p class="v27-overview-source">地貌为概念重构，非实测</p>
+  </section>
+  <div class="film-bars"></div><div class="flare"></div><div class="grain"></div><div class="scan"></div><div class="time-aura"></div>
+
+
+  <section id="prologue" class="prologue" aria-label="项目序章" hidden>
+    <div class="prologue-sky"></div>
+    <div class="ink-mountain mountain-back"></div>
+    <div class="ink-mountain mountain-mid"></div>
+    <div class="ink-mountain mountain-front"></div>
+    <div class="prologue-mist mist-a"></div><div class="prologue-mist mist-b"></div>
+    <div class="prologue-seal" aria-hidden="true">黔</div>
+    <div class="prologue-title-wrap">
+      <div class="prologue-eyebrow">贵州 · 大国工程 · 空间叙事</div>
+      <div class="prologue-title" aria-hidden="true"><span>黔</span><span>境</span></div>
+      <div class="prologue-subtitle">大国工程志 · 三维时空交互地图</div>
+      <button id="enterMapBtn" class="enter-map-btn"><i></i><span>进入三维地图</span><b>点击进入空间探索</b></button>
+      <div class="prologue-hint">离线可浏览 · 免密钥</div>
+    </div>
+    <div class="prologue-credit">
+      <div><small>主创</small><strong>陈俊良</strong></div>
+      <div class="provider"><small>资料来源与田野调研</small><strong>中央民族大学新闻与传播学院赴贵州省“大国工程”调研团</strong><span>联合贵州民族大学“聚力黔山 共结籽情”实践团</span></div>
+    </div>
+    <div class="prologue-index"><span>中国天眼</span><i></i><span>花江峡谷大桥</span></div>
+  </section>
+  <div class="transition-curtain" aria-hidden="true"><span></span></div>
+
+  <div class="chrome">
+    <header class="topbar glass">
+      <div class="brand"><div class="brand-mark"></div><div><h1>黔境 · 大国工程志</h1><small>贵州双工程地图</small></div></div>
+      <select id="siteSelect" class="chip" aria-label="区域"><option value="fast">中国天眼</option><option value="huajiang" selected>花江峡谷大桥</option><option value="overview">双区域总览</option></select>
+      <button id="cinemaViewToggle" class="cinema-view-toggle" type="button" aria-pressed="true" title="切换视角">◉ 全景</button><span class="status">地图观察 · 工程故事</span><div class="spacer"></div>
+      <div class="top-actions"><button id="geoOpen" class="geo-nav-btn" type="button" aria-haspopup="dialog" aria-controls="geoConfig">◈ <span class="geo-long">在线三维地图（需密钥）</span><span class="geo-short">地图</span></button><button id="geoHelpOpen" class="geo-help" type="button" title="查看操作指引" aria-label="地图操作帮助">?</button>
+        <button id="storyBtn" class="icon-btn" aria-label="自动播放故事模式"><span class="play-mark">▶</span><span class="label-hide">故事</span></button>
+        <button id="dbBtn" class="icon-btn" aria-label="本地数据库"><span class="grid-mark">▦</span><span class="label-hide">数据</span></button>
+        <div class="theme-menu"><button id="themeToggle" class="icon-btn" aria-label="电影主题"><span class="theme-mark">◐</span><span class="label-hide">主题</span></button>
+          <div id="themePop" class="theme-pop glass"><div class="theme-title">画面配色</div><button class="theme-btn" data-t="cinema"><i></i><span>山川电影<small>暖光地形 · 峡谷层次</small></span></button><button class="theme-btn" data-t="daylight"><i></i><span>自然日光<small>地形受光 · 写实配色</small></span></button><button class="theme-btn" data-t="nebula"><i></i><span>深空星云<small>星云主题</small></span></button><button class="theme-btn" data-t="solar"><i></i><span>日冕熔金<small>暖金主题</small></span></button><button class="theme-btn" data-t="aurora"><i></i><span>极光量子<small>极光主题</small></span></button></div>
+        </div>
+        <button id="mobileMoreBtn" class="mobile-more-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mobileMoreMenu">更多</button>
+      </div>
+    </header>
+    <div id="mobileMoreMenu" class="mobile-more-menu glass" hidden role="group" aria-label="更多工具">
+      <button type="button" data-more-action="story">▶ 自动故事</button><button type="button" data-more-action="data">▦ 查看数据</button><button type="button" data-more-action="theme">◐ 更换主题</button><button type="button" data-more-action="timeline">⏱ 时间轴</button><button type="button" data-more-action="help">? 操作说明</button>
+    </div>
+    <section id="visitorGuide" class="visitor-guide" role="dialog" aria-modal="true" aria-labelledby="visitorGuideTitle" hidden>
+      <div class="visitor-guide-card" tabindex="-1">
+        <div class="visitor-guide-top"><span>首次访问 · 体验路线</span><button type="button" id="visitorGuideClose" aria-label="关闭新手引导">✕ 跳过</button></div>
+        <h2 id="visitorGuideTitle">贵州双工程，可以从这里开始</h2>
+        <p>选一条路线开始</p>
+        <div class="visitor-guide-grid">
+          <button type="button" data-journey="fast"><span class="journey-icon">◎</span><strong>中国天眼 · 像素山路冒险</strong><small>扮演施工人员、科学家或游客，沿路与NPC交谈并回答问题</small><em>一条道路 · 三种身份 · 每站一个问题</em></button>
+          <button type="button" data-journey="drive"><span class="journey-icon">↗</span><strong>花江大桥 · 五站工程观察</strong><small>切换视角，探究跨度、受力和施工监测</small><em>体验说明：概念路线，非真实驾驶导航</em></button>
+          <button type="button" data-journey="pixel"><span class="journey-icon">◈</span><strong>贵州工程调查局 · 证据拼图</strong><small>比较地形、工程与地方生活，组合证据完成三份调查</small><em>双区域调查 · 不虚构两地之间的道路</em></button>
+          <button type="button" data-journey="free"><span class="journey-icon">⌖</span><strong>先自由探索地图</strong><small>点击地点或建筑 · 切换场景 · 查看数据</small><em>不要求完成任何游戏</em></button>
+        </div><p class="visitor-guide-foot">无需密钥，模型为示意</p>
+      </div>
+    </section>
+    <nav id="journeyBar" class="journey-bar glass" aria-label="推荐体验入口">
+      <button id="fastQuickStart" class="fast-quick" type="button" hidden><span>◎</span><span>玩天眼像素冒险<small>三种角色 · NPC对话</small></span></button>
+      <button id="driveQuickStart" class="drive-quick" type="button">🚘 体验桥梁穿越<small>路线演示</small></button>
+      <button id="exploreStart" class="explore-start glass" type="button" aria-label="打开示意建筑并查看其资料">⌂ 探索建筑<span>空间资料</span></button>
+      <button id="v26BoatStart" class="journey-secondary v26-boat-launch" type="button" hidden>花江峡谷游船</button>
+      <button id="pixelQuickOpen" class="journey-secondary" type="button">◈ 工程调查</button>
+      <button id="journeyGuideBtn" class="journey-secondary" type="button">☷ 玩法指南</button>
+    </nav>
+    <button id="v27BoatBoard" class="v27-boat-board" type="button" hidden aria-label="点击进入花江峡谷游船体验"><span class="v27-boat-icon">🚢</span><span><strong>游船码头</strong><small>上船</small></span></button>
+    <section id="v26BoatPanel" class="v26-boat-panel" aria-label="花江游船教学模拟" hidden>
+      <header><div><small>北盘江 · 花江峡谷段</small><h2>峡谷游船 · 电影观察</h2></div><button id="v26BoatClose" type="button" aria-label="结束游船">退出</button></header>
+      <div class="v26-boat-metrics"><span id="v26BoatSpeed">0.0 km/h（模拟）</span><span id="v26BoatProgress">14%</span></div>
+      <div class="v26-boat-views"><button data-boat-view="first" type="button">船首视角</button><button data-boat-view="follow" class="selected" type="button">跟船镜头</button><button data-boat-view="aerial" type="button">航拍镜头</button></div>
+      <label>动力 <input id="v26BoatThrottle" type="range" min="0" max="100" value="55" aria-label="模拟动力"></label>
+      <div class="v26-boat-actions"><button id="v26BoatPause" type="button">Ⅱ 暂停</button><button id="v26BoatReset" type="button">↺ 重新开始</button></div>
+      <p id="v26BoatTip">模拟游船，非真实航线</p>
+    </section>
+    <button id="fastPulse" class="fast-pulse" type="button" aria-label="打开中国天眼沉浸式科普游戏" hidden><span>◎</span><span>踏上天眼山路<small>三种角色 / 五个站点 / 点击NPC交谈</small></span></button>
+    <button id="bridgePulse" class="bridge-pulse" type="button" aria-label="进入花江峡谷大桥虚拟驾驶游戏" hidden><span class="pulse-orb">▶</span><span>从这里开始桥梁穿越<small>7 幕 · 驾驶 / 乘客 / 电影视角</small></span></button>
+    <section id="geoConfig" class="geo-dialog" role="dialog" aria-modal="true" aria-labelledby="geoHeading" hidden>
+      <div class="geo-sheet"><button class="geo-dismiss" type="button" data-close-geo aria-label="关闭地图设置">×</button><span class="geo-kicker">实地地图接入说明</span><h2 id="geoHeading">选择真实三维地图底座</h2>
+      <p class="geo-lead">真实地图独立显示，不叠加模型</p>
+      <div class="geo-provider-tabs" role="group" aria-label="地图供应商"><button type="button" data-geo-provider="amap" class="is-current">高德立体地形 · 国内优先</button><button type="button" data-geo-provider="google">谷歌立体地图 · 影像效果依地区而定</button></div>
+      <div class="geo-fields"><label>网页地图访问密钥<input id="geoApiKey" autocomplete="off" spellcheck="false" placeholder="粘贴你在官方平台申请的 网页访问密钥"></label>
+      <label id="geoAmapProxyRow">安全代理 安全代理地址（正式发布建议使用）<input id="geoServiceHost" autocomplete="off" placeholder="https://你的域名/_AMapService"></label>
+      <details id="geoDevSecretRow"><summary>仅限本机调试：明文 安全代码（请勿公开展示）</summary><input id="geoDevSecret" autocomplete="off" placeholder="仅在本地调试时临时填写"></details>
+      <p id="geoGoogleNote" hidden>谷歌地图需计费密钥</p></div>
+      <div class="geo-status" id="geoStatus" role="status">尚未连接在线地图。概念模型可离线继续使用。</div>
+      <div class="geo-sheet-actions"><button type="button" id="geoConnect" class="geo-primary">载入所选真实 三维 地图</button><button type="button" id="geoDemoBack">返回概念地图</button></div>
+      <small class="geo-footnote">密钥仅存本页内存</small></div>
+    </section>
+    <section id="geoHud" class="geo-hud" aria-label="真实地图操作台" hidden><div class="geo-hud-title"><strong>真实 三维 地图</strong><span id="geoProviderLabel">等待加载</span></div><p id="geoGeoStatus">底图来自地图商，非实测</p><div class="geo-hud-actions"><button id="geoFocusFast">定位中国天眼</button><button id="geoFocusBridge">定位花江大桥</button><button id="geoGameFromMap">▶ 桥梁游戏</button><button id="geoFastGameFromMap" type="button">◎ 天眼科普游戏</button><button id="geoClose">↩ 返回概念场景</button></div></section>
+    <section id="geoHelp" class="geo-dialog" role="dialog" aria-modal="true" aria-labelledby="geoHelpHeading" hidden><div class="geo-sheet geo-help-sheet"><button class="geo-dismiss" data-close-help aria-label="关闭帮助">×</button><h2 id="geoHelpHeading">怎样使用这张地图</h2><p>拖动看视角，点地点看资料</p><button id="geoHelpDone" class="geo-primary">返回地图</button></div></section>
+    <section id="fastGameShell" class="fast-game-shell" role="dialog" aria-modal="true" aria-labelledby="fastGameChapter" hidden>
+      <header class="fast-game-top"><div class="fast-game-top-icon">◎</div><div class="fast-game-top-title"><b>中国天眼 · 两个时代的选择</b><small>中国天眼 · 空间互动科普</small></div><div class="fast-game-meta"><strong id="fastGameChapter">任务准备</strong><span id="fastGameScore">0/18 项已归档</span></div><button id="fastGameExit" class="fast-game-exit" type="button" aria-label="关闭 FAST 科普游戏并返回地图">✕ 返回地图</button></header>
+      <div id="fastGameMain" class="fast-game-scroll" tabindex="-1"></div>
+    </section>
+    <section id="featurePanel" class="feature-panel glass" role="dialog" aria-label="空间对象资料" aria-modal="false" aria-hidden="true"><button id="featureClose" class="feature-close" aria-label="关闭空间资料">×</button><div id="featurePanelContent"></div></section>
+    <section id="drivePrepare" class="drive-prep" role="dialog" aria-modal="true" aria-labelledby="drivePrepRoute" hidden>
+      <div class="drive-prep-card">
+        <span class="drive-eyebrow">桥梁观察之旅</span>
+        <h2 id="drivePrepRoute">驶过花江峡谷大桥</h2>
+        <p><strong>沿一条教学路线操控车辆，观察桥梁与峡谷</strong> · 非现实导航</p>
+        <p>五站观察，可随时暂停</p>
+        <p id="drivePrepPeriod"></p>
+        <p class="v20-subnote">概念路线，请勿导航</p>
+        <label for="driveViewInitial">初始体验视角</label>
+        <select id="driveViewInitial"><option value="cockpit">驾驶位 · 车内第一视角</option><option value="passenger">乘客位 · 侧窗视角</option><option value="follow">跟车视角</option><option value="cinematic">峡谷电影镜头</option></select>
+        <div class="drive-prep-actions"><button id="driveConfirm" class="drive-btn primary">▶ 开始五处工程观察</button><button id="driveCancel" class="drive-btn">返回地图</button></div>
+      </div>
+    </section>
+    <section id="driveHud" class="drive-hud" aria-label="模拟通行控制台" hidden>
+      <header class="drive-hud-top"><div><span class="drive-eyebrow">教学模拟路线 · 不是导航</span><h2 id="driveRouteTitle">驶过花江峡谷大桥</h2></div><button id="driveExit" class="drive-btn" aria-label="退出桥梁观察，返回地图">✕ 退出观察</button></header>
+      <div class="drive-narrative" aria-live="off"><strong id="driveChapter">从虚拟入口驶近</strong><p id="driveNarration"></p></div>
+      <div class="drive-view-rail" role="group" aria-label="选择行驶视角"><button class="drive-btn is-current" data-drive-view="cockpit">1 驾驶位</button><button class="drive-btn" data-drive-view="passenger">2 乘客位</button><button class="drive-btn" data-drive-view="follow">3 跟车</button><button class="drive-btn" data-drive-view="cinematic">4 电影</button></div>
+      <div class="drive-stage-mark" id="v32RenderStatus">稳定画质 · 教学模型</div>
+      <div class="drive-cockpit" aria-hidden="true"><div class="v27-windshield"><i></i><i></i></div><div class="dash"></div><div class="v27-dashboard"><div class="v27-instrument"><span>速度</span><strong>巡航</strong></div><div class="v27-instrument"><span>场景</span><strong>花江大桥</strong></div></div><div class="wheel"></div><div class="dash-label">贵州 · 桥梁观察</div></div>
+      <div class="drive-action-panel" role="group" aria-label="车辆互动工具"><button id="driveLaneLeft" class="drive-btn" type="button" hidden aria-hidden="true" tabindex="-1">左模拟车道</button><span id="driveLaneState" hidden>模拟车道</span><button id="driveLaneRight" class="drive-btn" type="button" hidden aria-hidden="true" tabindex="-1">右模拟车道</button><button id="driveScenicStop" class="drive-btn" type="button">◉ 暂停画面</button><button id="driveHorn" class="drive-btn" type="button" hidden aria-hidden="true" tabindex="-1">模拟鸣笛</button></div>
+      <div class="drive-look-controls" aria-label="左右临时观察，不控制车辆方向"><button id="driveLookLeft" class="drive-btn" aria-label="向左观察峡谷两秒">← 看左侧</button><span id="driveLookHint" aria-live="polite">左右看 · 非转向</span><button id="driveLookRight" class="drive-btn" aria-label="向右观察峡谷两秒">看右侧 →</button></div>
+      <aside id="driveEvidence" class="drive-evidence" hidden><h3>关于此段模拟</h3><p>路线来自模拟控制点，地形与护栏为示意。</p><p>桥面距水面 625 m，主桥跨径 1420 m。</p><p>不可用于导航或通行许可。</p></aside>
+      <div class="drive-controls"><div id="v31DriveTelemetry" class="v31-drive-telemetry" aria-live="off"><div class="v31-speed"><strong id="v31Speed">0</strong><small>km/h · 模拟速度</small></div><div class="v31-physics"><span id="v31Grade">坡度 0%</span><span id="v31LatG">横向 0.00 g</span><span id="v31Travel">行驶 0 m</span><span>教学时间 ×2.4</span></div><div class="v31-drive-actions"><button type="button" id="v31Cruise" aria-pressed="true">自动巡航：开</button><button type="button" id="v31Weather" aria-pressed="false">干燥路面</button><span id="v31DriveHint">W油门 · S刹车 · A/D调整车道位置</span></div><div class="v31-pedals"><button type="button" id="v31Throttle" class="v31-pedal v31-accelerator">油门<br><small>按住</small></button><button type="button" id="v31SteerLeft" class="v31-steer" aria-label="有限向左调整">←</button><button type="button" id="v31SteerRight" class="v31-steer" aria-label="有限向右调整">→</button><button type="button" id="v31Brake" class="v31-pedal v31-brake">刹车<br><small>按住</small></button></div></div><div class="drive-meter-line"><span id="driveViewName">驾驶位</span><span id="drivePct">0%</span></div><input id="driveProgress" class="drive-progress" type="range" min="0" max="1000" step="1" value="0" aria-label="跳转模拟行驶进度"><div class="drive-control-line"><button id="drivePause" class="drive-btn">Ⅱ 暂停</button><label for="driveRate">节奏 <select id="driveRate" aria-label="播放速度"><option value="0.65">舒缓</option><option value="1" selected>标准</option><option value="1.65">快速</option></select></label><button id="driveInfo" class="drive-btn" aria-expanded="false" aria-controls="driveEvidence">ⓘ 模拟依据</button><span class="drive-eyebrow">空格暂停 · 数字键切换视角 · Esc返回</span></div></div>
+      <div id="driveFinish" class="drive-finish" role="status" hidden><span class="drive-eyebrow">行程完成</span><h2>已抵达虚拟路线终点</h2><p>已到终点，可返回地图</p><button id="driveReplay" class="drive-btn primary">↻ 重新观察</button> <button id="driveBack" class="drive-btn">返回原地图</button></div>
+    </section>
+    <section id="regionalExpedition" class="regional-expedition" hidden aria-label="两地工程比较与交通资料">
+      <div class="regional-expedition-head"><span class="region-tag">贵州交通 · 公路分级</span><button id="regionFold" type="button" aria-expanded="true">收起</button></div>
+      <div id="regionBody">
+        <h3>两大工程周边，究竟有哪些公路？</h3>
+        <p class="region-sub">国道、省道与高速是三种网络</p>
+        <button id="pixelGameLaunch" class="pixel-open" type="button">◈ 打开双工程调查桌</button>
+        <div class="road-fact"><strong>国道 · G552</strong><small>平塘县中国天眼景区接入天眼收费站方向；名称依据景区公开规划。</small></div>
+        <div class="road-fact"><strong>省道 · S315</strong><small>中国天眼景区联系边阳收费站的公路方向；适合作为独立地理观察章节。</small></div>
+        <div class="road-fact"><strong>高速 · 六枝至安龙高速</strong><small>花江峡谷大桥所在高速公路；大桥于2025年9月28日通车。</small></div>
+        <p id="roadLayerStatus" class="road-layer-status" role="status">开放道路数据：检测中……</p>
+        <button id="regionYundu" type="button">⌖ 查看云渡服务区</button>
+        <p class="region-proof">开放路网来源：<a href="https://download.geofabrik.de/asia/china/guizhou.html" target="_blank" rel="noopener">OpenStreetMap / Geofabrik</a>（ODbL）。<br>无道路文件时，不会绘制虚构的跨区公路。</p>
+      </div>
+    </section>
+    <section id="roadLegend" class="road-legend glass" aria-label="道路图例"><b>区域路网</b><span><i class="motorway"></i>高速公路</span><span><i class="primary"></i>国道和主要干线</span><span><i class="secondary"></i>省道与地方干线</span><span><i class="railway"></i>铁路（仅导入后）</span><small id="roadLegendTruth">未导入道路中心线</small></section>
+    <section id="casebookGame" class="casebook-game" role="dialog" aria-modal="true" aria-label="贵州工程调查局" hidden></section>
+<nav id="leftRail" class="left-rail glass" aria-label="空间模式"></nav>
+    <section class="mini-map glass"><div class="mini-map-head"><span>区域位置</span><span>贵州</span></div><canvas id="miniMapCanvas"></canvas></section>
+    <section class="camera-hud"><div id="hudShot" class="shot"></div><div id="hudTitle" class="title"></div><div id="hudSub" class="sub"></div></section>
+    <div class="center-reticle"></div>
+    <aside class="inspector glass"><button type="button" id="inspectorToggle" class="inspector-toggle" aria-expanded="true" aria-controls="inspectorContent">▤ <span>收起资料面板</span></button><div class="inspector-head"><div id="inspectorKicker" class="kicker"></div><h2 id="inspectorTitle"></h2><p id="inspectorDesc"></p></div><div class="tabs"><button class="tab is-active" data-tab="overview">概览</button><button class="tab" data-tab="nodes">建筑</button><button class="tab" data-tab="stats">数据</button><button class="tab" data-tab="sources">来源</button></div><div id="inspectorContent" class="inspector-content"></div></aside>
+    <section id="nodeLegend" class="node-legend glass" aria-live="polite"></section>
+    <div class="legend"><span class="status">公开资料</span><span class="status sim">模拟几何</span></div>
+    <section id="timeline" class="timeline glass"></section>
+    <div id="measureHud" class="measure-hud glass"><div class="measure-scan"></div><div id="measureValue" class="value">625 m</div><div id="measureLabel" class="label">桥面高差</div></div>
+    <div id="toast" class="toast glass"></div>
+    <section id="dataModal" class="data-modal glass"><button id="dbClose" class="icon-btn modal-close" aria-label="关闭数据库">×</button><aside class="modal-side"><h3>本地空间数据库</h3><p>离线数据库 · 页面数据副本</p><div class="db-nav"><button data-table="building_instances" class="is-active">三维建筑实例</button><button data-table="terrain_samples">地形采样</button><button data-table="nodes">建筑与地点</button><button data-table="node_legends">地点资料</button><button data-table="roads">三维道路</button><button data-table="transport_assets">交通设施</button><button data-table="metrics">统计指标</button><button data-table="sources">数据来源</button></div></aside><article id="dbMain" class="modal-main"></article></section>
+  </div>
+</main>
+
+<aside id="dataTruthBar" class="v35-truth is-collapsed" role="region" aria-label="数据真值条：在哪、多高、什么精度、什么来源、什么时候">
+  <div class="v35-truth-head">
+    <strong class="v35-truth-site" id="v35TruthSite">花江峡谷大桥</strong>
+    <span class="v35-truth-badges"><span class="v35-badge is-simulated" id="v35BadgeModel" title="SIMULATED · 几何为概念生成，不是测绘模型">概念几何</span><span class="v35-badge is-missing" id="v35BadgeDem" title="MISSING · 真实高程未导入">高程缺失</span><span id="v35BadgeConcept" class="v35-badge is-conceptual" title="CONCEPTUAL · 概念示意，非 BIM、非测绘">非测绘</span></span>
+    <button type="button" class="v35-truth-toggle" id="v35TruthToggle" aria-expanded="false" aria-controls="v35TruthBody">数据说明</button>
+  </div>
+  <p class="v35-truth-summary" id="v35TruthSummary">625 m · 概念级 · 非测绘</p>
+  <div class="v35-truth-body" id="v35TruthBody">
+    <dl class="v35-truth-facts">
+      <div class="fact fact-place"><dt>哪</dt><dd><b id="v35FactPlace">贵州 · 关岭—贞丰</b><small id="v35FactPlaceNote">北盘江峡谷</small></dd></div>
+      <div class="fact"><dt>多高</dt><dd><b id="v35FactHeight">625 m</b> <span id="v35FactHeightLabel">桥面距水面</span><small id="v35FactHeightNote">公开口径，非实测</small></dd></div>
+      <div class="fact"><dt>什么精度</dt><dd><b id="v35FactPrecisionLevel">概念级</b> <span id="v35FactPrecisionKind">非 BIM、非测绘</span><small class="keep" id="v35FactPrecision" title="场景网格 8.6 m；源 DEM 30 m；公开影像 7.4 m">3D 网格 8.6 m</small></dd></div>
+      <div class="fact"><dt>什么来源</dt><dd><b id="v35FactSourceMain">公开资料＋概念采样</b><small id="v35FactSource">非实测</small></dd></div>
+      <div class="fact"><dt>什么时候</dt><dd><b id="v35FactDate">2026-08-22</b> · 页面 <span id="v35FactRelease">V35</span><small>数据生成时间</small></dd></div>
+    </dl>
+    <div class="v35-truth-foot">
+      <div class="v35-truth-grades" role="group" aria-label="两轴图例：精度轴与数据状态轴正交，不得互推"><span class="v38-axis-note">精度：概念级（非测绘） · 状态：公开可核实 / 待核实 / 缺失</span></div>
+      <p class="v35-truth-warn">非测绘，不可用于导航</p>
+      <p class="v35-truth-note" id="v38TruthNote">地貌为概念采样重构；真实高程缺失，两站点 127 km 为区域示意。</p>
+      <div class="v35-truth-download" id="v35TerrainSlot"></div>
+    </div>
+  </div>
+</aside>
+<script src="assets/data/database.bundle.js"></script>
+<script src="assets/data/real_elevation.js"></script><script src="assets/data/offline_roads.js"></script><script src="assets/data/geographic_anchors.js"></script>
+<script src="assets/js/math.js"></script>
+<script src="assets/js/state.js"></script>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/geo/offline-terrain.js"></script>
+<script src="assets/js/geo/live-open-elevation.js"></script>
+<script src="assets/js/physics/learning-lab.js"></script>
+<script src="assets/js/geo/huajiang-river-v26.js"></script><script src="assets/js/geo/bridge-road-cut-v30.js"></script><script src="assets/js/scene/projection-v33.js"></script><script src="assets/js/scene/webgl-terrain-v25.js"></script><script src="assets/js/scene/v32-drive-world.js"></script><script src="assets/js/scene/engine.js"></script><script src="assets/js/ux/regional-expedition.js"></script><script src="assets/js/ux/casebook-game.js"></script>
+<script src="assets/js/drive/route.js"></script>
+<script src="assets/js/drive/vehicle-physics-v31.js"></script>
+<script src="assets/js/drive/controller.js"></script><script src="assets/js/drive/river-cruise-v26.js"></script>
+<script src="assets/js/drive/drive-ui.js"></script>
+<script src="assets/js/ui/feature-panel.js"></script>
+<script src="assets/js/ui/ui.js?v=50.2"></script>
+<script src="assets/js/ui/truth-bar.js?v=50.3"></script>
+<script src="assets/js/ui/w3-ui.js"></script>
+<script src="assets/js/ux/v27-overview-ui.js"></script><script src="assets/js/app.js?v=50.2"></script><script src="assets/js/ux/v29-world-portals.js"></script>
+<script src="assets/js/geo/geo-provider.js"></script>
+<script src="assets/js/fast/role-adventure.js"></script><script src="assets/js/fast/v18-task-flow.js"></script><script src="assets/js/fast/v19-story-world.js"></script><script src="assets/js/ux/visitor-journey.js"></script><script src="assets/js/ux/game-hub-v16.js"></script><script src="assets/js/ux/v17-entry.js"></script><script src="assets/js/ux/v20-journeys.js"></script>
+<script src="assets/js/ux/v22-resource-report.js"></script>
+<script src="assets/js/fast/pixel-journey-v23.js"></script>
+<script src="assets/js/scene/v28-quality-ui.js"></script><script src="assets/js/ux/v33-progress.js"></script>
+<script src="assets/js/geo/terrain-v36.js?v=36.2"></script>
+<script src="assets/data/osm_v36.js?v=36.30"></script>
+<script src="assets/data/ortho_v43.js?v=43.1"></script>
+<script src="assets/data/sky_clouds_v44.js?v=44.2"></script>
+<script src="assets/js/scene/terrain3d-v36.js?v=70.3"></script>
+<script src="assets/js/scene/terrain3d-view-v36.js?v=67.1"></script>
+<script src="assets/js/ux/v39-intro.js?v=39.3"></script>
+
+<div id="v39Boot" aria-hidden="true"><div class="v39-boot-inner">
+<p class="v39-kicker">黔境 · 大国工程志</p>
+<div class="v39-title">花江峡谷</div>
+<div class="v39-rule"></div><div class="v39-bar"><i></i></div>
+</div></div>
+<div id="v39Sub" aria-hidden="true"></div>
+<footer id="releaseFooter" class="release-footer"><span data-release-version="35.0.0" data-release-label="V35">V35</span><span class="release-credit">影像 © <a href="https://s2maps.eu" target="_blank" rel="noopener noreferrer">EOX / Copernicus Sentinel-2</a>（CC BY 4.0）· 地形 30 m DEM 上采样 · 非测绘</span></footer>
+<script src="assets/js/ui/v48-motion.js?v=48.3"></script>
+<script src="assets/js/scene/bridge-cross-v70.js?v=70.10"></script>
+<script src="assets/js/ui/v64-shell.js?v=64.12"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "schema": "spatial-dem-meta-v36/1",
+  "source": {
+    "name": "Mapzen Terrarium (AWS Open Data elevation-tiles-prod)",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    "license": "Mapzen/Amazon Web Services open data; SRTM 1arcsec + GMTED2010 derivative",
+    "retrieved_at": "2026-12-04T16:42:13+0800"
+  },
+  "vertical_datum": "EGM96 geoid approximated by tiles; NOT surveyed; local datum offset uncontrolled",
+  "accuracy": "SRTM 1 arc-second (~30 m) nominal; city/steep terrain ±10–20 m; bridge deck NOT in DEM",
+  "sites": [
+    {
+      "id": "fast",
+      "file": "assets\\data\\dem_fast_v36.js",
+      "bytes": 1577672,
+      "n": 769,
+      "step_ns": 19.109,
+      "step_ew": 17.226,
+      "min": 618,
+      "max": 1326,
+      "probes": {
+        "dish_center": 842
+      },
+      "tiles": 64,
+      "seconds": 0.4
+    },
+    {
+      "id": "huajiang",
+      "file": "assets\\data\\dem_huajiang_v36.js",
+      "bytes": 1096452,
+      "n": 641,
+      "step_ns": 9.555,
+      "step_ew": 8.609,
+      "min": 465,
+      "max": 1490,
+      "probes": {
+        "bridge_deck_point": 503,
+        "rim_max_1_2km": 1293,
+        "canyon_relief_m": 790
+      },
+      "tiles": 56,
+      "seconds": 0.3
+    }
+  ]
+}

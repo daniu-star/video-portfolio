@@ -1,0 +1,35 @@
+{
+  "schema": "concept-assets-v32",
+  "release": "35.0.0",
+  "runtime_status": "deprecated_at_runtime",
+  "deprecated_at": "2026-12-04",
+  "deprecated_by": "product-manager",
+  "deprecated_reason": "运行时从不加载这两个 GLB：index.html 未引入任何 GLTFLoader / three.js，包内也无该依赖，纯静态站无构建链；场景几何全部由 assets/js 程序化生成。Blender 已从环境删除，无法再生成或再导出。因此按 docs/V32_GL模型导入说明.md 的“接入现有或删除并文档同步”判据，选择保留文件（供离线三维软件导入/教学参考）但标记为运行时停用，禁止任何材料声称“网页加载了 GLB”或“GLB 即场景模型”。",
+  "confirmed_by": "modeler-3d",
+  "runtime_uses_file_any": false,
+  "disclosure": "两个 GLB 是概念资产（CONCEPTUAL_NOT_BIM_NOT_SURVEYED），仅可在 Blender 等离线软件中导入查看；网页展示的三维几何不是这两个文件。",
+  "assets": [
+    {
+      "asset": "v32_bridge_concept.glb",
+      "purpose": "bridge",
+      "source": "original procedural geometry based on V32DriveWorld",
+      "license": "self-authored original project asset",
+      "precision": "CONCEPTUAL_NOT_BIM_NOT_SURVEYED",
+      "runtime_uses_file": false,
+      "runtime_status": "deprecated",
+      "faces": 40654,
+      "sha256": "c4e1b0f11e77f8e6d64fd9410e476d4eac19101cddd64ac6c5f4258bdea0df6e"
+    },
+    {
+      "asset": "v32_car_concept.glb",
+      "purpose": "car",
+      "source": "original procedural geometry based on V32DriveWorld",
+      "license": "self-authored original project asset",
+      "precision": "CONCEPTUAL_NOT_BIM_NOT_SURVEYED",
+      "runtime_uses_file": false,
+      "runtime_status": "deprecated",
+      "faces": 356,
+      "sha256": "d387dbfbd55300e28378728242fe98f2dc4621652b937a29f541db1e74cd9e9d"
+    }
+  ]
+}
