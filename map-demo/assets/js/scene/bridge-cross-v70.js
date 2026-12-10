@@ -24,9 +24,16 @@
   var CAP_VERTS = 42000;
   var buf = new Float32Array(CAP_VERTS * 10);
   var w = 0;                    // 已写顶点数
+  var XFORM = null;              // 车身俯仰/侧倾时对顶点做的刚体变换
 
   function tri(ax, ay, az, bx, by, bz, cx, cy, cz, col, spec) {
     if (w + 3 > CAP_VERTS) return;
+    if (XFORM) {
+      var qa = XFORM(ax, ay, az), qb = XFORM(bx, by, bz), qc = XFORM(cx, cy, cz);
+      ax = qa[0]; ay = qa[1]; az = qa[2];
+      bx = qb[0]; by = qb[1]; bz = qb[2];
+      cx = qc[0]; cy = qc[1]; cz = qc[2];
+    }
     var ux = bx - ax, uy = by - ay, uz = bz - az;
     var vx = cx - ax, vy = cy - ay, vz = cz - az;
     var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -112,6 +119,40 @@
     }
   }
 
+  // 前轮带转向角：绕 y 轴转 yaw 后仍是圆柱，但轴向不再沿 z。
+  function wheelYaw(cx, cy, cz, r, half, sides, col, spec, rot, yaw) {
+    var cyw = Math.cos(yaw), syw = Math.sin(yaw), i, a0, a1;
+    function pt(a, side) {
+      var lx = Math.cos(a) * r, ly = Math.sin(a) * r, lz = side * half;
+      return [cx + lx * cyw + lz * syw, cy + ly, cz - lx * syw + lz * cyw];
+    }
+    var c0 = pt(0, 0);
+    for (i = 0; i < sides; i++) {
+      a0 = rot + (i / sides) * Math.PI * 2; a1 = rot + ((i + 1) / sides) * Math.PI * 2;
+      var p0 = pt(a0, -1), p1 = pt(a1, -1), q0 = pt(a0, 1), q1 = pt(a1, 1);
+      quad(p0, p1, q1, q0, col, spec);
+      tri(c0[0], c0[1], c0[2], p1[0], p1[1], p1[2], p0[0], p0[1], p0[2], col, spec);
+      tri([cx][0], cy, cz, q0[0], q0[1], q0[2], q1[0], q1[1], q1[2], col, spec);
+    }
+  }
+
+  // 圆杆：从 a 到 b 的方截面梁（A 柱、轮辐、方向盘辐条都用它）
+  function strut(a, b, r, col, spec) {
+    var ax = a[0], ay = a[1], az = a[2], bx = b[0], by = b[1], bz = b[2];
+    var dx = bx - ax, dy = by - ay, dz = bz - az;
+    var l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    var ux = dx / l, uy = dy / l, uz = dz / l;
+    var hx = Math.abs(uy) < 0.9 ? 0 : 1, hy = Math.abs(uy) < 0.9 ? 1 : 0;
+    var px = uy * 0 - uz * hy, py = uz * hx - ux * 0, pz = ux * hy - uy * hx;
+    var pl = Math.sqrt(px * px + py * py + pz * pz) || 1; px /= pl; py /= pl; pz /= pl;
+    var qx = uy * pz - uz * py, qy = uz * px - ux * pz, qz = ux * py - uy * px;
+    function at(t2, sp, sq) { return [ax + dx * t2 + px * sp + qx * sq, ay + dy * t2 + py * sp + qy * sq, az + dz * t2 + pz * sp + qz * sq]; }
+    quad(at(0, -r, -r), at(0, r, -r), at(1, r, -r), at(1, -r, -r), col, spec);
+    quad(at(0, r, -r), at(0, r, r), at(1, r, r), at(1, r, -r), col, spec);
+    quad(at(0, r, r), at(0, -r, r), at(1, -r, r), at(1, r, r), col, spec);
+    quad(at(0, -r, r), at(0, -r, -r), at(1, -r, -r), at(1, -r, r), col, spec);
+  }
+
   // 软接触阴影：同心椭圆扇，中心深、边缘与沥青同色，顶点色插值出渐隐，
   // 比一张纯黑矩形更像真实 AO（无 alpha 混合也能成立）。
   var ASPHALT = [0.235, 0.240, 0.245];
@@ -151,6 +192,13 @@
     [-0.34, 1.42], [0.42, 1.42], [1.02, 1.03], [1.98, 0.99],
     [2.27, 0.88], [2.27, 0.40], [1.80, 0.30], [-1.80, 0.30]
   ];
+  // 舱内视角用的下半车身：去掉 A 柱以上的“温室”，只留腰线以下与引擎盖，
+  // 否则从舱内往正前方看，会撞上车顶/风挡那块金属面的背面（整屏发黑）。
+  var BODY_LOW = [
+    [-2.27, 0.36], [-2.27, 0.86], [-1.92, 0.99], [-0.98, 1.01],
+    [-0.34, 1.02], [1.02, 1.03], [1.98, 0.99],
+    [2.27, 0.88], [2.27, 0.40], [1.80, 0.30], [-1.80, 0.30]
+  ];
   var CABIN = [
     [-1.12, 1.02], [-0.34, 1.40], [0.42, 1.40], [1.02, 1.04]
   ];
@@ -159,19 +207,36 @@
     var x = c.x, z = c.z, y = DECK_Y, spin = c.wheel;
     var PAINT = c.paint || [0.62, 0.085, 0.075];
     softShadow(x, z, y + 0.006, 2.62, 1.30, 1.0);
+    // 车身俯仰（加速抬头/刹车点头）与侧倾：只作用于车身，不作用于车轮与阴影
+    var pitch = c.pitch || 0, roll = c.roll || 0;
+    if (pitch || roll) {
+      var cyr = Math.cos(roll), syr = Math.sin(roll), cpr = Math.cos(pitch), spr = Math.sin(pitch);
+      XFORM = function (px, py, pz) {
+        var dx = px - x, dy = py - y, dz = pz - z;
+        var ry = dy * cyr - dz * syr, rz = dy * syr + dz * cyr;
+        var rx = dx * cpr - ry * spr, ry2 = dx * spr + ry * cpr;
+        return [x + rx, y + ry2, z + rz];
+      };
+    }
     // 车身主体（下层）
-    profileZ(BODY, x, z, CAR_W / 2 - 0.03, PAINT, 0.66, PAINT, y);
-    // 座舱（稍窄）：车窗玻璃 + 车顶
+    if (mode !== 'cockpit') {
+      profileZ(BODY, x, z, CAR_W / 2 - 0.03, PAINT, 0.66, PAINT, y);
+    }
+    // 座舱（稍窄）：车窗玻璃 + 车顶。舱内视角不画玻璃壳，否则从内部看是一层暗色背面。
     var hw = CAR_W / 2 - 0.16;
-    profileZ(CABIN, x, z, hw, GLASS, 0.92, PAINT, y);
-    // 车顶（窄条，压住玻璃上沿）
-    quad([x - 0.40, y + 1.425, z - hw + 0.02], [x + 0.46, y + 1.425, z - hw + 0.02],
-         [x + 0.46, y + 1.425, z + hw - 0.02], [x - 0.40, y + 1.425, z + hw - 0.02], PAINT, 0.7);
-    // 风挡/后窗（贴在玻璃前后斜面上，高光更强）
-    quad([x - 0.34, y + 1.06, z - hw + 0.015], [x + 0.02, y + 1.40, z - hw + 0.015],
-         [x + 0.02, y + 1.40, z + hw - 0.015], [x - 0.34, y + 1.06, z + hw - 0.015], GLASS, 1.0);
-    quad([x - 1.04, y + 1.06, z - hw + 0.015], [x - 0.36, y + 1.39, z - hw + 0.015],
-         [x - 0.36, y + 1.39, z + hw - 0.015], [x - 1.04, y + 1.06, z + hw - 0.015], GLASS, 0.95);
+    if (mode !== 'cockpit') profileZ(CABIN, x, z, hw, GLASS, 0.92, PAINT, y);
+    // 车顶（窄条，压住玻璃上沿）；舱内视角不画，否则是一块横在头顶的背面
+    if (mode !== 'cockpit') {
+      quad([x - 0.40, y + 1.425, z - hw + 0.02], [x + 0.46, y + 1.425, z - hw + 0.02],
+           [x + 0.46, y + 1.425, z + hw - 0.02], [x - 0.40, y + 1.425, z + hw - 0.02], PAINT, 0.7);
+    }
+    // 前风挡（x+0.42→x+1.02 的斜面上）。舱内视角不能画，否则这块不透明玻璃会糊住整屏。
+    if (mode !== 'cockpit') {
+      quad([x + 1.02, y + 1.05, z - hw + 0.015], [x + 0.42, y + 1.40, z - hw + 0.015],
+           [x + 0.42, y + 1.40, z + hw - 0.015], [x + 1.02, y + 1.05, z + hw - 0.015], GLASS, 1.0);
+    }
+    quad([x - 1.12, y + 1.05, z - hw + 0.015], [x - 0.34, y + 1.40, z - hw + 0.015],
+         [x - 0.34, y + 1.40, z + hw - 0.015], [x - 1.12, y + 1.05, z + hw - 0.015], GLASS, 0.95);
     // 侧窗分隔条
     box(x - 0.30, y + 1.22, z - hw - 0.006, 0.025, 0.16, 0.012, TRIM, 0.2, true);
     box(x - 0.30, y + 1.22, z + hw + 0.006, 0.025, 0.16, 0.012, TRIM, 0.2, true);
@@ -183,12 +248,14 @@
     // 大灯 / 尾灯
     box(x + 2.245, y + 0.87, z - 0.60, 0.02, 0.085, 0.20, [1.0, 0.96, 0.84], 1.0, true);
     box(x + 2.245, y + 0.87, z + 0.60, 0.02, 0.085, 0.20, [1.0, 0.96, 0.84], 1.0, true);
-    box(x - 2.245, y + 0.90, z - 0.62, 0.02, 0.075, 0.18, [0.82, 0.055, 0.045], 0.95, true);
-    box(x - 2.245, y + 0.90, z + 0.62, 0.02, 0.075, 0.18, [0.82, 0.055, 0.045], 0.95, true);
-    // 车轮（轴沿 z，胎面正好落在桥面）
-    var wz = CAR_W / 2 - 0.015;
-    cylZ(x + 1.38, y + WHEEL_R, z - wz, WHEEL_R, 0.115, 16, TIRE, 0.05, spin);
-    cylZ(x + 1.38, y + WHEEL_R, z + wz, WHEEL_R, 0.115, 16, TIRE, 0.05, spin);
+    var RL = c.brake ? [1.0, 0.16, 0.10] : [0.82, 0.055, 0.045];
+    box(x - 2.245, y + 0.90, z - 0.62, 0.02, 0.075, 0.18, RL, c.brake ? 1.0 : 0.95, true);
+    box(x - 2.245, y + 0.90, z + 0.62, 0.02, 0.075, 0.18, RL, c.brake ? 1.0 : 0.95, true);
+    // 车轮（轴沿 z，胎面正好落在桥面；前轮随转向角偏转，不随车身俯仰/侧倾）
+    XFORM = null;
+    var wz = CAR_W / 2 - 0.015, steer = c.steer || 0;
+    wheelYaw(x + 1.38, y + WHEEL_R, z - wz, WHEEL_R, 0.115, 16, TIRE, 0.05, spin, steer);
+    wheelYaw(x + 1.38, y + WHEEL_R, z + wz, WHEEL_R, 0.115, 16, TIRE, 0.05, spin, steer);
     cylZ(x - 1.38, y + WHEEL_R, z - wz, WHEEL_R, 0.115, 16, TIRE, 0.05, spin);
     cylZ(x - 1.38, y + WHEEL_R, z + wz, WHEEL_R, 0.115, 16, TIRE, 0.05, spin);
     // 轮毂（5 辐）
@@ -207,11 +274,78 @@
     // 后视镜
     box(x + 0.62, y + 1.10, z - CAR_W / 2 - 0.09, 0.085, 0.045, 0.085, PAINT_D, 0.5);
     box(x + 0.62, y + 1.10, z + CAR_W / 2 + 0.09, 0.085, 0.045, 0.085, PAINT_D, 0.5);
-    // 驾驶位：仪表台 + 方向盘（相机在车内时看得到，才像“驾驶位”）
+    // 驾驶舱：车顶/风挡框/A 柱把座舱“包”起来，再放仪表台、仪表、方向盘与引擎盖
     if (mode === 'cockpit') {
-      // 引擎盖前缘的雨刷/导流条，给车头一点结构（在眼点前方，可见）
-      box(x + 1.52, y + 1.03, z - 0.42, 0.5, 0.012, 0.018, [0.05, 0.05, 0.055], 0.2, true);
-      box(x + 1.52, y + 1.03, z + 0.06, 0.5, 0.012, 0.018, [0.05, 0.05, 0.055], 0.2, true);
+      var DASH = [0.115, 0.120, 0.128], DARK = [0.075, 0.078, 0.084];
+      // 车顶（在眼点上方，只压住画面最上沿）与风挡上横梁
+      quad([x - 1.10, y + 1.415, z - 0.74], [x + 0.46, y + 1.415, z - 0.74],
+           [x + 0.46, y + 1.415, z + 0.74], [x - 1.10, y + 1.415, z + 0.74], DARK, 0.18);
+      strut([x + 0.46, y + 1.405, z - 0.74], [x + 0.46, y + 1.405, z + 0.74], 0.022, [0.135, 0.140, 0.148], 0.3);
+      // A 柱 + 风挡侧框
+      strut([x + 1.02, y + 1.010, z - 0.88], [x + 0.46, y + 1.405, z - 0.74], 0.020, [0.135, 0.140, 0.148], 0.3);
+      strut([x + 1.02, y + 1.010, z + 0.88], [x + 0.46, y + 1.405, z + 0.74], 0.020, [0.135, 0.140, 0.148], 0.3);
+      strut([x + 1.02, y + 0.995, z - 0.88], [x + 1.02, y + 0.995, z + 0.88], 0.026, [0.100, 0.104, 0.110], 0.25);
+      // 内后视镜
+      box(x + 0.44, y + 1.330, z - 0.28, 0.048, 0.030, 0.090, [0.090, 0.093, 0.100], 0.3, true);
+      // 仪表台（台面在腰线以下）+ 前缘高光条
+      box(x + 0.86, y + 0.930, z, 0.18, 0.055, 0.80, DASH, 0.28, true);
+      quad([x + 0.68, y + 0.986, z - 0.80], [x + 1.04, y + 0.986, z - 0.80],
+           [x + 1.04, y + 0.986, z + 0.80], [x + 0.68, y + 0.986, z + 0.80], [0.165, 0.170, 0.180], 0.45);
+      box(x + 1.035, y + 0.994, z, 0.012, 0.009, 0.80, [0.30, 0.305, 0.315], 0.55, true);
+      // 仪表罩 + 双圆表（带刻度与指针）+ 中控小屏
+      box(x + 0.70, y + 1.020, z - 0.36, 0.055, 0.070, 0.185, [0.055, 0.057, 0.062], 0.15, true);
+      var dY = y + 1.030, dX = x + 0.638;
+      function dial(cz, r, frac) {
+        var seg2 = 20, k;
+        for (k = 0; k < seg2; k++) {
+          var b0 = (k / seg2) * Math.PI * 2, b1 = ((k + 1) / seg2) * Math.PI * 2;
+          var e0 = [dX, dY + Math.cos(b0) * r, cz + Math.sin(b0) * r];
+          var e1 = [dX, dY + Math.cos(b1) * r, cz + Math.sin(b1) * r];
+          var f0 = [dX, dY + Math.cos(b0) * (r - 0.012), cz + Math.sin(b0) * (r - 0.012)];
+          var f1 = [dX, dY + Math.cos(b1) * (r - 0.012), cz + Math.sin(b1) * (r - 0.012)];
+          quad(e0, e1, f1, f0, [0.19, 0.20, 0.21], 0.35);
+        }
+        var ang = -Math.PI * 0.5 + frac * Math.PI * 1.7;
+        strut([dX, dY, cz], [dX, dY + Math.cos(ang) * (r - 0.02), cz + Math.sin(ang) * (r - 0.02)], 0.004, [0.92, 0.55, 0.22], 0.6);
+      }
+      dial(-0.425, 0.062, 0.55);
+      dial(-0.295, 0.052, Math.min(1, (c.v || 0) / 27.8));
+      box(x + 0.648, y + 1.030, z - 0.36, 0.004, 0.036, 0.045, [0.10, 0.26, 0.31], 0.9, true);
+      // 方向盘：实心轮圈（外/内/前/后四面）+ 三辐 + 毂
+      var swr = 0.190, swx = x + 0.235, swy = y + 1.010, swz = z - 0.385, seg = 26, i;
+      var ph = (c.steer || 0) * 2.4;
+      for (i = 0; i < seg; i++) {
+        var a0 = ph + (i / seg) * Math.PI * 2, a1 = ph + ((i + 1) / seg) * Math.PI * 2;
+        var ai0 = swr - 0.030, ai1 = swr + 0.012, ha = 0.020;
+        function Y(a2, rr) { return [swy + Math.cos(a2) * rr, swz + Math.sin(a2) * rr]; }
+        var o0 = Y(a0, ai1), o1 = Y(a1, ai1), i0 = Y(a0, ai0), i1 = Y(a1, ai0);
+        quad([swx - ha, o0[0], o0[1]], [swx - ha, o1[0], o1[1]], [swx + ha, o1[0], o1[1]], [swx + ha, o0[0], o0[1]], [0.135, 0.140, 0.148], 0.5);
+        quad([swx - ha, i0[0], i0[1]], [swx - ha, i1[0], i1[1]], [swx + ha, i1[0], i1[1]], [swx + ha, i0[0], i0[1]], [0.100, 0.104, 0.110], 0.4);
+        quad([swx + ha, i0[0], i0[1]], [swx + ha, i1[0], i1[1]], [swx + ha, o1[0], o1[1]], [swx + ha, o0[0], o0[1]], [0.155, 0.160, 0.170], 0.55);
+      }
+      for (i = 0; i < 3; i++) {
+        var aa = ph + i * Math.PI * 2 / 3;
+        strut([swx, swy, swz], [swx, swy + Math.cos(aa) * (swr - 0.03), swz + Math.sin(aa) * (swr - 0.03)], 0.013, [0.150, 0.155, 0.165], 0.45);
+      }
+      box(swx, swy, swz, 0.030, 0.038, 0.038, [0.175, 0.181, 0.190], 0.5, true);
+      // 转向柱
+      strut([swx, swy - 0.01, swz], [x + 0.86, y + 0.905, z - 0.40], 0.026, [0.070, 0.073, 0.079], 0.25);
+      // 侧窗上沿 + 车门腰线 + B 柱：把左右两侧“包”起来，避免看起来像露天
+      strut([x - 1.05, y + 1.400, z - 0.82], [x + 0.44, y + 1.400, z - 0.74], 0.018, [0.100, 0.104, 0.110], 0.25);
+      strut([x - 1.05, y + 1.400, z + 0.82], [x + 0.44, y + 1.400, z + 0.74], 0.018, [0.100, 0.104, 0.110], 0.25);
+      strut([x - 1.05, y + 1.045, z - 0.86], [x + 1.02, y + 1.045, z - 0.86], 0.020, [0.115, 0.120, 0.128], 0.30);
+      strut([x - 1.05, y + 1.045, z + 0.86], [x + 1.02, y + 1.045, z + 0.86], 0.020, [0.115, 0.120, 0.128], 0.30);
+      strut([x - 1.02, y + 1.045, z - 0.84], [x - 1.02, y + 1.400, z - 0.80], 0.020, [0.090, 0.094, 0.100], 0.25);
+      strut([x - 1.02, y + 1.045, z + 0.84], [x - 1.02, y + 1.400, z + 0.80], 0.020, [0.090, 0.094, 0.100], 0.25);
+      // 副驾座垫与靠背的边角（只露边缘，增加“有人坐的空间”）
+      box(x - 0.55, y + 0.560, z + 0.40, 0.26, 0.075, 0.24, [0.085, 0.088, 0.094], 0.20, true);
+      box(x - 0.86, y + 0.790, z + 0.40, 0.075, 0.20, 0.24, [0.075, 0.078, 0.084], 0.18, true);
+      // 引擎盖：明显低于腰线，只在画面底部露出一条
+      quad([x + 1.04, y + 1.010, z - 0.86], [x + 2.24, y + 0.880, z - 0.86],
+           [x + 2.24, y + 0.880, z + 0.86], [x + 1.04, y + 1.010, z + 0.86], PAINT, 0.80);
+      quad([x + 1.04, y + 1.015, z - 0.045], [x + 2.24, y + 0.885, z - 0.045],
+           [x + 2.24, y + 0.885, z + 0.045], [x + 1.04, y + 1.015, z + 0.045], [0.80, 0.68, 0.60], 0.60);
+      box(x + 1.03, y + 1.012, z, 0.030, 0.016, 0.90, [0.040, 0.041, 0.045], 0.15, true);
     }
   }
 
@@ -325,15 +459,18 @@
       t = { x: p.x + p.dir * 30, y: y + 1.40, z: p.z };
       fov = 62;
     } else {
-      // 驾驶位：眼点压在风挡下沿（车外 1 cm），避免相机进入车体/玻璃；能看到引擎盖与路面
-      eye = { x: c.x + 1.06, y: y + 1.20, z: c.z - 0.40 };
-      t = { x: c.x + 70, y: y + 1.02, z: c.z - 0.36 };
-      fov = 64; nearMode = 1;
+      // 驾驶位：眼点坐在舱内（x-0.55），前方是仪表台/方向盘/前风挡，能同时看到引擎盖与路面
+      var sp = Math.min(1, (c.v || 0) / 27.8), tt = S.elapsed || 0;
+      var shY = (Math.sin(tt * 11.3) + Math.sin(tt * 17.7) * 0.6) * 0.0045 * sp;
+      var shZ = Math.sin(tt * 13.1) * 0.0035 * sp;
+      eye = { x: c.x - 0.30, y: y + 1.20 + shY, z: c.z - 0.385 + shZ };
+      t = { x: c.x + 40, y: y + 0.98 + shY * 0.6, z: c.z - 0.345 + (c.steer || 0) * 5.0 + shZ };
+      fov = 66; nearMode = 1;
     }
     e.cam.pose = { eye: eye, look: t };
     e.cam.target = t;
     e.cam.fov = fov;
-    e.cam.near = nearMode ? 0.55 : 0;
+    e.cam.near = nearMode ? 0.32 : 0;
     e.cam.distance = Math.max(0.6, Math.sqrt(
       (eye.x - t.x) * (eye.x - t.x) + (eye.y - t.y) * (eye.y - t.y) + (eye.z - t.z) * (eye.z - t.z)
     ));
@@ -357,6 +494,13 @@
     if (S.keys['a'] || S.keys['arrowleft']) c.z = Math.min(LANE_MAX, c.z + 2.6 * dt);
     if (S.keys['d'] || S.keys['arrowright']) c.z = Math.max(LANE_MIN, c.z - 2.6 * dt);
     c.v += (c.target - c.v) * Math.min(1, dt * 1.6);
+    var acc = (c.v - (c.pv || c.v)) / Math.max(dt, 1e-3); c.pv = c.v;
+    var braking = !!(S.keys['s'] || S.keys['arrowdown']);
+    var tSteer = ((S.keys['a'] || S.keys['arrowleft']) ? 1 : 0) - ((S.keys['d'] || S.keys['arrowright']) ? 1 : 0);
+    c.brake = braking;
+    c.steer = (c.steer || 0) + (tSteer * 0.30 - (c.steer || 0)) * Math.min(1, dt * 7);
+    c.pitch = (c.pitch || 0) + ((braking ? 0.020 : (acc > 0.6 ? -0.009 : 0)) - (c.pitch || 0)) * Math.min(1, dt * 5);
+    c.roll = (c.roll || 0) + (-c.steer * 0.060 - (c.roll || 0)) * Math.min(1, dt * 5);
     c.x += c.v * dt;
     c.dist += c.v * dt;
     c.wheel += (c.v / WHEEL_R) * dt;
@@ -431,6 +575,7 @@
   }
 
   function onKey(e, down) {
+    if (!S.running) return;          // 退出后不再拦截键盘，避免页面“键盘失灵”
     var k = (e.key || '').toLowerCase();
     if (down && k === 'escape') { e.preventDefault(); e.stopImmediatePropagation(); NS.BridgeCross.stop(); return; }
     if (down && k >= '1' && k <= '5') {
@@ -463,6 +608,11 @@
       var eng0 = app.engine;
       if (eng0 && eng0.cam) {
         if (!eng0.cam.target) eng0.cam.target = { x: 0, y: DECK_Y + 4, z: 0 };
+        if (!S.camSaved) S.camSaved = {
+          yaw: eng0.cam.yaw, pitch: eng0.cam.pitch, distance: eng0.cam.distance,
+          fov: eng0.cam.fov, near: eng0.cam.near,
+          target: eng0.cam.target ? { x: eng0.cam.target.x, y: eng0.cam.target.y, z: eng0.cam.target.z } : null
+        };
         eng0.cam.pose = { eye: { x: -900, y: DECK_Y + 9, z: 6 }, look: { x: 0, y: DECK_Y + 2, z: 0 } };
       }
       var begin = function () {
@@ -472,6 +622,7 @@
         var p = portalX();
         S.car.x = -Math.min(1320, Math.max(900, p - 1700));
         S.car.z = LANE; S.car.v = 16.7; S.car.target = 16.7; S.car.wheel = 0; S.car.dist = 0;
+        S.car.steer = 0; S.car.pitch = 0; S.car.roll = 0; S.car.brake = false; S.car.pv = 16.7;
         S.laps = 0; S.fade = 0;
         initPeds(); initNpcs();
         S.running = true; S.err = null; S.elapsed = 0; S.started = Date.now();
@@ -497,13 +648,39 @@
       if (!S.running) return;
       S.running = false;
       if (S.raf) cancelAnimationFrame(S.raf);
+      S.raf = 0;
+      S.keys = {};
+      S.paused = false;
       if (S.renderer) S.renderer.clearActors();
       document.body.classList.remove('v70-cross');
       if (S.hud) S.hud.root.style.display = 'none';
-      if (S.engine && S.engine.cam) S.engine.cam.near = 0;
-      if (S.engine && S.engine.fly) {
-        S.engine.fly({ yaw: 0.92, pitch: 0.12, distance: 260, target: { x: 0, y: DECK_Y + 4 - 480, z: 0 } }, 0.9);
+      // 关键：清掉手动相机姿态。渲染器一旦看到 cam.pose 就会一直用 pose.eye 当相机，
+      // 退出后如果不清，视角被钉死在驾驶位，用户就会觉得“卡死/转不动”。
+      var cam = S.engine && S.engine.cam;
+      if (cam) {
+        if (S.camSaved) {
+          if (typeof S.camSaved.yaw === 'number') cam.yaw = S.camSaved.yaw;
+          if (typeof S.camSaved.pitch === 'number') cam.pitch = S.camSaved.pitch;
+          if (typeof S.camSaved.distance === 'number') cam.distance = S.camSaved.distance;
+          if (typeof S.camSaved.fov === 'number') cam.fov = S.camSaved.fov;
+          if (typeof S.camSaved.near === 'number') cam.near = S.camSaved.near;
+          if (S.camSaved.target) cam.target = { x: S.camSaved.target.x, y: S.camSaved.target.y, z: S.camSaved.target.z };
+        } else {
+          cam.near = 0;
+        }
+        try { delete cam.pose; } catch (e) { cam.pose = null; }
       }
+      if (S.engine && S.engine.fly) {
+        try {
+          if (S.camSaved) {
+            S.engine.fly({ yaw: S.camSaved.yaw, pitch: S.camSaved.pitch,
+                           distance: S.camSaved.distance, target: S.camSaved.target }, 0.8);
+          } else {
+            S.engine.fly({ yaw: 0.92, pitch: 0.12, distance: 260, target: { x: 0, y: DECK_Y + 4 - 480, z: 0 } }, 0.9);
+          }
+        } catch (e2) { }
+      }
+      S.camSaved = null;
     },
     toggle: function () { if (S.running) NS.BridgeCross.stop(); else NS.BridgeCross.start(); },
     setCarVisible: function (v) { S.hideCar = !v; },
