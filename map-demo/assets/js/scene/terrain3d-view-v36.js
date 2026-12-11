@@ -52,10 +52,12 @@
           try {
             if (self.renderScene(engine)) return;
           } catch (err) {
-            self.lastError = err && err.message; console.warn('V36 3D render failed, fallback to Canvas:', self.lastError);
-            self.enabled = false; self.showBadge('3D 渲染失败，已回退');
+            self.lastError = err && err.message; console.warn('V36 3D render failed:', self.lastError);
+            self.enabled = false; self.showBadge('3D 渲染失败，正在恢复…');
           }
         }
+        // V71：3D-only——只要站点期望 3D，就画中性的等待/提示帧，绝不回落 Canvas 灰蓝地图。
+        if (self.want3D()) { self.drawHold(engine); return; }
         return origRender();
       };
       var origUpdate = engine.update.bind(engine);
@@ -215,9 +217,9 @@
       var ok = await NS.TerrainV36.load(site);
       if (!ok) { this.showBadge('高程数据不可用，保留原画质'); return false; }
       if (!this.renderer) {
-        if (!NS.Terrain3D) { this.showBadge('WebGL2 渲染器不可用'); return false; }
+        if (!NS.Terrain3D) { this._hardFail = true; this.showBadge('WebGL2 渲染器不可用'); return false; }
         this.renderer = new NS.Terrain3D(this.canvas);
-        if (!this.renderer.ready) { this.showBadge('WebGL2 不可用，保留原画质'); return false; }
+        if (!this.renderer.ready) { this._hardFail = true; this.showBadge('WebGL2 不可用'); return false; }
       }
       // V47 W1（F-01）：构建是同步重活（软件渲染 4–5 s），必须先给用户一句“正在构建”，
       // 否则首屏只看到一张静止的 2D 图，像卡死。
@@ -294,6 +296,35 @@
       if (typeof engine.fly === 'function') { engine.fly({ yaw: engine.cam.yaw, pitch: engine.cam.pitch, distance: engine.cam.distance, target: engine.cam.target }, 0.45); }
       engine.lastInteraction = performance.now();
       this.showBadge('视角已复位 · ' + Math.round(engine.cam.distance) + ' m');
+    },
+
+    // V71：站点是否期望 3D 渲染（fast/huajiang 恒为 true；总览由 NS.Overview3D 接管）
+    want3D: function () {
+      if (this._hardFail) return true;   // 失败也画提示帧，不回落灰蓝地图
+      var site = (document.body && document.body.getAttribute('data-site')) || this.site || 'huajiang';
+      return site === 'fast' || site === 'huajiang';
+    },
+
+    // 3D 尚未就绪时的占位帧：中性深色 + 文案，避免闪出旧 Canvas 地图
+    drawHold: function (engine) {
+      var ctx = engine && engine.ctx; if (!ctx) return;
+      var w = engine.w || 0, h = engine.h || 0; if (!w || !h) return;
+      var g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#0d1a17'); g.addColorStop(1, '#091310');
+      ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      var site = (document.body && document.body.getAttribute('data-site')) || this.site || 'huajiang';
+      var name = site === 'fast' ? '天眼' : '花江峡谷';
+      var msg = this._hardFail ? '当前环境不支持 3D（需要 WebGL2）' : '正在构建 3D 地形…';
+      ctx.fillStyle = 'rgba(232,238,232,.86)';
+      ctx.font = '600 ' + Math.round(Math.min(22, w * 0.028)) + 'px "Segoe UI Variable Text", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(name + ' · ' + msg, w / 2, h / 2 - 8);
+      if (!this._hardFail) {
+        ctx.fillStyle = 'rgba(232,238,232,.45)';
+        ctx.font = '400 ' + Math.round(Math.min(13, w * 0.016)) + 'px "Segoe UI Variable Text", "Microsoft YaHei", sans-serif';
+        ctx.fillText('真实 DEM · 正射影像 · 首次约 3–5 秒', w / 2, h / 2 + 22);
+      }
+      ctx.restore();
     },
 
     renderScene: function (engine) {
@@ -512,9 +543,9 @@
       // V46 默认开启真视 3D（用户已确认设为默认）。退出开关：
       //   ?v36=0 或 localStorage['v36.auto']==='0' → 保持 V35 Canvas 2D 默认体验。
       // 失败（WebGL2/DEM 不可用/构建失败）时 enable() 自身会静默回退 2D，不阻塞页面。
+      // V71：3D-only——除非显式 ?v36=0（仅开发调试），一律自动进入 3D
       var auto = !/[?&]v36=0\b/.test(location.search);
-      try { if (localStorage.getItem('v36.auto') === '0') auto = false; } catch (e) {}
-      if (auto) setTimeout(function () { if (!View.enabled && !View._enabling) View.enable(); }, 2900);
+      if (auto) setTimeout(function () { if (!View.enabled && !View._enabling) View.enable(); }, 600);
       return;
     }
     if (attempt < 80) setTimeout(function () { boot(attempt + 1); }, 100);

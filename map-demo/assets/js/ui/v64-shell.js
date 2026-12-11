@@ -182,7 +182,6 @@
       else if (k === '+' || k === '=') zoom(0.86);
       else if (k === '-' || k === '_') zoom(1.16);
       else if (low === 'r') { var v = view(); if (v && v.resetView) v.resetView(); else if (engine()) engine().fly({ yaw: -0.62, pitch: 0.34, distance: 1500, target: { x: 1470, y: 950, z: -860 } }, 1.2); }
-      else if (low === 'g' || k === '3') { var v2 = view(); if (v2) { v2.toggle(); syncPills(); } }
       else if (low === 'h' || k === '?') { toggleHelp(); }
       else if (low === 'm') { toggleDrawer(); }
       else if (k === '1') setSite('fast');
@@ -210,6 +209,7 @@
     syncSite(site);
   }
   function overview() {
+    if (NS.Overview3D && NS.Overview3D.start()) { syncSite('overview'); return; }
     var e = engine(); if (!e) return;
     e.fly({ yaw: -0.32, pitch: 0.62, distance: 9000, target: { x: 0, y: 780, z: 0 } }, 1.6);
     toast('总览 · 两处山地（跨区压缩示意）', 2400);
@@ -277,7 +277,10 @@
       var isBridge = /大桥|bridge/i.test(b.textContent || '') || b.id === 'v29PortalBridge';
       if (!isBridge) return;               // 天眼等入口交给原逻辑
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-      enterBridge('deck');
+      // V71：地图浮标「过桥」直接进 3D 过桥体验；只有场景不可用时才退回相机面板
+      if (NS.BridgeCross && typeof NS.BridgeCross.start === 'function') {
+        if (!NS.BridgeCross.start() && typeof NS.V64.toast === 'function') NS.V64.toast('过桥场景暂不可用，请刷新重试', 2600);
+      } else enterBridge('deck');
     }, true);
     on($('v64Bridge'), 'click', function (e) {
       var b = e.target.closest && e.target.closest('button'); if (!b) return;
@@ -347,11 +350,8 @@
     more.setAttribute('aria-label', '更多'); more.setAttribute('aria-expanded', 'false');
     D.body.appendChild(more);
 
-    var dock = el('div'); dock.id = 'v64Dock';
-    var t3 = el('button', null, '3D 地形'); t3.id = 'v64Terrain'; t3.setAttribute('aria-pressed', 'false');
-    dock.appendChild(t3);
-    D.body.appendChild(dock);
-
+    // V71：3D 是唯一模式，取消「3D 地形」开关后 dock 已无可放内容，整体移除，
+    // 把首屏可交互控件数压到 3（站点 pill / 总览 / 更多）。
     var bridge = el('div'); bridge.id = 'v64Bridge';
     [['deck', '桥面'], ['tower', '塔顶'], ['canyon', '峡谷'], ['cross', '过桥体验'], ['exit', '返回地图']].forEach(function (p) {
       var b = el('button', null, p[1]);
@@ -399,7 +399,7 @@
 
   /* ---------------- init ---------------- */
   var LEGACY_IDS = ['journeyBar','dataTruthBar','v36Truth','v36True3dBtn','v36ResetBtn','nodeLegend','timeline',
-                   'mobileMoreBtn','mobileMoreMenu','visitorGuide','v27Overview','v28RenderHud','measureHud','nodeLegend'];
+                   'mobileMoreBtn','mobileMoreMenu','visitorGuide','v28RenderHud','measureHud','nodeLegend'];
   function hideLegacy() {
     for (var i = 0; i < LEGACY_IDS.length; i++) {
       var n = $(LEGACY_IDS[i]);
@@ -432,13 +432,11 @@ try { window.__T3COMPAT = T3COMPAT; } catch (e) {}
     buildChrome();
     installLabels();
     bindKeyboard();
-    bindTerrain();
     bindBridge();
     bindMore();
     syncSite(activeSite());
-    syncPills();
     if (!T3COMPAT) hideLegacy();
-    setInterval(function () { if (!T3COMPAT) hideLegacy(); else D.body.classList.remove('cinema-focus'); syncPills(); }, 1500);
+    setInterval(function () { if (!T3COMPAT) hideLegacy(); else D.body.classList.remove('cinema-focus'); }, 1500);
     // 首次开启 3D 时给一次语义说明（仅一次）
     var v = view();
     if (v && v.enabled) setTimeout(function () { if (!V64.shownKeys && v.enabled) { V64.shownKeys = true; toast('3D 地形：DEM 641² · 8.6 m 网格 · 非测绘成果', 3200); } }, 3500);

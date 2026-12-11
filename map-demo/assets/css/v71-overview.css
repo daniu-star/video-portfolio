@@ -1,0 +1,48 @@
+/* V71 总览：双站 3D 台面（纸系），替换旧灰蓝 2D 沙盘 */
+body.v71-overview{background:#EFEBE2;overflow:hidden}
+#v71OverviewCanvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:83;display:none}
+#v71Ov2d{position:fixed;inset:0;width:100vw;height:100vh;z-index:84;pointer-events:none;display:none}
+body.v71-overview #v71Ov2d{display:block}
+body.v71-overview #v71OverviewCanvas{display:block}
+body.v71-overview #cinematicTerrainCanvas,
+body.v71-overview #worldCanvas,
+body.v71-overview #v27Overview,
+body.v71-overview #v22WelcomeShade,
+body.v71-overview #v17Intro{visibility:hidden!important}
+
+#v71OvUI{position:fixed;inset:0;z-index:86;pointer-events:none;
+  font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  color:#17191B}
+#v71OvUI .v71-ov-head{position:absolute;left:30px;top:28px;pointer-events:auto;max-width:52ch}
+#v71OvUI .v71-ov-head b{display:block;font-size:19px;font-weight:600;letter-spacing:.10em}
+#v71OvUI .v71-ov-head span{display:block;margin-top:7px;font-size:12px;line-height:1.55;color:#4A4F52;letter-spacing:.02em}
+#v71OvUI .v71-ov-labels{position:absolute;inset:0;pointer-events:none}
+#v71OvUI .v71-ov-label{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;
+  background:rgba(245,242,235,.95);border:1px solid rgba(23,25,27,.50);border-radius:2px;
+  padding:8px 11px;font-size:12px;line-height:1.35;letter-spacing:.03em;text-align:left;
+  cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(23,25,27,.22)}
+#v71OvUI .v71-ov-label b{display:block;font-size:13px;font-weight:600}
+#v71OvUI .v71-ov-label span{display:block;margin-top:2px;font-size:11px;color:#4A4F52}
+#v71OvUI .v71-ov-label i{display:block;margin-top:5px;font-style:normal;font-size:11px;color:#B84C22;letter-spacing:.10em}
+#v71OvUI .v71-ov-label:hover{background:#fff;border-color:#B84C22}
+#v71OvUI .v71-ov-label:hover i{color:#8f3a19}
+#v71OvUI .v71-ov-note{position:absolute;left:30px;bottom:26px;max-width:44ch;pointer-events:auto;
+  font-size:11px;line-height:1.65;color:#4A4F52}
+#v71OvUI .v71-ov-note b{display:block;font-size:13px;color:#17191B;letter-spacing:.04em;margin-bottom:3px}
+#v71OvUI .v71-ov-note span{display:block}
+#v71OvUI .v71-ov-exit{position:absolute;right:26px;top:26px;pointer-events:auto;
+  border:1px solid rgba(23,25,27,.45);background:rgba(245,242,235,.92);color:#17191B;
+  font-size:13px;padding:9px 15px;border-radius:2px;cursor:pointer;letter-spacing:.04em}
+#v71OvUI .v71-ov-exit:hover{background:#fff;border-color:#17191B}
+#v71OvUI kbd{font:inherit;font-size:11px;color:#4A4F52;border:1px solid rgba(23,25,27,.25);border-radius:2px;padding:0 4px;margin-left:5px}
+
+@media (max-width:700px){
+  #v71OvUI .v71-ov-head{left:18px;top:16px;max-width:32ch}
+  #v71OvUI .v71-ov-head b{font-size:16px}
+  #v71OvUI .v71-ov-head span{font-size:11px}
+  #v71OvUI .v71-ov-note{left:18px;bottom:18px;right:18px;max-width:none;font-size:10.5px}
+  #v71OvUI .v71-ov-exit{right:14px;top:14px;padding:8px 12px;font-size:12px}
+}
+
+/* V71：总览态隐藏底部署名（页脚另有出处说明，避免双署名压角） */
+body.v71-overview #v64Credit{display:none!important}

@@ -11,7 +11,9 @@ function launch(kind){
     NS.FastGame.open();
   }else{
     if(NS.state.site!=='huajiang')NS.App.setSite('huajiang',false);
-    NS.Drive.prepare(NS.DriveRoutes.bridge);
+    // V71：地图浮标「点击过桥」统一走 3D 过桥体验（旧 2D Drive 已退役，避免相机卡死）
+    if(NS.BridgeCross&&typeof NS.BridgeCross.start==='function'){NS.BridgeCross.start();}
+    else if(NS.V64&&NS.V64.toast)NS.V64.toast('过桥场景暂不可用，请刷新重试',2600);
   }
 }
 function update(t){

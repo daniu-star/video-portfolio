@@ -613,12 +613,40 @@
           fov: eng0.cam.fov, near: eng0.cam.near,
           target: eng0.cam.target ? { x: eng0.cam.target.x, y: eng0.cam.target.y, z: eng0.cam.target.z } : null
         };
-        eng0.cam.pose = { eye: { x: -900, y: DECK_Y + 9, z: 6 }, look: { x: 0, y: DECK_Y + 2, z: 0 } };
+        // V71.1：这里不再立刻写 cam.pose。旧实现一进 start 就把相机钉在桥面上空，
+        // 而 begin() 还要等 renderer.ready（首次构建 3–5 s，失败时永不就绪）——
+        // 等待窗口里相机锁死、朝上、拖不动，正是「点过桥卡在天空」的成因。
       }
+      S.pending = true; S._hinted = false;
+      var waited = 0, done = false;
+      var fail = function (why) {
+        if (done) return; done = true; S.pending = false;
+        clearTimeout(S._waitTimer);
+        // 保证：失败必须把相机还给用户，且给出可读提示
+        NS.BridgeCross._restoreCam();
+        if (NS.V64 && NS.V64.toast) NS.V64.toast(why || '过桥暂时进不去，请稍后再试', 2800);
+      };
       var begin = function () {
+        if (done) return;
+        if (S.running) { done = true; S.pending = false; return; }
         var r = view.renderer;
-        if (!r || !r.ready) { setTimeout(begin, 120); return; }
+        if (!r || !r.ready) {
+          waited += 120;
+          // 首次切站重建在软渲染/慢机器上可能 10 s 以上：先提示一次，继续等；30 s 才判定失败
+          if (waited > 12000 && !S._hinted) {
+            S._hinted = true;
+            if (NS.V64 && NS.V64.toast) NS.V64.toast('正在构建 3D 地形，过桥稍等…', 2600);
+          }
+          if (waited > 30000) { fail('3D 地形仍未就绪，请刷新重试'); return; }
+          S._waitTimer = setTimeout(begin, 120); return;
+        }
+        done = true; S.pending = false;
         S.renderer = r; S.engine = app.engine;
+        if (S.engine && S.engine.cam) {
+          S.engine.cam.pose = { eye: { x: -900, y: DECK_Y + 9, z: 6 }, look: { x: 0, y: DECK_Y + 2, z: 0 } };
+          S.engine.cam.near = 0.55;
+          try { S.engine.cam.target = { x: -900, y: DECK_Y + 4, z: 6 }; } catch (e) { }
+        }
         var p = portalX();
         S.car.x = -Math.min(1320, Math.max(900, p - 1700));
         S.car.z = LANE; S.car.v = 16.7; S.car.target = 16.7; S.car.wheel = 0; S.car.dist = 0;
@@ -644,18 +672,10 @@
       } else begin();
       return true;
     },
-    stop: function () {
-      if (!S.running) return;
-      S.running = false;
-      if (S.raf) cancelAnimationFrame(S.raf);
-      S.raf = 0;
-      S.keys = {};
-      S.paused = false;
-      if (S.renderer) S.renderer.clearActors();
-      document.body.classList.remove('v70-cross');
-      if (S.hud) S.hud.root.style.display = 'none';
-      // 关键：清掉手动相机姿态。渲染器一旦看到 cam.pose 就会一直用 pose.eye 当相机，
-      // 退出后如果不清，视角被钉死在驾驶位，用户就会觉得“卡死/转不动”。
+    // V71.1：把相机还给用户（退出/失败/取消共用）
+    // 清 pose 是必须的：只要 cam.pose 存在，渲染器就一直拿 pose.eye 当相机，
+    // 拖拽与缩放全部失效，用户看到的就是“卡住/朝上/动不了”。
+    _restoreCam: function () {
       var cam = S.engine && S.engine.cam;
       if (cam) {
         if (S.camSaved) {
@@ -665,7 +685,7 @@
           if (typeof S.camSaved.fov === 'number') cam.fov = S.camSaved.fov;
           if (typeof S.camSaved.near === 'number') cam.near = S.camSaved.near;
           if (S.camSaved.target) cam.target = { x: S.camSaved.target.x, y: S.camSaved.target.y, z: S.camSaved.target.z };
-        } else {
+        } else if (typeof cam.near === 'number' && cam.near > 0 && cam.near < 1) {
           cam.near = 0;
         }
         try { delete cam.pose; } catch (e) { cam.pose = null; }
@@ -681,6 +701,28 @@
         } catch (e2) { }
       }
       S.camSaved = null;
+    },
+
+    stop: function () {
+      // V71.1：未开始的等待期也能取消（旧实现 pending 时 stop 直接 return，相机被留着锁死）
+      if (!S.running) {
+        if (S.pending) {
+          S.pending = false;
+          clearTimeout(S._waitTimer);
+          this._restoreCam();
+        }
+        return;
+      }
+      S.running = false;
+      if (S.raf) cancelAnimationFrame(S.raf);
+      S.raf = 0;
+      S.keys = {};
+      S.paused = false;
+      if (S.renderer) S.renderer.clearActors();
+      document.body.classList.remove('v70-cross');
+      if (S.hud) S.hud.root.style.display = 'none';
+      // 关键：清掉手动相机姿态（详见 _restoreCam 注释）。
+      this._restoreCam();
     },
     toggle: function () { if (S.running) NS.BridgeCross.stop(); else NS.BridgeCross.start(); },
     setCarVisible: function (v) { S.hideCar = !v; },
@@ -723,7 +765,7 @@
     },
     state: function () {
       return {
-        running: S.running, mode: S.mode, err: S.err, laps: S.laps,
+        running: S.running, pending: !!S.pending, ready: !!(S.view && S.view.renderer && S.view.renderer.ready), mode: S.mode, err: S.err, laps: S.laps,
         car: { x: Math.round(S.car.x), z: +S.car.z.toFixed(2), v: +S.car.v.toFixed(2), dist: Math.round(S.car.dist) },
         peds: S.peds.length, verts: S.renderer ? (S.renderer.actorCount || 0) : 0,
         tris: S.renderer && S.renderer.actorMesh ? (S.renderer.actorMesh.tris || 0) : 0,
@@ -731,4 +773,5 @@
       };
     }
   };
+  window.NS = window.NS || {}; window.NS.BridgeCross = NS.BridgeCross;
 })(window.SpatialApp = window.SpatialApp || {});

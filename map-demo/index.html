@@ -38,19 +38,15 @@
 <link rel="stylesheet" href="assets/css/v50-fix.css?v=52.10">
 <link rel="stylesheet" href="assets/css/v64-shell.css?v=64.2">
 <link rel="stylesheet" href="assets/css/v70-cross.css?v=70.20">
+<link rel="stylesheet" href="assets/css/v71-overview.css?v=72.1">
 </head>
 <body data-theme="cinema" data-site="huajiang" class="is-map-entered v15-direct-entry cinema-focus v26-cinematic-default v38-boot">
 <main class="app">
   <div class="world"><canvas id="cinematicTerrainCanvas" aria-hidden="true"></canvas><canvas id="worldCanvas" role="img" tabindex="0" aria-label="贵州天眼与花江峡谷大桥概念三维空间地图，可用方向键平移、加减号缩放、R 复位视角、H 查看快捷键"></canvas><div id="geoMapStage" aria-label="获授权在线三维地图底座" hidden></div></div>
   <div id="v29PortalLayer" class="v29-world-portals" aria-label="工程现场游戏入口">
     <button type="button" class="v29-world-portal" id="v29PortalFast" hidden><span class="v29-ring">◎</span><span>中国天眼 · 点击探索<small>选择身份 · 走近科研现场</small></span></button>
-    <button type="button" class="v29-world-portal" id="v29PortalBridge" hidden><span class="v29-ring">↗</span><span>花江峡谷大桥 · 点击过桥<small>驾驶观察 · 五项工程知识</small></span></button>
+    <button type="button" class="v29-world-portal" id="v29PortalBridge" hidden><span class="v29-ring">↗</span><span>花江峡谷大桥 · 点击过桥<small>3D 过桥体验 · 实时行驶</small></span></button>
   </div>
-  <section id="v27Overview" class="v27-overview" aria-label="双工程空间总览">
-    <div class="v27-overview-heading"><small>贵州 · 双工程空间档案</small><h2>两处山地，一张地图</h2><p>选一个地点进入</p></div>
-    <div class="v27-overview-actions"><button type="button" data-v27-site="fast"><span>01 / 科学工程</span><strong>中国天眼</strong><small>喀斯特洼地 · 射电观测</small></button><button type="button" data-v27-site="huajiang"><span>02 / 交通工程</span><strong>花江峡谷大桥</strong><small>深切河谷 · 交通连接</small></button></div>
-    <p class="v27-overview-source">地貌为概念重构，非实测</p>
-  </section>
   <div class="film-bars"></div><div class="flare"></div><div class="grain"></div><div class="scan"></div><div class="time-aura"></div>
 
 
@@ -261,7 +257,8 @@
 <div id="v39Sub" aria-hidden="true"></div>
 <footer id="releaseFooter" class="release-footer"><span data-release-version="35.0.0" data-release-label="V35">V35</span><span class="release-credit">影像 © <a href="https://s2maps.eu" target="_blank" rel="noopener noreferrer">EOX / Copernicus Sentinel-2</a>（CC BY 4.0）· 地形 30 m DEM 上采样 · 非测绘</span></footer>
 <script src="assets/js/ui/v48-motion.js?v=48.3"></script>
-<script src="assets/js/scene/bridge-cross-v70.js?v=70.33"></script>
-<script src="assets/js/ui/v64-shell.js?v=64.12"></script>
+<script src="assets/js/scene/bridge-cross-v70.js?v=70.35"></script>
+<script src="assets/js/scene/overview3d.js?v=72.3"></script>
+<script src="assets/js/ui/v64-shell.js?v=64.14"></script>
 </body>
 </html>

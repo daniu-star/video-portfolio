@@ -204,7 +204,7 @@ class Engine{
   return out;
  }
  renderTerrain(site){
-  if(site==='overview')return this.renderOverviewTerrain();
+  if(site==='overview'){this.clear();return;}
   const t=DB.terrain[site];if(!t)return;
   const T=this.theme(),N=t.n,sm=t.samples,ctx=this.ctx,cinema=S.theme==='cinema';
   const targetCells=this.quality==='detailed'?6800:5200;
@@ -965,7 +965,7 @@ class Engine{
   this._frame++;
   this._labelRects=[];this._blockRects=[];this._roadLabelQueue=[];this._roadLabelCount=0;
   this.clear();const site=S.site,tl=this.timeline();
-  if(site==='overview'){const board=document.getElementById('v27BoatBoard');if(board)board.hidden=true;this.buildingScreens=[];this.renderOverview();this.renderSceneTelemetry();return}
+  if(site==='overview'){ this.buildingScreens=[]; this.clear(); return; }  // 总览由 NS.Overview3D 接管（V72）
   const gpuActive=!!this.glTerrain?.active(site);
   if(gpuActive){try{this.glTerrain.render(site,this.cam,this.w,this.h,this.time)}catch(e){console.warn('WebGL terrain renderer fell back:',e?.message||e);this.glTerrain.ready=false}}
   // V35 D16: always build the Canvas world, even while the GPU driving layer is live.
