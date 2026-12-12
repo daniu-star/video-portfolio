@@ -146,7 +146,12 @@
     'uniform float uTexGain; uniform float uWallMode; uniform float uEdgeAO;',
     'uniform vec2 uBoardC; uniform vec2 uBoardHalf;',
     'uniform float uContour;',
+    'uniform float uDetailAmt;',
     'out vec4 o;',
+    'float h21(vec2 p){ return fract(sin(dot(p, vec2(41.31,289.17)))*43758.5453); }',
+    'float vn2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);',
+    '  float a=h21(i), b=h21(i+vec2(1,0)), c=h21(i+vec2(0,1)), d=h21(i+vec2(1,1));',
+    '  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }',
     'void main(){',
     '  vec3 base = uColor;',
     '  if(uUseTex > 0.5 && uTexOn > 0.5){',
@@ -166,6 +171,13 @@
     '  float sky = 0.42 + 0.30 * max(n.y, 0.0);',
     '  vec3 sunTint = vec3(1.0, 0.968, 0.918);',
     '  vec3 c = base * (sunTint * (0.62 + 0.52 * ndl)) + uFlat * sky * 0.045;',
+    '  if(uDetailAmt > 0.01 && uWallMode < 0.5){',
+    '    float d1 = vn2(vW.xz * 0.62) - 0.5;',
+    '    float d2 = vn2(vW.xz * 2.4 + 7.3) - 0.5;',
+    '    float d3 = vn2(vW.xz * 7.9 + 19.1) - 0.5;',
+    '    float dd = d1 * 0.55 + d2 * 0.30 + d3 * 0.15;',
+    '    c *= 1.0 + dd * 0.50 * uDetailAmt;',
+    '  }',
     '  float slope = 1.0 - smoothstep(0.15, 0.85, n.y);',
     '  c *= 1.0 - 0.34 * slope;',
     '  float side = 1.0 - smoothstep(0.05, 0.55, n.y);',
@@ -929,6 +941,9 @@
       gl.bindVertexArray(b.topVao);
       gl.uniform1f(S.u.uUseTex, 1); gl.uniform1f(S.u.uUseVCol, 0);
       gl.uniform1f(S.u.uWallMode, 0.0); gl.uniform1f(S.u.uEdgeAO, 1.0); gl.uniform1f(S.u.uContour, 1.0);
+      var zamt = S.cam ? Math.min(1, Math.max(0, ((S.cam.zoom || 1) - 1.5) / 1.2)) : 0;
+      if (S.detailForce !== undefined) zamt = S.detailForce;
+      gl.uniform1f(S.u.uDetailAmt, zamt);
       gl.uniform1f(S.u.uTexOn, b.tex ? 1 : 0);
       gl.uniform3fv(S.u.uColor, new Float32Array([0.795, 0.749, 0.612]));  // 无影像时的裸地形色
       gl.uniform1f(S.u.uMinH, 0.0);
@@ -1289,7 +1304,8 @@
       uTexGain: gl.getUniformLocation(S.prog, 'uTexGain'), uWallMode: gl.getUniformLocation(S.prog, 'uWallMode'),
       uEdgeAO: gl.getUniformLocation(S.prog, 'uEdgeAO'),
       uBoardC: gl.getUniformLocation(S.prog, 'uBoardC'), uBoardHalf: gl.getUniformLocation(S.prog, 'uBoardHalf'),
-      uContour: gl.getUniformLocation(S.prog, 'uContour')
+      uContour: gl.getUniformLocation(S.prog, 'uContour'),
+      uDetailAmt: gl.getUniformLocation(S.prog, 'uDetailAmt')
     };
     if (!assemble()) return false;
 
@@ -1356,12 +1372,13 @@
     snapData: function () { return S.snapData; },
     __lm: function (ok) { S.lmOn = ok !== false; S.dirty = true; kick(); return S.lmOn; },
     __tags: function (ok) { S.tagsOn = ok !== false; S.dirty = true; kick(); return S.tagsOn; },
+    __detail: function (v) { S.detailForce = v; S.dirty = true; kick(); return v; },
     state: function () {
       return {
         on: S.on, boards: S.boards ? S.boards.length : 0,
         tris: S.boards ? S.boards.reduce(function (a, b) { return a + b.topIdx.length / 3 + b.wallCount / 3; }, 0) : 0,
         cam: S.cam ? { yaw: +S.cam.yaw.toFixed(3), pitch: +S.cam.pitch.toFixed(3), zoom: +(S.cam.zoom || 1).toFixed(2), tx: +S.cam.tx.toFixed(1), tz: +S.cam.tz.toFixed(1) } : null, lm: S.lm ? S.lm.length : 0, lmProg: !!S.lmProg,
-        texLoaded: S.texLoaded || 0, snap: !!S.snapData, snapErr: S.snapErr, lmDrawn: S.lmDrawnTri||0, lmOn: S.lmOn,
+        texLoaded: S.texLoaded || 0, detailOk: !!(S.u && S.u.uDetailAmt), detailForce: S.detailForce, snap: !!S.snapData, snapErr: S.snapErr, lmDrawn: S.lmDrawnTri||0, lmOn: S.lmOn,
         w: S.w, h: S.h,
         dbg: S.dbg || null, vpCheck: S.vpCheck || null,
         boardInfo: S.boards ? S.boards.map(function (b) {
