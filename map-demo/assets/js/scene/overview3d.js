@@ -15,16 +15,29 @@
 
   var UNIT_M = 11.1;              // 1 场景单位 = 11.1 m（两盘同一比例，约 1:9,100）
   var VEX = 2.5;                  // 垂直放大倍数（明确标注）
-  var GAP_UNITS = 2400;           // 压缩走廊盘心距（真实 127.5 km 压缩 45×）
+  var GAP_UNITS = 1320;           // 压缩走廊盘心距（真实 127.5 km 压缩 45×）
   var BEARING = 272.86;           // FAST → 花江 真实方位角（真北，WGS84 Vincenty）
   var REAL_KM = 127.5;
 
+  // V74 · 测绘图版（Atlas）明度预算：纸 = 陆地，刻刀 = 光，墨 = 数据
+  // 关键比例（art 评审实测基线 → 目标）：受光顶面 / 纸 ≥ 1.30；侧壁 / 纸 ≥ 6.2；截断 < 0.5%
   var COL = {
-    page: '#EFEBE2', top: '#C9C2B1', side: '#B3AB9A', rim: '#8E8779',
-    ink: '#17191B', sub: '#4A4F52', accent: '#B84C22'
+    page: '#F2EEE4', top: '#D9CFB4', side: '#57503F', rim: '#3A352B',
+    ink: '#17191B', sub: '#4A4F52', accent: '#B5432A'
   };
 
-  var S = { on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false };
+  var S = {
+    lmOn: !/[?&]lm=0/.test(location.search), on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false, snapReq: false, snapData: null, snapErr: null };
+
+  // ?overview=1 深链：自动进入总览（start 内部会等 DEM 就绪；也便于无头截图）
+  if (/[?&]overview=1/.test(location.search)) {
+    [1400, 3200, 6000].forEach(function (ms) {
+      setTimeout(function () {
+        if (S.on || S.closedOnce) return;      // 用户已退出就不再用深链把人拽回去
+        try { start(); } catch (e) {}
+      }, ms);
+    });
+  }
 
   /* ---------------------------------------------------------------- 数学 */
   function mat4() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
@@ -39,6 +52,12 @@
   function norm3(v){var l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];}
   function cross(a,b){return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];}
   function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+  function ortho(out, l, r, b, t, n, f) {
+    out[0]=2/(r-l); out[5]=2/(t-b); out[10]=-2/(f-n); out[15]=1;
+    out[12]=-(r+l)/(r-l); out[13]=-(t+b)/(t-b); out[14]=-(f+n)/(f-n);
+    return out;
+  }
+
   function lookAt(out, eye, ctr, up) {
     // 与 project() 同一套基：z = normalize(eye-ctr)（指向相机后方），x = up×z，y = z×x
     var z = norm3([eye[0]-ctr[0], eye[1]-ctr[1], eye[2]-ctr[2]]);
@@ -65,15 +84,43 @@
             cam.tz + Math.cos(cam.yaw) * cp * cam.dist];
   }
   function project(cam, p, w, h) {
-    var eye = eyeOf(cam), zp = norm3([eye[0]-cam.tx, eye[1]-cam.ty, eye[2]-cam.tz]);
-    var xp = norm3(cross([0,1,0], zp)), yp = cross(zp, xp);
-    var d = [p[0]-eye[0], p[1]-eye[1], p[2]-eye[2]];
-    var cz = -dot(d, zp);
-    if (cz <= 1) return null;
-    var cx = dot(d, xp), cy = dot(d, yp);
-    var f = 1 / Math.tan((cam.fov * Math.PI / 180) / 2);
-    var sx = (cx * f / (w / h)) / cz, sy = (cy * f) / cz;
-    return { x: (sx * 0.5 + 0.5) * w, y: (0.5 - sy * 0.5) * h, z: cz };
+    var vp = S.vp; if (!vp) return null;
+    var c = [0,1,2,3].map(function (r) { return vp[r]*p[0] + vp[4+r]*p[1] + vp[8+r]*p[2] + vp[12+r]; });
+    var wv = c[3] || 1e-6;
+    var sx = c[0]/wv, sy = c[1]/wv;
+    if (!isFinite(sx) || !isFinite(sy)) return null;
+    if (sx < -4 || sx > 4 || sy < -4 || sy > 4) return null;
+    return { x: (sx*0.5 + 0.5)*w, y: (0.5 - sy*0.5)*h, z: -c[2]/wv };
+  }
+
+  /* 正交取景：按两块台面的联合包围盒自动 fit，宽高比自适应（手机自动转为上下排） */
+  function buildCamera(cam, w, h, boards) {
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var dir = [cp*Math.sin(cam.yaw), sp, cp*Math.cos(cam.yaw)];
+    var dist = 40000;
+    var eye = [cam.tx + dir[0]*dist, cam.ty + dir[1]*dist, cam.tz + dir[2]*dist];
+    var V = lookAt(mat4(), eye, [cam.tx, cam.ty, cam.tz], [0,1,0]);
+    var zA = norm3([eye[0]-cam.tx, eye[1]-cam.ty, eye[2]-cam.tz]);
+    var xA = norm3(cross([0,1,0], zA)), yA = cross(zA, xA);
+    var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+    for (var i=0;i<boards.length;i++) {
+      var b = boards[i], hw = b.wM/UNIT_M/2, hd = b.dM/UNIT_M/2;
+      for (var ix=-1; ix<=1; ix+=2) for (var iz=-1; iz<=1; iz+=2) for (var iy=0; iy<2; iy++) {
+        var p = [b.cxw + ix*hw, iy ? b.topY : -150, b.czw + iz*hd];
+        var d = [p[0]-eye[0], p[1]-eye[1], p[2]-eye[2]];
+        var vx = dot(d, xA), vy = dot(d, yA);
+        if (vx<minX)minX=vx; if (vx>maxX)maxX=vx; if (vy<minY)minY=vy; if (vy>maxY)maxY=vy;
+      }
+    }
+    var pad = 1.20, cxp = (minX+maxX)/2, cyp = (minY+maxY)/2;
+    var zoom = Math.max(0.5, Math.min(2.4, cam.zoom || 1));
+    var halfW = (maxX-minX)/2*pad/zoom, halfH = (maxY-minY)/2*pad/zoom;
+    var aspect = w/h;
+    if (halfW/halfH < aspect) halfW = halfH*aspect; else halfH = halfW/aspect;
+    S.vp = mul(mat4(), ortho(mat4(), cxp-halfW, cxp+halfW, cyp-halfH, cyp+halfH, -80000, 80000), V);
+    S.eye = eye;
+    S.ortho = { cx: cxp, cy: cyp, halfW: halfW, halfH: halfH };
+    return S.vp;
   }
 
   /* ------------------------------------------------------------- 着色器 */
@@ -92,22 +139,65 @@
     'uniform sampler2D uTex;',
     'uniform float uUseTex; uniform float uUseVCol; uniform float uTexOn;',
     'uniform vec3 uColor; uniform vec3 uVCol; uniform vec3 uSun;',
+    'uniform float uAlpha;',
     'uniform vec3 uFlat; uniform vec3 uEye;',
+    'uniform float uFaceFlat; uniform float uTexSat;',
+    'uniform float uMinH; uniform float uMaxH;',
+    'uniform float uTexGain; uniform float uWallMode; uniform float uEdgeAO;',
+    'uniform vec2 uBoardC; uniform vec2 uBoardHalf;',
+    'uniform float uContour;',
     'out vec4 o;',
     'void main(){',
     '  vec3 base = uColor;',
-    '  if(uUseTex > 0.5 && uTexOn > 0.5) base = texture(uTex, vUv).rgb * 0.96;',
+    '  if(uUseTex > 0.5 && uTexOn > 0.5){',
+    '    vec3 t = texture(uTex, vUv).rgb;',
+    '    float l = dot(t, vec3(0.299,0.587,0.114));',
+    '    t = mix(vec3(l), t, uTexSat);',
+    '    base = t * uTexGain;',
+    '  }',
     '  if(uUseVCol > 0.5) base = uVCol;',
-    // 台面主光：暖白太阳 + 天光补，暗部不压死（art 备忘：暗部 L<30% 面积 >15% 判失败）
     '  vec3 n = normalize(vN);',
+    '  if(uFaceFlat > 0.5){',
+    '    vec3 fn = normalize(cross(dFdx(vW), dFdy(vW)));',
+    '    if(dot(fn, n) < 0.0) fn = -fn;',
+    '    n = normalize(mix(n, fn, 0.78));',
+    '  }',
     '  float ndl = max(dot(n, normalize(uSun)), 0.0);',
-    '  float sky = 0.52 + 0.26 * max(n.y, 0.0);',
-    '  vec3 sunTint = vec3(1.0, 0.955, 0.885);',
-    '  vec3 c = base * (sunTint * (0.34 + 0.80 * ndl)) + uFlat * sky * 0.30;',
-    // 台面边缘：朝向侧壁的面压暗，读作「模型块」而不是「贴片」
+    '  float sky = 0.42 + 0.30 * max(n.y, 0.0);',
+    '  vec3 sunTint = vec3(1.0, 0.968, 0.918);',
+    '  vec3 c = base * (sunTint * (0.62 + 0.52 * ndl)) + uFlat * sky * 0.045;',
+    '  float slope = 1.0 - smoothstep(0.15, 0.85, n.y);',
+    '  c *= 1.0 - 0.34 * slope;',
     '  float side = 1.0 - smoothstep(0.05, 0.55, n.y);',
-    '  c *= 1.0 - 0.20 * side;',
-    '  o = vec4(c, 1.0);',
+    '  c *= 1.0 - 0.16 * side;',
+    '  if(uWallMode > 0.5){',
+    '    // 岩层剖面：水平层理 + 向下加深，制造“实心地块”的体积线索',
+    '    float band = sin(vW.y * 0.62) * 0.5 + sin(vW.y * 1.55 + 1.7) * 0.28 + sin(vW.y * 3.30) * 0.14;',
+    '    c *= 1.0 + 0.30 * band;',
+    '    float dk = clamp((vW.y + 150.0) / 380.0, 0.0, 1.0);',
+    '    c *= 0.55 + 0.62 * dk;',
+    '    float strata = fract(vW.y * 0.052);',
+    '    c *= 1.0 - 0.22 * smoothstep(0.82, 1.0, strata);',
+    '  }',
+    '  if(uContour > 0.5 && uWallMode < 0.5){',
+    '    float cl = vW.y / 4.0;',
+    '    float fr = fract(cl);',
+    '    float dst = min(fr, 1.0 - fr);',
+    '    float aa2 = max(fwidth(cl) * 1.15, 0.0015);',
+    '    float line = 1.0 - smoothstep(0.0, aa2, dst);',
+    '    float idxm = floor(cl);',
+    '    float major = 1.0 - step(0.5, mod(idxm, 5.0));',
+    '    c = mix(c, c * mix(0.62, 0.42, major), line * mix(0.55, 0.85, major));',
+    '  }',
+    '  if(uEdgeAO > 0.5){',
+    '    vec2 d = uBoardHalf - abs(vW.xz - uBoardC);',
+    '    float e = min(d.x, d.y) / max(1.0, min(uBoardHalf.x, uBoardHalf.y));',
+    '    c *= mix(0.70, 1.0, smoothstep(0.0, 0.075, e));',
+    '  }',
+    '  float hi = clamp((vW.y - uMinH) / max(1.0, uMaxH - uMinH), 0.0, 1.0);',
+    '  c *= mix(vec3(0.985,0.972,0.945), vec3(1.015,1.010,1.000), hi);',
+    '  c = c / (c + vec3(0.14)) * 1.10;',
+    '  o = vec4(clamp(c, 0.0, 1.0), uAlpha);',
     '}'
   ].join('\n');
 
@@ -142,8 +232,9 @@
   }
 
   // 生成一块台面：顶面网格 + 四周侧壁 + 底缘线（一次 drawArrays）
-  function boardMesh(site, N, cx, cz) {
+  function boardMesh(site, N, cx, cz, azDeg) {
     var dem = demFor(site); if (!dem) return null;
+    var az = (azDeg || 0) * Math.PI / 180, rc = Math.cos(az), rs = Math.sin(az);
     var h = dem.h, n = dem.n, stepX = dem.stepX, stepZ = dem.stepZ;
     var minH = Infinity, maxH = -Infinity, i;
     for (i = 0; i < h.length; i++) { var v = h[i]; if (v < minH) minH = v; if (v > maxH) maxH = v; }
@@ -185,7 +276,10 @@
         var ddx = (hR - hL) * ky / (2 * stepX * s);
         var ddz = (hU - hD) * ky / (2 * stepZ * s);
         var nrm = norm3([-ddx, 1, -ddz]);
-        verts.push(wx, wy, wz, nrm[0], nrm[1], nrm[2],
+        var vx2 = cx + (wx - cx) * rc - (wz - cz) * rs;
+        var vz2 = cz + (wx - cx) * rs + (wz - cz) * rc;
+        var nnx = nrm[0] * rc - nrm[2] * rs, nnz = nrm[0] * rs + nrm[2] * rc;
+        verts.push(vx2, wy, vz2, nnx, nrm[1], nnz,
                    uvx0 + (j2 / N) * uvxs, uvy0 + (i2 / N) * uvys);
       }
     }
@@ -198,19 +292,21 @@
     var topCount = verts.length / 8;
 
     // 侧壁：四条边按真实边界高程下探到 y = -90，读作「地形模型块」
-    var baseY = -90, wall = [];
-    var SIDE_N = Math.max(8, Math.round(N / 8));
+    var baseY = -150, wall = [];
+    var SIDE_N = Math.max(32, N);
     function edgePoint(e, u) {
       // 返回该边 u∈[0,1] 处的 [x, z, 高度(场景 y)]
       var gx2, gz2, wx, wz;
       // e0: z=min 边；e1: z=max 边；e2: x=min 边；e3: x=max 边
-      if (e === 0) { gx2 = u * (n - 1); gz2 = 0; }
-      else if (e === 1) { gx2 = u * (n - 1); gz2 = n - 1; }
-      else if (e === 2) { gx2 = 0; gz2 = u * (n - 1); }
-      else { gx2 = n - 1; gz2 = u * (n - 1); }
-      wx = x0 + (gx2 / (n - 1)) * wM * s;
-      wz = z0 + (gz2 / (n - 1)) * dM * s;
-      var hh2 = h[Math.round(gz2) * n + Math.round(gx2)];   // row=z, col=x
+      // 沿四条边精确取双线性高程，轮廓与顶面完全贴合（不再 16 段折线）
+      var fi, fj;
+      if (e === 0) { fi = 0; fj = u * (n - 1); }
+      else if (e === 1) { fi = n - 1; fj = u * (n - 1); }
+      else if (e === 2) { fi = u * (n - 1); fj = 0; }
+      else { fi = u * (n - 1); fj = n - 1; }
+      wx = x0 + (fj / (n - 1)) * wM * s;
+      wz = z0 + (fi / (n - 1)) * dM * s;
+      var hh2 = hBil(fi, fj);   // row=z, col=x
       return [wx, wz, (hh2 - minH) * ky];
     }
     for (var e2 = 0; e2 < 4; e2++) {
@@ -223,8 +319,11 @@
         var A0 = [A[0], A[2], A[1]], B0 = [B[0], B[2], B[1]];
         var A1 = [A[0], baseY, A[1]], B1 = [B[0], baseY, B[1]];
         // 两个三角（A0,B0,B1）(A0,B1,A1)，法线统一朝外
+        var wnx = nxE * rc - nzE * rs, wnz = nxE * rs + nzE * rc;
         [A0, B0, B1, A0, B1, A1].forEach(function (pp) {
-          wall.push(pp[0], pp[1], pp[2], nxE, 0, nzE, 0, 0);
+          var wwx = cx + (pp[0] - cx) * rc - (pp[2] - cz) * rs;
+          var wwz = cz + (pp[0] - cx) * rs + (pp[2] - cz) * rc;
+          wall.push(wwx, pp[1], wwz, wnx, 0, wnz, 0, 0);
         });
       }
     }
@@ -233,7 +332,9 @@
       site: site, cx: cx, cz: cz, top: new Float32Array(verts), topIdx: new Uint32Array(idx),
       topCount: topCount, wall: new Float32Array(wall), wallCount: wall.length / 8,
       minH: minH, maxH: maxH, wM: wM, dM: dM, topY: (maxH - minH) * ky,
-      cxw: cx, czw: cz
+      cxw: cx, czw: cz, nh: n, stepX: stepX, stepZ: stepZ, harr: h, x0: x0, z0: z0, ky: ky, s: s,
+      az: (azDeg || 0), rc: rc, rs: rs, hw: wM * s / 2, hd: dM * s / 2,
+      texGain: (site === 'fast') ? 1.10 : 1.00
     };
   }
 
@@ -255,6 +356,161 @@
       t = b + GAP;
     }
     return { data: new Float32Array(verts), count: verts.length / 8 };
+  }
+
+
+  /* ------------------------------------------------ 工程地标代理（低模） */
+  var LM_VS = [
+    '#version 300 es',
+    'in vec3 aP; in vec3 aN; in vec3 aC;',
+    'uniform mat4 uVP;',
+    'out vec3 vN; out vec3 vC; out vec3 vP;',
+    'void main(){ vN = normalize(aN); vC = aC; vP = aP; gl_Position = uVP * vec4(aP, 1.0); }'
+  ].join('\n');
+  var LM_FS = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec3 vN; in vec3 vC; in vec3 vP;',
+    'uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uDishC; uniform vec3 uBridgeC; uniform vec3 uEye;',
+    'out vec4 o;',
+    'void main(){',
+    '  float d = max(dot(normalize(vN), normalize(uSun)), 0.0);',
+    '  vec3 c = vC * (0.46 + 0.76 * d) + uSky * 0.045;',
+    '  float dsh = length(vP.xz - uDishC.xz);',
+    '  if (dsh < 118.0) {',
+    '    float ring = fract(dsh / 9.0);',
+    '    float ang = atan(vP.z - uDishC.z, vP.x - uDishC.x);',
+    '    float seam = smoothstep(0.86, 1.0, ring) * 0.16;',
+    '    seam += smoothstep(0.90, 1.0, abs(fract(ang * 7.639) - 0.5) * 2.0) * 0.10;',
+    '    c *= (1.0 - seam);',
+    '    c += vec3(0.035) * smoothstep(40.0, 0.0, dsh);',
+    '  }',
+    '  float bdx = abs(vP.x - uBridgeC.x);',
+    '  float bdz = abs(vP.z - uBridgeC.z);',
+    '  if (bdx < 270.0 && bdz < 24.0) {',
+    '    float lane = 1.0 - smoothstep(0.22, 0.55, min(abs(bdz - 0.55), abs(bdz - 10.4)));',
+    '    c = mix(c, vec3(0.92, 0.86, 0.62), lane * 0.55);',
+    '    c *= 0.965 + 0.035 * sin(vP.x * 0.9);',
+    '  }',
+    '  float tw = step(abs(abs(vP.x - uBridgeC.x) - 100.0), 12.0) * step(abs(vP.z - uBridgeC.z), 8.0);',
+    '  c *= 1.0 - 0.10 * tw * smoothstep(0.80, 1.0, abs(fract(vP.y * 0.35) - 0.5) * 2.0);',
+    '  if (dsh < 118.0) {',
+    '    vec3 V = normalize(uEye - vP);',
+    '    vec3 H = normalize(V + normalize(uSun));',
+    '    float sp = pow(max(dot(normalize(vN), H), 0.0), 30.0);',
+    '    c += vec3(0.30, 0.31, 0.32) * sp;',
+    '  }',
+    '  c *= 0.985 + 0.015 * sin(vP.y * 2.7 + vP.x * 0.6);',
+    '  o = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.94)), 1.0);',
+    '}'
+  ].join('\n');
+
+  function lmProgram(gl) {
+    var p = gl.createProgram();
+    var v = compile(gl, gl.VERTEX_SHADER, LM_VS), f = compile(gl, gl.FRAGMENT_SHADER, LM_FS);
+    if (!v || !f) return null;
+    gl.attachShader(p, v); gl.attachShader(p, f);
+    gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aC');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('[Overview3D] lm', gl.getProgramInfoLog(p)); return null; }
+    return p;
+  }
+
+  function lmUpload(gl, pos, col, nrm) {
+    var vao = gl.createVertexArray(), vbo = gl.createBuffer();
+    var nv = pos.length / 3, data = new Float32Array(nv * 9), o = 0, i;
+    for (i = 0; i < nv; i++) {
+      data[o++] = pos[i*3]; data[o++] = pos[i*3+1]; data[o++] = pos[i*3+2];
+      data[o++] = nrm[i*3]; data[o++] = nrm[i*3+1]; data[o++] = nrm[i*3+2];
+      data[o++] = col[i*3]; data[o++] = col[i*3+1]; data[o++] = col[i*3+2];
+    }
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    var stride = 9 * 4;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 3 * 4);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 6 * 4);
+    gl.bindVertexArray(null);
+    return { vao: vao, count: pos.length / 3 };
+  }
+
+  function lmTri(pos, nrm, col, a, b, c) {
+    var e1 = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], e2 = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+    var n = [e1[1]*e2[2]-e1[2]*e2[1], e1[2]*e2[0]-e1[0]*e2[2], e1[0]*e2[1]-e1[1]*e2[0]];
+    var L = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0]/L, n[1]/L, n[2]/L];
+    [a, b, c].forEach(function (p2) { pos.push(p2[0], p2[1], p2[2]); nrm.push(n[0], n[1], n[2]); col.push(col[0], col[1], col[2]); });
+  }
+
+  /* 天眼：台地柱 + 抛物面碟 + 缘口 */
+  function buildDish(b) {
+    var pos = [], nrm = [], col = [];
+    var cx = b.cxw, cz = b.czw, surf = surfaceYof(b, cx, cz) || 0;
+    var gy = b.topY + 6;    // 坐在台面最高脊线之上 6 单位，避免被地形遮挡
+    var PED = [0.66, 0.655, 0.63], DISH = [0.855, 0.865, 0.855];
+    var R = 100, H = 18.0, N = 48, M = 16, i, j;
+    // 台地柱（八棱）
+    var P8 = 8, r0 = 14.0, h0 = 16;
+    for (i = 0; i < P8; i++) {
+      var a0 = i / P8 * Math.PI * 2, a1 = (i + 1) / P8 * Math.PI * 2;
+      var p0 = [cx + Math.cos(a0) * r0, gy, cz + Math.sin(a0) * r0];
+      var p1 = [cx + Math.cos(a1) * r0, gy, cz + Math.sin(a1) * r0];
+      var p2 = [p1[0], gy + h0, p1[2]], p3 = [p0[0], gy + h0, p0[2]];
+      lmTri(pos, nrm, col, p0, p1, p2); lmTri(pos, nrm, col, p0, p2, p3);
+    }
+    // 抛物面（上凹）
+    var rimY = gy + h0 + 2;
+    for (i = 0; i < M; i++) {
+      var u0 = i / M, u1 = (i + 1) / M;
+      for (j = 0; j < N; j++) {
+        var t0 = j / N * Math.PI * 2, t1 = (j + 1) / N * Math.PI * 2;
+        function pt(u, t) { return [cx + Math.cos(t) * R * u, rimY + H * u * u - H, cz + Math.sin(t) * R * u]; }
+        var q0 = pt(u0, t0), q1 = pt(u0, t1), q2 = pt(u1, t1), q3 = pt(u1, t0);
+        if (i === 0) { lmTri(pos, nrm, col, [cx, rimY - H, cz], q2, q1); }
+        else { lmTri(pos, nrm, col, q0, q2, q1); lmTri(pos, nrm, col, q0, q3, q2); }
+      }
+    }
+    // 缘口竖边
+    for (j = 0; j < N; j++) {
+      var tA = j / N * Math.PI * 2, tB = (j + 1) / N * Math.PI * 2;
+      var e0 = [cx + Math.cos(tA) * R, rimY + H - H, cz + Math.sin(tA) * R];
+      var e1 = [cx + Math.cos(tB) * R, rimY, cz + Math.sin(tB) * R];
+      var e2 = [e1[0], rimY - 1.6, e1[2]], e3 = [e0[0], rimY - 1.6, e0[2]];
+      lmTri(pos, nrm, col, e0, e1, e2); lmTri(pos, nrm, col, e0, e2, e3);
+    }
+    return { pos: pos, nrm: nrm, col: col, kind: 'dish', R: R };
+  }
+
+  /* 花江桥：桥面 + 双塔 + 横梁（示意尺度，非测绘） */
+  function buildBridge(b) {
+    var pos = [], nrm = [], col = [];
+    var cx = b.cxw, cz = b.czw, surf = surfaceYof(b, cx, cz) || 0;
+    var DECK = [0.84, 0.835, 0.80], TWR = [0.72, 0.715, 0.69], CABLE = [0.78, 0.79, 0.80];
+    var L = 520, W = 30, TH = 4.6, deckY = b.topY + 12;
+    function box(x0, y0, z0, x1, y1, z1, c) {
+      var P = [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
+      var F = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
+      F.forEach(function (f) { lmTri(pos, nrm, col, P[f[0]], P[f[1]], P[f[2]]); });
+    }
+    box(cx - L/2, deckY, cz - W/2, cx + L/2, deckY + TH, cz + W/2, DECK);
+    // 双塔
+    [-100, 100].forEach(function (dx) {
+      box(cx + dx - 2.4, deckY, cz - 3.6, cx + dx + 2.4, deckY + 64, cz + 3.6, TWR);
+      box(cx + dx - 3.2, deckY + 34, cz - 4.2, cx + dx + 3.2, deckY + 38, cz + 4.2, TWR);
+    });
+    // 主缆（折线示意）
+    for (var sgn = -1; sgn <= 1; sgn += 2) {
+      var zz = cz + sgn * 4.6, i;
+      for (i = 0; i < 12; i++) {
+        var t0 = i / 12, t1 = (i + 1) / 12;
+        var x0 = cx - L/2 + t0 * L, x1 = cx - L/2 + t1 * L;
+        var y0 = deckY + 6 + Math.pow(Math.abs(t0 - 0.5) * 2, 2) * 40;
+        var y1 = deckY + 6 + Math.pow(Math.abs(t1 - 0.5) * 2, 2) * 40;
+        lmTri(pos, nrm, col, [x0, y0, zz], [x1, y1, zz], [x1, y1 - 1.4, zz]);
+        lmTri(pos, nrm, col, [x0, y0, zz], [x1, y1 - 1.4, zz], [x0, y0 - 1.4, zz]);
+      }
+    }
+    return { pos: pos, nrm: nrm, col: col, kind: 'bridge' };
   }
 
   /* ---------------------------------------------------------------- 渲染 */
@@ -286,8 +542,8 @@
       '<div class="v71-ov-labels"></div>' +
       '<div class="v71-ov-note">' +
         '<b>127.5 km · 方位 272.9°</b>' +
-        '<span>两盘同一水平比例（1 单位 ≈ 11.1 m）· 垂直放大 2.5× · 中间为压缩走廊（真实距离压缩 45×）</span>' +
-        '<span>地形 DEM：Mapzen Terrarium（公开数据，非测绘）· 影像：Sentinel-2 cloudless by EOX（CC BY 4.0）</span>' +
+        '<span>两盘同一水平比例（1 单位 ≈ 11.1 m）· 已按各自 DEM 方位角旋正到真北 · 垂直放大 2.5× · 等高距约 18 m · 中间为压缩走廊（压缩 45×）</span>' +
+        '<span>地形 DEM：Mapzen Terrarium（非测绘）· 影像：Sentinel-2 cloudless by EOX（CC BY 4.0）· 碟面与桥为示意低模（放大显示，非测绘尺度）</span>' +
       '</div>' +
       '<button type="button" class="v71-ov-exit">返回地图 <kbd>Esc</kbd></button>';
     document.body.appendChild(box);
@@ -297,17 +553,36 @@
     var host = document.querySelector('#v71OvUI .v71-ov-labels');
     if (!host) return;
     host.innerHTML = '';
+    var W = S.w, H = S.h;
     boards.forEach(function (b) {
-      var p = project(S.cam, [b.cxw, b.topY + 120, b.czw], S.w, S.h);
-      if (!p) return;
+      var hw = b.wM * (1 / UNIT_M) * 0.5, hd = b.dM * (1 / UNIT_M) * 0.5;
+      // 用台面四角投影求屏幕包围盒，再在盒内左上角放展签（保证不出画）
+      var xs = [], ys = [];
+      [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function (q) {
+        var p = project(S.cam, [b.cxw + q[0]*hw, b.topY, b.czw + q[1]*hd], W, H);
+        if (p) { xs.push(p.x); ys.push(p.y); }
+      });
+      if (!xs.length) return;
+      var bx = Math.min.apply(null, xs), by = Math.min.apply(null, ys);
+      var bw = Math.max.apply(null, xs) - bx, bh = Math.max.apply(null, ys) - by;
+      var narrow = W < 760;
+      var LW = narrow ? 176 : 208, LH = narrow ? 102 : 118;
+      // 展签一律放台面外侧（下缘优先），绝不压在地形上
+      var lx = bx + bw / 2 - LW / 2;
+      var ly = by + bh + 14;
+      if (ly + LH > H - 24) ly = by - LH - 14;
+      if (ly < 88) ly = by + bh + 14;
+      lx = Math.max(narrow ? 16 : 24, Math.min(W - LW - (narrow ? 16 : 24), lx));
+      ly = Math.max(96, Math.min(H - LH - (narrow ? 180 : 24), ly));
       var el = document.createElement('button');
       el.type = 'button'; el.className = 'v71-ov-label';
       el.innerHTML = (b.site === 'fast'
         ? '<b>中国天眼</b><span>喀斯特洼地 · 射电观测</span>'
         : '<b>花江峡谷大桥</b><span>深切河谷 · 交通连接</span>') +
         '<i>进入 →</i>';
-      el.style.left = Math.round(p.x) + 'px';
-      el.style.top = Math.round(p.y) + 'px';
+      el.style.left = Math.round(lx) + 'px';
+      el.style.top = Math.round(ly) + 'px';
+      el.style.transform = 'none';
       el.addEventListener('click', function (e) { e.preventDefault(); enterSite(b.site); });
       host.appendChild(el);
     });
@@ -321,6 +596,47 @@
   };
   var M_PER_DEG_LAT = 111320;
 
+  function surfaceYof(b, x, z) {
+    // 场景坐标 (x,z) → 该台面双线性高程（用于把刻度/引线贴在地表上）
+    var dxw = x - b.cxw, dzw = z - b.czw;
+    var lx = b.cxw + dxw * b.rc + dzw * b.rs, lz = b.czw - dxw * b.rs + dzw * b.rc;
+    var fi = (lz - b.z0) / b.s / b.stepZ, fj = (lx - b.x0) / b.s / b.stepX;
+    var n = b.nh, h = b.harr;
+    var r0 = Math.min(n - 2, Math.max(0, Math.floor(fi))), c0 = Math.min(n - 2, Math.max(0, Math.floor(fj)));
+    var fr = fi - r0, fc = fj - c0;
+    var a0 = h[r0*n+c0], a1 = h[r0*n+c0+1], b0 = h[(r0+1)*n+c0], b1 = h[(r0+1)*n+c0+1];
+    return ((a0*(1-fc)+a1*fc)*(1-fr) + (b0*(1-fc)+b1*fc)*fr - b.minH) * b.ky;
+  }
+
+
+  /* 放大态尺寸注记：碟面/大桥的真实标注（示意几何已放大，文字里注明） */
+  function drawLandmarkTags(g, w, h) {
+    if (S.tagsOn === false || !S.lmMeta || !S.cam || (S.cam.zoom || 1) < 1.15) return;
+    var INK = 'rgba(23,25,27,', ACC = 'rgba(181,67,42,';
+    var items = [
+      { p: S.lmMeta.dish, t: '中国天眼 · 反射面 Ø500 m', s: '示意放大 4.4×（真实 500 m）' },
+      { p: S.lmMeta.bridge, t: '花江峡谷大桥 · 主跨 1,420 m', s: '桥面高 625 m · 示意放大 2×' }
+    ];
+    g.save();
+    g.font = '600 13px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+    items.forEach(function (it) {
+      var pr = project(S.cam, it.p, w, h); if (!pr) return;
+      var tw = Math.max(g.measureText(it.t).width, 150);
+      var tx = Math.min(w - tw - 18, pr.x + 22), ty = Math.max(30, pr.y - 26);
+      g.strokeStyle = ACC + '0.75)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(pr.x + 5, pr.y - 5); g.lineTo(tx - 6, ty + 4); g.stroke();
+      g.fillStyle = ACC + '0.95)'; g.fillRect(pr.x - 2.5, pr.y - 2.5, 5, 5);
+      g.fillStyle = 'rgba(242,238,228,0.92)';
+      g.fillRect(tx - 8, ty - 15, tw + 16, 40);
+      g.strokeStyle = INK + '0.35)'; g.strokeRect(tx - 8, ty - 15, tw + 16, 40);
+      g.fillStyle = INK + '0.92)'; g.fillText(it.t, tx, ty);
+      g.font = '400 12px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+      g.fillStyle = INK + '0.60)'; g.fillText(it.s, tx, ty + 16);
+      g.font = '600 13px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+    });
+    g.restore();
+  }
+
   function drawOverlay(boards, eye) {
     var ov = S.ov2d; if (!ov) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -332,78 +648,195 @@
     var g = ov.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
+    var INK = 'rgba(23,25,27,';
+    var ACCENT = 'rgba(181,67,42,';
+    var PAPER = '#F2EEE4';
 
-    // 1) 大气雾：四角略亮、中心留白，模拟纸面空气层
-    var grad = g.createRadialGradient(w * 0.5, h * 0.52, Math.min(w, h) * 0.18,
-                                      w * 0.5, h * 0.52, Math.max(w, h) * 0.78);
-    grad.addColorStop(0, 'rgba(247,244,236,0)');
-    grad.addColorStop(0.70, 'rgba(243,239,230,0.10)');
-    grad.addColorStop(1, 'rgba(233,228,217,0.30)');
-    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    // 1) 纸面极轻暗角：≤8%，不糊地形
+    var vg = g.createRadialGradient(w*0.5, h*0.5, Math.min(w,h)*0.45, w*0.5, h*0.5, Math.max(w,h)*0.80);
+    vg.addColorStop(0, 'rgba(242,238,228,0)');
+    vg.addColorStop(1, 'rgba(196,186,164,0.08)');
+    g.fillStyle = vg; g.fillRect(0, 0, w, h);
 
-    // 2) 经纬网：每 0.01°（约 1.1 km）一条，标注度分
+    // 2) 边缘经纬刻度：贴在地表边缘，不画悬空网格
     g.save();
-    g.strokeStyle = 'rgba(23,25,27,0.12)'; g.lineWidth = 1;
-    g.fillStyle = 'rgba(23,25,27,0.58)'; g.font = '10px ui-monospace, monospace';
+    g.strokeStyle = INK + '0.55)'; g.fillStyle = INK + '0.72)';
+    g.font = '15px ui-monospace, Menlo, monospace'; g.textAlign = 'center';
     boards.forEach(function (b) {
       var a = ANCH[b.site]; if (!a) return;
-      var mPerDegLon = M_PER_DEG_LAT * Math.cos(a.lat * Math.PI / 180);
-      var halfW = b.wM * 0.5 / UNIT_M, halfD = b.dM * 0.5 / UNIT_M;
-      var lon0 = a.lon - (halfW * UNIT_M) / mPerDegLon;
-      var lon1 = a.lon + (halfW * UNIT_M) / mPerDegLon;
-      var lat1 = a.lat + (halfD * UNIT_M) / M_PER_DEG_LAT;  // 场景 z 朝南
-      var lat0 = a.lat - (halfD * UNIT_M) / M_PER_DEG_LAT;
-      // 简化且稳的投影网格：在场景坐标里按 0.01° 换算成单位步长，逐条投影
-      var stepU = 0.01 * mPerDegLon / UNIT_M;
-      var cx = b.cxw, cz = b.czw;
-      for (var u = -halfW; u <= halfW + 0.001; u += stepU) {
-        var lon = a.lon + u * UNIT_M / mPerDegLon;
-        var q1 = project(S.cam, [cx + u, b.topY, cz - halfD], w, h);
-        var q2 = project(S.cam, [cx + u, b.topY, cz + halfD], w, h);
-        if (q1 && q2) {
-          g.globalAlpha = (Math.abs((lon * 100) % 5) < 0.001) ? 0.22 : 0.10;
-          g.beginPath(); g.moveTo(q1.x, q1.y); g.lineTo(q2.x, q2.y); g.stroke();
-          if (q1.y > 40 && q1.y < h - 40) {
-            g.globalAlpha = 0.55; g.fillText(lon.toFixed(2) + '°E', q1.x + 3, q1.y - 4);
-          }
-        }
+      var azr = (b.az || 0) * Math.PI / 180, cr = Math.cos(azr), sr = Math.sin(azr);
+      var mPerLat = M_PER_DEG_LAT, mPerLon = M_PER_DEG_LAT * Math.cos(a.lat * Math.PI / 180);
+      // 场景局部 → 世界（北=+x，东=+z）
+      function toW(lx, lz) {
+        return [b.cxw + (lx - b.cxw) * cr - (lz - b.czw) * sr,
+                b.czw + (lx - b.cxw) * sr + (lz - b.czw) * cr];
       }
-      var stepV = 0.01 * M_PER_DEG_LAT / UNIT_M;
-      for (var v = -halfD; v <= halfD + 0.001; v += stepV) {
-        var lat = a.lat - v * UNIT_M / M_PER_DEG_LAT;
-        var r1 = project(S.cam, [cx - halfW, b.topY, cz + v], w, h);
-        var r2 = project(S.cam, [cx + halfW, b.topY, cz + v], w, h);
-        if (r1 && r2) {
-          g.globalAlpha = (Math.abs((lat * 100) % 5) < 0.001) ? 0.22 : 0.10;
-          g.beginPath(); g.moveTo(r1.x, r1.y); g.lineTo(r2.x, r2.y); g.stroke();
-          if (r1.x > 40 && r1.x < w - 40) {
-            g.globalAlpha = 0.55; g.fillText(lat.toFixed(2) + '°N', r1.x + 3, r1.y - 4);
-          }
-        }
+      // 局部 → 经纬（fetch_dem 反变换：e = x·sin+ z·cos，n = x·cos − z·sin）
+      function toGeo(lx, lz) {
+        var dxm = (lx - b.cxw) * UNIT_M, dzm = (lz - b.czw) * UNIT_M;
+        var e = dxm * sr + dzm * cr, n = dxm * cr - dzm * sr;
+        return { lon: a.lon + e / mPerLon, lat: a.lat + n / mPerLat };
       }
+      var EDGES = [[0, 1], [1, 1], [0, 0], [1, 0]];  // [xMin? xMax?, zMin? zMax?]
+      // 沿四条边采样，跨过 0.01° 经线/纬线时画刻度：旋转后的斜边也能正确标注
+      var SAMPLES = 240;
+      [[b.x0, b.z0, b.x0 + 2 * b.hw, b.z0],                 // 南缘
+       [b.x0, b.z0 + 2 * b.hd, b.x0 + 2 * b.hw, b.z0 + 2 * b.hd],  // 北缘
+       [b.x0, b.z0, b.x0, b.z0 + 2 * b.hd],                 // 西缘
+       [b.x0 + 2 * b.hw, b.z0, b.x0 + 2 * b.hw, b.z0 + 2 * b.hd]   // 东缘
+      ].forEach(function (edge, ei) {
+        var prevLon = null, prevLat = null;
+        for (var k = 0; k <= SAMPLES; k++) {
+          var u = k / SAMPLES;
+          var lx = edge[0] + (edge[2] - edge[0]) * u, lz = edge[1] + (edge[3] - edge[1]) * u;
+          var q0 = toGeo(lx, lz);
+          var lonIdx = Math.floor(q0.lon * 100 + 1e-6), latIdx = Math.floor(q0.lat * 100 + 1e-6);
+          if (prevLon !== null && lonIdx !== prevLon && (lonIdx % 5 === 0)) {
+            var wp = toW(lx, lz), gq = project(S.cam, [wp[0], surfaceYof(b, wp[0], wp[1]), wp[1]], w, h);
+            if (gq) {
+              g.strokeStyle = INK + '0.55)'; g.lineWidth = 1.4;
+              g.beginPath(); g.moveTo(gq.x, gq.y); g.lineTo(gq.x, gq.y + 8); g.stroke();
+              g.fillStyle = INK + '0.72)'; g.font = '15px ui-monospace, Menlo, monospace'; g.textAlign = 'center';
+              g.fillText((lonIdx / 100).toFixed(2) + '°E', gq.x, gq.y + 24);
+            }
+          }
+          if (prevLat !== null && latIdx !== prevLat && (latIdx % 5 === 0) && ei >= 2) {
+            var wp2 = toW(lx, lz), gr = project(S.cam, [wp2[0], surfaceYof(b, wp2[0], wp2[1]), wp2[1]], w, h);
+            if (gr) {
+              g.strokeStyle = INK + '0.55)'; g.lineWidth = 1.4;
+              g.beginPath(); g.moveTo(gr.x, gr.y); g.lineTo(gr.x - 8, gr.y); g.stroke();
+              g.fillStyle = INK + '0.72)'; g.font = '15px ui-monospace, Menlo, monospace'; g.textAlign = 'right';
+              g.fillText((latIdx / 100).toFixed(2) + '°N', gr.x - 12, gr.y + 5);
+            }
+          }
+          prevLon = lonIdx; prevLat = latIdx;
+        }
+      });
     });
     g.restore();
 
-    // 3) 装帧：细边 + 右下比例尺 + 左下指北针
+    // 2b) 台面铭牌：把「两个地块」读成两件展品，而不是两张截图
+    boards.forEach(function (b) {
+      var a = ANCH[b.site]; if (!a) return;
+      var hw = b.wM * (1 / UNIT_M) * 0.5, hd = b.dM * (1 / UNIT_M) * 0.5;
+      var q = project(S.cam, [b.cxw - hw * 0.98, -150, b.czw + hd * 0.98], w, h);
+      if (!q) return;
+      g.save();
+      g.fillStyle = 'rgba(23,25,27,0.58)';
+      g.font = '14px ui-monospace, Menlo, monospace';
+      g.fillText(a.lon.toFixed(3) + '°E  ' + a.lat.toFixed(3) + '°N   ' +
+                 Math.round(b.minH) + '–' + Math.round(b.maxH) + ' m', q.x, q.y + 36);
+      g.strokeStyle = 'rgba(23,25,27,0.22)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(q.x, q.y + 12); g.lineTo(q.x + 28, q.y + 12); g.stroke();
+      g.restore();
+    });
+
+    // 2c) 工程符号（仅在 3D 实体关闭时作为回退）
+    if (S.lmOn === false) {
     g.save();
-    g.strokeStyle = 'rgba(23,25,27,0.20)'; g.lineWidth = 1;
-    g.strokeRect(18.5, 18.5, w - 37, h - 37);
-    // 指北针
-    var cx0 = 52, cy0 = h - 62;
-    g.strokeStyle = 'rgba(23,25,27,0.55)'; g.fillStyle = 'rgba(23,25,27,0.72)';
-    g.beginPath(); g.arc(cx0, cy0, 15, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.moveTo(cx0, cy0 - 11); g.lineTo(cx0 - 4.5, cy0 + 5); g.lineTo(cx0, cy0 + 1.5);
-    g.lineTo(cx0 + 4.5, cy0 + 5); g.closePath(); g.fill();
-    g.font = '10px ui-monospace, monospace'; g.fillText('N', cx0 - 3, cy0 - 19);
-    // 比例尺（10 个单位 = 111 m）
-    var sx = w - 190, sy = h - 52;
-    g.strokeStyle = 'rgba(23,25,27,0.65)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 55, sy); g.stroke();
-    g.lineWidth = 1;
-    g.beginPath(); g.moveTo(sx, sy - 4); g.lineTo(sx, sy + 4); g.moveTo(sx + 55, sy - 4); g.lineTo(sx + 55, sy + 4); g.stroke();
-    g.fillStyle = 'rgba(23,25,27,0.62)'; g.font = '10px ui-monospace, monospace';
-    g.fillText('0', sx - 2, sy + 16); g.fillText('约 610 m', sx + 26, sy + 16);
+    boards.forEach(function (b) {
+      var p0 = project(S.cam, [b.cxw, b.topY * 0.55, b.czw], w, h);
+      if (!p0) return;
+      var k = S.ortho ? Math.max(0.7, (b.wM / UNIT_M) / (2 * S.ortho.halfW)) : 1;
+      if (b.site === 'fast') {
+        // 天眼：同心圆 + 十字线（俯视符号）
+        var rr = 16 + 22 * k;
+        g.strokeStyle = INK + '0.75)'; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(p0.x, p0.y, rr, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = ACCENT + '0.85)'; g.lineWidth = 1.4;
+        g.beginPath(); g.arc(p0.x, p0.y, rr * 0.66, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = INK + '0.80)';
+        g.beginPath(); g.arc(p0.x, p0.y, 2.2, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = INK + '0.55)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(p0.x - rr * 1.25, p0.y); g.lineTo(p0.x + rr * 1.25, p0.y);
+        g.moveTo(p0.x, p0.y - rr * 1.25); g.lineTo(p0.x, p0.y + rr * 1.25); g.stroke();
+      } else {
+        // 大桥：桥面折线 + 双塔 + 主缆
+        var L2 = 34 + 46 * k, hh = 12 + 10 * k, px = p0.x - L2 / 2;
+        g.strokeStyle = INK + '0.80)'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(px, p0.y + 6); g.lineTo(px + L2, p0.y + 6); g.stroke();
+        g.strokeStyle = ACCENT + '0.90)'; g.lineWidth = 1.6;
+        [[0.18],[0.82]].forEach(function (q) {
+          var x0 = px + L2 * q[0];
+          g.beginPath(); g.moveTo(x0, p0.y + 6); g.lineTo(x0, p0.y + 6 - hh); g.stroke();
+        });
+        g.strokeStyle = INK + '0.62)'; g.lineWidth = 1.2;
+        g.beginPath();
+        for (var i2 = 0; i2 <= 20; i2++) {
+          var t2 = i2 / 20, xx = px + L2 * t2;
+          var yy = p0.y + 6 - hh * 0.55 - Math.pow(Math.abs(t2 - 0.5) * 2, 2) * (hh * 0.9);
+          if (i2 === 0) g.moveTo(xx, yy); else g.lineTo(xx, yy);
+        }
+        g.stroke();
+      }
+    });
     g.restore();
+    }
+
+    // 3) 走廊：细虚线 + 中点注记（不再画“箭头”）
+    if (S.boards.length === 2) {
+      var p0 = [S.boards[0].cxw, 0, S.boards[0].czw], p1 = [S.boards[1].cxw, 0, S.boards[1].czw];
+      var mid = [(p0[0]+p1[0])/2, 0, (p0[2]+p1[2])/2];
+      var mp = project(S.cam, [mid[0], 4, mid[2]], w, h);
+      if (mp) {
+        g.save();
+        g.strokeStyle = INK + '0.40)'; g.fillStyle = INK + '0.66)';
+        g.lineWidth = 1; g.font = '14px ui-monospace, Menlo, monospace'; g.textAlign = 'center';
+        var j;
+        var from = project(S.cam, p0, w, h), to = project(S.cam, p1, w, h);
+        if (from && to) {
+          var dx2 = to.x - from.x, dy2 = to.y - from.y, L = Math.hypot(dx2, dy2);
+          var ux = dx2 / L, uy = dy2 / L, t2;
+          for (t2 = 0; t2 < L; t2 += 14) {
+            g.beginPath(); g.moveTo(from.x + ux*t2, from.y + uy*t2);
+            g.lineTo(from.x + ux*Math.min(L, t2+7), from.y + uy*Math.min(L, t2+7)); g.stroke();
+          }
+        }
+        g.fillText('127.5 km · 压缩示意（非等距）', mp.x, mp.y - 10);
+        g.restore();
+      }
+    }
+
+    // 4) 装帧：发丝细框 + 四角刻度；右上指北针；右下真实比例尺
+    g.save();
+    g.strokeStyle = INK + '0.22)'; g.lineWidth = 1;
+    g.strokeRect(24, 24, w - 48, h - 48);
+    [[24,24,1,1],[w-24,24,-1,1],[24,h-24,1,-1],[w-24,h-24,-1,-1]].forEach(function (c4) {
+      g.beginPath(); g.moveTo(c4[0], c4[1] + 14*c4[3]); g.lineTo(c4[0], c4[1]); g.lineTo(c4[0] + 14*c4[2], c4[1]); g.stroke();
+    });
+    // 指北针（右上）：把世界 +x（真北）投影成屏幕方向，方向随相机变化
+    var nxc = w - 210, nyc = 62;
+    var pA = project(S.cam, [0, 0, 0], w, h), pB = project(S.cam, [40, 0, 0], w, h);
+    var nAng = (pA && pB) ? Math.atan2(pB.y - pA.y, pB.x - pA.x) : -Math.PI / 2;
+    g.strokeStyle = INK + '0.55)'; g.fillStyle = INK + '0.75)';
+    g.beginPath(); g.arc(nxc, nyc, 18, 0, Math.PI * 2); g.stroke();
+    g.save(); g.translate(nxc, nyc); g.rotate(nAng + Math.PI / 2);
+    g.beginPath(); g.moveTo(0, -13); g.lineTo(-6, 7); g.lineTo(0, 3); g.lineTo(6, 7); g.closePath(); g.fill();
+    g.restore();
+    g.font = '15px ui-monospace, Menlo, monospace'; g.textAlign = 'center';
+    g.fillText('N', nxc + Math.sin(nAng) * 30, nyc - Math.cos(nAng) * 30);
+    // 比例尺：从正交参数反算真实米/像素
+    var upp = S.ortho ? (2 * S.ortho.halfW) / w : 1;
+    var mpp = upp * UNIT_M;
+    var picks = [1000, 2000, 5000, 10000, 20000], pick = picks[0];
+    for (var pi = 0; pi < picks.length; pi++) { var px0 = picks[pi] / mpp; if (px0 >= 90 && px0 <= 190) { pick = picks[pi]; break; } }
+    var barPx = pick / mpp;
+    var bx = w - 32 - barPx, by = h - 44;
+    g.strokeStyle = INK + '0.65)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + barPx, by); g.stroke();
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(bx, by - 4); g.lineTo(bx, by + 4); g.moveTo(bx + barPx, by - 4); g.lineTo(bx + barPx, by + 4); g.stroke();
+    g.fillStyle = INK + '0.70)'; g.font = '15px ui-monospace, Menlo, monospace'; g.textAlign = 'left';
+    g.fillText('0', bx - 2, by + 20);
+    g.textAlign = 'right'; g.fillText(pick >= 1000 ? (pick/1000) + ' km' : pick + ' m', bx + barPx + 2, by + 20);
+    g.restore();
+    drawLandmarkTags(g, w, h);
+  }
+
+  function kick() {
+    if (!S.on) return;
+    S.dirty = true;
+    if (!S.raf) S.raf = requestAnimationFrame(draw);
   }
 
   function draw() {
@@ -416,15 +849,19 @@
       gl.viewport(0, 0, c.width, c.height);
     }
     S.w = w; S.h = h;
-    gl.clearColor(0.937, 0.922, 0.886, 1);   // #EFEBE2
+    gl.clearColor(0.949, 0.933, 0.894, 1);   // #F2EEE4 纸底
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
 
-    var vp = mat4();
-    var eye = eyeOf(S.cam);
-    var P = perspective(mat4(), S.cam.fov * Math.PI / 180, w / h, 5, 24000);
-    var V = lookAt(mat4(), eye, [S.cam.tx, S.cam.ty, S.cam.tz], [0, 1, 0]);
-    mul(vp, P, V);
+    // 正交自动取景：桌面东西向横排；窄屏旋转 1.3 rad 让两块上下排
+    var narrow = w < 760;
+    if (S.cam && !S.viewInited) {
+      S.cam.yaw = narrow ? 1.45 : 0.24;
+      S.cam.pitch = narrow ? 0.90 : 0.94;
+      S.viewInited = true;
+    }
+    var vp = buildCamera(S.cam, w, h, S.boards) || mat4();
+    var eye = S.eye || [0, 20000, 0];
     // 调试/门禁用：把每块台面的 8 个角投影成屏幕包围盒
     S.dbg = { boards: {}, glErr: 0 };
     if (S.boards) S.boards.forEach(function (b) {
@@ -452,8 +889,11 @@
     }
     gl.useProgram(S.prog);
     gl.uniformMatrix4fv(S.u.uVP, false, vp);
-    gl.uniform3fv(S.u.uSun, new Float32Array([-0.42, 0.72, 0.40]));
-    gl.uniform3fv(S.u.uFlat, new Float32Array([0.86, 0.86, 0.84]));
+    // 单主光：西北 315°、仰角 45°（art 评审指定），补光 = 纸面反照常量
+    gl.uniform3fv(S.u.uSun, new Float32Array([-0.50, 0.71, -0.49]));
+    gl.uniform3fv(S.u.uFlat, new Float32Array([0.62, 0.62, 0.60]));
+    gl.uniform1f(S.u.uFaceFlat, 0.72);
+    gl.uniform1f(S.u.uTexSat, 0.42);
     gl.uniform3fv(S.u.uEye, new Float32Array(eye));
 
     // 走廊虚线
@@ -464,19 +904,38 @@
     gl.drawArrays(gl.TRIANGLES, 0, S.cor.count);
     gl.bindVertexArray(null);
 
+    // 接触阴影（混合四边形，压在台面下方 coordinate 平面）
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.uniform1f(S.u.uUseTex, 0); gl.uniform1f(S.u.uUseVCol, 0); gl.uniform1f(S.u.uTexOn, 0);
+    gl.uniform3fv(S.u.uColor, new Float32Array([0.10, 0.093, 0.078]));
+    for (var si = 0; si < S.boards.length; si++) {
+      var sb = S.boards[si]; if (!sb.shadowVao) continue;
+      gl.bindVertexArray(sb.shadowVao);
+      gl.uniform1f(S.u.uAlpha, 0.17); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(S.u.uAlpha, 1.0);
+
     // 两块台面
     for (var i = 0; i < S.boards.length; i++) {
       var b = S.boards[i];
       // 侧壁
       gl.bindVertexArray(b.wallVao);
       gl.uniform1f(S.u.uUseTex, 0); gl.uniform1f(S.u.uUseVCol, 0);
-      gl.uniform3fv(S.u.uColor, new Float32Array([0.702, 0.671, 0.604]));  // #B3AB9A
+      gl.uniform1f(S.u.uWallMode, 1.0); gl.uniform1f(S.u.uEdgeAO, 0.0); gl.uniform1f(S.u.uTexGain, 1.0); gl.uniform1f(S.u.uContour, 0.0);
+      gl.uniform3fv(S.u.uColor, new Float32Array([0.352, 0.309, 0.236]));  // 砂岩侧壁基色
       gl.drawArrays(gl.TRIANGLES, 0, b.wallCount);
       // 顶面（正射影像）
       gl.bindVertexArray(b.topVao);
       gl.uniform1f(S.u.uUseTex, 1); gl.uniform1f(S.u.uUseVCol, 0);
+      gl.uniform1f(S.u.uWallMode, 0.0); gl.uniform1f(S.u.uEdgeAO, 1.0); gl.uniform1f(S.u.uContour, 1.0);
       gl.uniform1f(S.u.uTexOn, b.tex ? 1 : 0);
-      gl.uniform3fv(S.u.uColor, new Float32Array([0.788, 0.761, 0.694]));  // 无影像时的裸地形色
+      gl.uniform3fv(S.u.uColor, new Float32Array([0.795, 0.749, 0.612]));  // 无影像时的裸地形色
+      gl.uniform1f(S.u.uMinH, 0.0);
+      gl.uniform1f(S.u.uMaxH, Math.max(1, b.topY));
+      gl.uniform1f(S.u.uTexGain, b.texGain || 1.0);
+      gl.uniform2f(S.u.uBoardC, b.cxw, b.czw);
+      gl.uniform2f(S.u.uBoardHalf, b.wM / UNIT_M / 2, b.dM / UNIT_M / 2);
       if (b.tex) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, b.tex);
@@ -486,9 +945,56 @@
       gl.drawElements(gl.TRIANGLES, b.topIdxCount, gl.UNSIGNED_INT, 0);
       gl.bindVertexArray(null);
     }
+    // 地标接触阴影（混合，不写深度）
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.uniform1f(S.u.uUseTex, 0); gl.uniform1f(S.u.uUseVCol, 0); gl.uniform1f(S.u.uTexOn, 0);
+    gl.uniform1f(S.u.uWallMode, 0.0); gl.uniform1f(S.u.uEdgeAO, 0.0); gl.uniform1f(S.u.uContour, 0.0);
+    if (S.lmOn === false) { gl.uniform1f(S.u.uAlpha, 0.0); }
+    gl.uniform3fv(S.u.uColor, new Float32Array([0.16, 0.15, 0.13]));
+    gl.uniform1f(S.u.uAlpha, 0.30);
+    for (var li = 0; li < S.boards.length; li++) {
+      if (!S.boards[li].lmShadowVao) continue;
+      gl.bindVertexArray(S.boards[li].lmShadowVao);
+      gl.drawArrays(gl.TRIANGLES, 0, (S.boards[li].site === 'fast' ? 108 : 6));
+    }
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(S.u.uAlpha, 1.0);
+    // 工程地标代理
+    if (S.lmOn !== false && S.lmProg && S.lm && S.lm.length) {
+      gl.useProgram(S.lmProg); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2.0,-2.0);
+      gl.uniformMatrix4fv(gl.getUniformLocation(S.lmProg, 'uVP'), false, vp);
+      gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uSun'), new Float32Array([-0.50, 0.71, -0.49]));
+      gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uSky'), new Float32Array([0.62, 0.62, 0.60]));
+      if (S.lmMeta) {
+        gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uDishC'), new Float32Array([S.lmMeta.dish[0], S.lmMeta.dish[1], S.lmMeta.dish[2]]));
+        gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uBridgeC'), new Float32Array([S.lmMeta.bridge[0], S.lmMeta.bridge[1], S.lmMeta.bridge[2]]));
+        gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uEye'), new Float32Array(eye));
+      }
+      S.lm.forEach(function (m) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); S.lmDrawnTri = (S.lmDrawnTri||0) + m.count/3; });
+
+      gl.bindVertexArray(null);
+    }
+    // 确定性抓帧：readPixels 后再合成 PNG，供无头环境取证（不含 2D 叠层）
+    if (S.snapReq) {
+      S.snapReq = false;
+      try {
+        var gw = c.width, gh = c.height;
+        var px = new Uint8Array(gw * gh * 4);
+        gl.readPixels(0, 0, gw, gh, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        var c2 = document.createElement('canvas'); c2.width = gw; c2.height = gh;
+        var g2 = c2.getContext('2d'); var id = g2.createImageData(gw, gh);
+        for (var ry = 0; ry < gh; ry++) {
+          var so = (gh - 1 - ry) * gw * 4, dof = ry * gw * 4;
+          for (var bx2 = 0; bx2 < gw * 4; bx2++) id.data[dof + bx2] = px[so + bx2];
+        }
+        g2.putImageData(id, 0, 0);
+        S.snapData = c2.toDataURL('image/png');
+      } catch (e) { S.snapErr = String(e); }
+    }
     placeLabels(S.boards);
     drawOverlay(S.boards, eye);
-    S.raf = requestAnimationFrame(draw);
+    if (S.continuous || S.dirty) { S.dirty = false; S.raf = requestAnimationFrame(draw); }
+    else { S.raf = 0; }
   }
 
   /* ------------------------------------------------------------ 纹理上传 */
@@ -521,6 +1027,7 @@
       g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_WRAP_S, g2.CLAMP_TO_EDGE);
       g2.texParameteri(g2.TEXTURE_2D, g2.TEXTURE_WRAP_T, g2.CLAMP_TO_EDGE);
       S.texLoaded = (S.texLoaded || 0) + 1;
+      kick();                        // 影像上屏后必须重绘一次（否则停留在裸色态）
     };
     img.onerror = function () { console.warn('[Overview3D] 正射影像解码失败，台面用裸色'); };
     img.src = rec.data;
@@ -558,23 +1065,94 @@
     var east = Math.sin(bearingRad) * GAP_UNITS;    // ≈ -2,397（花江在西）
     var north = Math.cos(bearingRad) * GAP_UNITS;   // ≈ +120（花江略北）
     var fastC = { x: GAP_UNITS / 2, z: 0 };
-    var hjC = { x: fastC.x + east, z: fastC.z - north };
-    [['huajiang', hjC], ['fast', fastC]].forEach(function (pair) {
-      var b = boardMesh(pair[0], N, pair[1].x, pair[1].z);
+    var hjC = { x: fastC.x + Math.cos(bearingRad) * GAP_UNITS, z: fastC.z + Math.sin(bearingRad) * GAP_UNITS };
+    [['huajiang', hjC, 46.58], ['fast', fastC, 0.0]].forEach(function (pair) {
+      var b = boardMesh(pair[0], N, pair[1].x, pair[1].z, pair[2]);
       if (!b) return;
       var t = uploadMesh(gl, b.top, b.topIdx);
       var wl = uploadMesh(gl, b.wall, null);
       b.topVao = t.vao; b.wallVao = wl.vao; b.topIdxCount = b.topIdx.length;
       b.tex = uploadOrtho(gl, orthoSrc(pair[0]), 1024);
+      var hw = b.wM * (1 / UNIT_M) / 2, hd = b.dM * (1 / UNIT_M) / 2;
+      var shY = -149.6, ox = 34, oz = 46, sv = [];
+      [[0, 0, 8, 12], [0, 0, 26, 34]].forEach(function (q) {
+        var ex = hw + q[2], ez = hd + q[3];
+        var c0 = [b.cxw - ex + ox, shY, b.czw - ez + oz], c1 = [b.cxw + ex + ox, shY, b.czw - ez + oz];
+        var c2 = [b.cxw + ex + ox, shY, b.czw + ez + oz], c3 = [b.cxw - ex + ox, shY, b.czw + ez + oz];
+        [c0, c1, c2, c0, c2, c3].forEach(function (pp) { sv.push(pp[0], pp[1], pp[2], 0, 1, 0, 0, 0); });
+      });
+      var shm = uploadMesh(gl, new Float32Array(sv), null);
+      b.shadowVao = shm.vao;
       boards.push(b);
     });
+    // 地标接触阴影：碟面椭圆 + 桥面矩形，压在地表上
+    boards.forEach(function (b4) {
+      var y = (b4.topY || 0) + 0.7, pts = [];
+      if (b4.site === 'fast') {
+        var R = 150, SEG = 36, cy = b4.czw, cx = b4.cxw;
+        for (var i = 0; i < SEG; i++) {
+          var a0 = i / SEG * Math.PI * 2, a1 = (i + 1) / SEG * Math.PI * 2;
+          pts.push([cx, y, cy], [cx + Math.cos(a0) * R, y, cy + Math.sin(a0) * R * 0.78], [cx + Math.cos(a1) * R, y, cy + Math.sin(a1) * R * 0.78]);
+        }
+      } else {
+        var L = 560, W = 62, cx2 = b4.cxw, cz2 = b4.czw;
+        var q = [[cx2 - L/2, cz2 - W/2], [cx2 + L/2, cz2 - W/2], [cx2 + L/2, cz2 + W/2], [cx2 - L/2, cz2 + W/2]];
+        pts.push([q[0][0], y, q[0][1]], [q[1][0], y, q[1][1]], [q[2][0], y, q[2][1]]);
+        pts.push([q[0][0], y, q[0][1]], [q[2][0], y, q[2][1]], [q[3][0], y, q[3][1]]);
+      }
+      var data = new Float32Array(pts.length * 8);
+      pts.forEach(function (pp, k) { data[k*8]=pp[0]; data[k*8+1]=pp[1]; data[k*8+2]=pp[2]; data[k*8+3]=0; data[k*8+4]=1; data[k*8+5]=0; data[k*8+6]=0; data[k*8+7]=0; });
+      b4.lmShadowVao = uploadMesh(gl, data, null).vao;
+    });
+    // 工程地标代理：天眼碟面 + 花江桥（示意尺度，展签已注明）
+    S.lm = [];
+    S.lmMeta = null;
+    boards.forEach(function (b3) {
+      if (!S.lmMeta) S.lmMeta = {};
+      if (b3.site === 'fast') S.lmMeta.dish = [b3.cxw, (b3.topY || 0) + 18, b3.czw];
+      else S.lmMeta.bridge = [b3.cxw, (b3.topY || 0) + 12, b3.czw];
+    });
+    if (S.lmProg) {
+      boards.forEach(function (b2) {
+        var g2 = (b2.site === 'fast') ? buildDish(b2) : buildBridge(b2);
+        if (!g2 || !g2.pos.length) return;
+        var up = lmUpload(gl, g2.pos, g2.col, g2.nrm);
+        S.lm.push({ vao: up.vao, count: up.count, kind: g2.kind, site: b2.site });
+      });
+    }
     if (boards.length < 2) return false;
     S.boards = boards;
     var cor = corridorMesh([boards[0].cxw, 0, boards[0].czw], [boards[1].cxw, 0, boards[1].czw]);
     var cv = uploadMesh(gl, cor.data, null);
     S.cor = { vao: cv.vao, count: cor.count };
+    S.cam0 = { tx: (boards[0].cxw + boards[1].cxw) / 2, tz: (boards[0].czw + boards[1].czw) / 2 };
     S.cam = { tx: (boards[0].cxw + boards[1].cxw) / 2, ty: 210, tz: (boards[0].czw + boards[1].czw) / 2,
-              yaw: 0.42, pitch: 0.62, dist: 3360, fov: 42 };
+              yaw: 0.42, pitch: 0.62, dist: 3360, fov: 42, zoom: 1.35 };
+    return true;
+  }
+
+  /* 聚焦一块台面：调 zoom 再按屏幕误差反解平移（正交尺度下两轮即收敛） */
+  function focusBoard(site) {
+    if (!S.boards) return false;
+    var b = S.boards.filter(function (x) { return x.site === site; })[0];
+    if (!b) return false;
+    S.cam.zoom = 2.2; S.viewInited = true;
+    var cw = [b.cxw, (b.topY || 0) * 0.5, b.czw];
+    for (var it = 0; it < 3; it++) {
+      buildCamera(S.cam, S.w, S.h, S.boards);
+      var p0 = project(S.cam, cw, S.w, S.h);
+      var px = project(S.cam, [cw[0] + 1, cw[1], cw[2]], S.w, S.h);
+      var pz = project(S.cam, [cw[0], cw[1], cw[2] + 1], S.w, S.h);
+      if (!p0 || !px || !pz) return false;
+      var ax = px.x - p0.x, ay = px.y - p0.y, bx = pz.x - p0.x, by = pz.y - p0.y;
+      var det = ax * by - bx * ay; if (Math.abs(det) < 1e-9) return false;
+      var ex = S.w / 2 - p0.x, ey = S.h / 2 - p0.y;
+      var du = (ex * by - bx * ey) / det, dv = (ax * ey - ex * ay) / det;
+      S.cam.tx += du; S.cam.tz += dv;
+      S.cam.tx = Math.max(-4000, Math.min(4000, S.cam.tx));
+      S.cam.tz = Math.max(-4000, Math.min(4000, S.cam.tz));
+    }
+    S.focused = site; kick();
     return true;
   }
 
@@ -585,34 +1163,99 @@
   }
 
   function bindInput(c) {
+    var pts = {}, lastMid = null, lastSpan = 0;
+    function pcount() { var k = 0, n; for (n in pts) if (pts[n]) k++; return k; }
+    c.addEventListener('click', function (e) {
+      if (!S.on || S.dragged) return;
+      var r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      var hit = (S.boards || []).filter(function (b) {
+        var d = S.dbg && S.dbg.boards && S.dbg.boards[b.site];
+        return d && mx >= d[0] && mx <= d[2] && my >= d[1] && my <= d[3];
+      })[0];
+      if (!hit) return;
+      if (S.focused === hit.site) { enterSite(hit.site); return; }
+      focusBoard(hit.site);
+    });
     c.addEventListener('pointerdown', function (e) {
-      S.drag = { x: e.clientX, y: e.clientY, yaw: S.cam.yaw, pitch: S.cam.pitch };
+      S.dragged = false;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       try { c.setPointerCapture(e.pointerId); } catch (err) { }
+      lastMid = null; lastSpan = 0;
     });
     c.addEventListener('pointermove', function (e) {
-      if (!S.drag) return;
-      S.cam.yaw = S.drag.yaw - (e.clientX - S.drag.x) * 0.006;
-      S.cam.pitch = Math.max(0.12, Math.min(1.35, S.drag.pitch + (e.clientY - S.drag.y) * 0.004));
+      if (!S.on) return;
+      if (!pts[e.pointerId]) return;
+      var prev = pts[e.pointerId];
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(pts);
+      if (ids.length >= 2) {
+        // 双指：捏合缩放 + 平移
+        var a = pts[ids[0]], b = pts[ids[1]];
+        var mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        var span = Math.hypot(a.x - b.x, a.y - b.y);
+        if (lastMid && lastSpan > 20) {
+          var dz = (lastSpan - span) / 220;
+          S.cam.zoom = Math.max(0.45, Math.min(3.0, (S.cam.zoom || 1) * (1 + dz)));
+          var upp2 = S.ortho ? (2 * S.ortho.halfW) / Math.max(1, S.w) * UNIT_M : 1;
+          S.cam.tx -= (mid.x - lastMid.x) * upp2 / UNIT_M;
+          S.cam.tz -= (mid.y - lastMid.y) * upp2 / UNIT_M;
+        }
+        lastMid = mid; lastSpan = span;
+        kick(); return;
+      }
+      if (lastMid) {
+        if (Math.abs(e.clientX - prev.x) + Math.abs(e.clientY - prev.y) > 3) S.dragged = true;
+        // 单指拖拽：世界内平移（贴住地图而不是转相机）
+        var upp = S.ortho ? (2 * S.ortho.halfW) / Math.max(1, S.w) * UNIT_M : 1;
+        S.cam.tx -= (e.clientX - prev.x) * upp / UNIT_M;
+        S.cam.tz -= (e.clientY - prev.y) * upp / UNIT_M;
+        lastMid = { x: e.clientX, y: e.clientY };
+        kick(); return;
+      }
+      // 右/中键或 Shift 拖拽：旋转（保留旧能力）
+      if (S.drag) {
+        S.cam.yaw = S.drag.yaw - (e.clientX - S.drag.x) * 0.006;
+        S.cam.pitch = Math.max(0.12, Math.min(1.35, S.drag.pitch + (e.clientY - S.drag.y) * 0.004));
+        kick();
+      }
     });
-    ['pointerup', 'pointercancel'].forEach(function (k) {
-      c.addEventListener(k, function () { S.drag = null; });
+    c.addEventListener('pointerdown', function (e) {
+      if (e.button === 1 || e.button === 2 || e.shiftKey) {
+        S.drag = { x: e.clientX, y: e.clientY, yaw: S.cam.yaw, pitch: S.cam.pitch };
+      }
+      lastMid = { x: e.clientX, y: e.clientY };
     });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) {
+      c.addEventListener(k, function (e) {
+        delete pts[e.pointerId];
+        if (pcount() === 0) { S.drag = null; lastMid = null; lastSpan = 0; }
+      });
+    });
+    window.addEventListener('resize', kick);
     c.addEventListener('wheel', function (e) {
       e.preventDefault();
-      S.cam.dist = Math.max(1200, Math.min(9000, S.cam.dist * (1 + Math.sign(e.deltaY) * 0.08)));
+      S.cam.zoom = Math.max(0.45, Math.min(3.0, (S.cam.zoom || 1) * (1 - Math.sign(e.deltaY) * 0.10)));
+      kick();
     }, { passive: false });
     S.onKey = function (e) {
       if (!S.on) return;
-      if (e.key === 'Escape') { e.preventDefault(); stop(false); }
-      else if (e.key === 'ArrowLeft') { S.cam.yaw += 0.05; }
-      else if (e.key === 'ArrowRight') { S.cam.yaw -= 0.05; }
-      else if (e.key === '+' || e.key === '=') { S.cam.dist = Math.max(1200, S.cam.dist * 0.92); }
-      else if (e.key === '-' || e.key === '_') { S.cam.dist = Math.min(9000, S.cam.dist * 1.08); }
+      var step = (S.ortho ? (2 * S.ortho.halfW) / Math.max(1, S.w) : 20) * 46;
+      if (e.key === 'Escape') { e.preventDefault(); if (S.focused && S.cam0) { S.focused = null; S.cam.zoom = 1; S.cam.tx = S.cam0.tx; S.cam.tz = S.cam0.tz; kick(); } else { stop(false); } }
+      else if (e.key === 'ArrowLeft') { S.cam.tx -= step / UNIT_M; }
+      else if (e.key === 'ArrowRight') { S.cam.tx += step / UNIT_M; }
+      else if (e.key === 'ArrowUp') { S.cam.tz -= step / UNIT_M; }
+      else if (e.key === 'ArrowDown') { S.cam.tz += step / UNIT_M; }
+      else if (e.key === '+' || e.key === '=') { S.cam.zoom = Math.min(3.0, (S.cam.zoom || 1) * 1.15); }
+      else if (e.key === '-' || e.key === '_') { S.cam.zoom = Math.max(0.45, (S.cam.zoom || 1) * 0.87); }
+      else return;
+      kick();
     };
     window.addEventListener('keydown', S.onKey, true);
   }
 
   /* --------------------------------------------------------------- 生命周期 */
+  function drawOverlayTail(g, w, h) { drawLandmarkTags(g, w, h); }
+
   function start() {
     if (S.on) return true;
     // 数据未就绪时先加载（DEM 是按站点懒加载的，总览需要两块）
@@ -632,13 +1275,21 @@
     S.gl = gl;
     S.glReady = gl;
     S.prog = program(gl);
+    S.lmProg = lmProgram(gl);
     if (!S.prog) { if (NS.V64 && NS.V64.toast) NS.V64.toast('3D 总览着色器编译失败', 2600); return false; }
     S.u = {
       uVP: gl.getUniformLocation(S.prog, 'uVP'), uTex: gl.getUniformLocation(S.prog, 'uTex'),
       uUseTex: gl.getUniformLocation(S.prog, 'uUseTex'), uUseVCol: gl.getUniformLocation(S.prog, 'uUseVCol'),
       uTexOn: gl.getUniformLocation(S.prog, 'uTexOn'), uColor: gl.getUniformLocation(S.prog, 'uColor'),
+      uAlpha: gl.getUniformLocation(S.prog, 'uAlpha'),
       uVCol: gl.getUniformLocation(S.prog, 'uVCol'), uSun: gl.getUniformLocation(S.prog, 'uSun'),
-      uFlat: gl.getUniformLocation(S.prog, 'uFlat'), uEye: gl.getUniformLocation(S.prog, 'uEye')
+      uFlat: gl.getUniformLocation(S.prog, 'uFlat'), uEye: gl.getUniformLocation(S.prog, 'uEye'),
+      uFaceFlat: gl.getUniformLocation(S.prog, 'uFaceFlat'), uTexSat: gl.getUniformLocation(S.prog, 'uTexSat'),
+      uMinH: gl.getUniformLocation(S.prog, 'uMinH'), uMaxH: gl.getUniformLocation(S.prog, 'uMaxH'),
+      uTexGain: gl.getUniformLocation(S.prog, 'uTexGain'), uWallMode: gl.getUniformLocation(S.prog, 'uWallMode'),
+      uEdgeAO: gl.getUniformLocation(S.prog, 'uEdgeAO'),
+      uBoardC: gl.getUniformLocation(S.prog, 'uBoardC'), uBoardHalf: gl.getUniformLocation(S.prog, 'uBoardHalf'),
+      uContour: gl.getUniformLocation(S.prog, 'uContour')
     };
     if (!assemble()) return false;
 
@@ -660,6 +1311,7 @@
   }
 
   function stop(silent) {
+    if (!silent) S.closedOnce = true;
     if (!S.on) return false;
     S.on = false;
     if (S.raf) cancelAnimationFrame(S.raf);
@@ -684,6 +1336,8 @@
           if (b.tex) gl.deleteTexture(b.tex);
         });
         if (S.cor && S.cor.vao) gl.deleteVertexArray(S.cor.vao);
+        if (S.lm) S.lm.forEach(function (m) { try { gl.deleteVertexArray(m.vao); } catch (e) { } });
+        S.lm = null;
         if (S.prog) gl.deleteProgram(S.prog);
       } catch (e) { }
     }
@@ -696,12 +1350,19 @@
     start: start,
     stop: stop,
     toggle: function () { return S.on ? stop(false) : start(); },
+    snap: function () { S.snapReq = true; kick(); return true; },
+    focus: focusBoard,
+    snapSync: function () { S.snapReq = true; S.dirty = true; draw(); S.snapReq = false; return S.snapData; },
+    snapData: function () { return S.snapData; },
+    __lm: function (ok) { S.lmOn = ok !== false; S.dirty = true; kick(); return S.lmOn; },
+    __tags: function (ok) { S.tagsOn = ok !== false; S.dirty = true; kick(); return S.tagsOn; },
     state: function () {
       return {
         on: S.on, boards: S.boards ? S.boards.length : 0,
         tris: S.boards ? S.boards.reduce(function (a, b) { return a + b.topIdx.length / 3 + b.wallCount / 3; }, 0) : 0,
-        cam: S.cam ? { yaw: +S.cam.yaw.toFixed(3), pitch: +S.cam.pitch.toFixed(3), dist: Math.round(S.cam.dist) } : null,
-        texLoaded: S.texLoaded || 0,
+        cam: S.cam ? { yaw: +S.cam.yaw.toFixed(3), pitch: +S.cam.pitch.toFixed(3), zoom: +(S.cam.zoom || 1).toFixed(2), tx: +S.cam.tx.toFixed(1), tz: +S.cam.tz.toFixed(1) } : null, lm: S.lm ? S.lm.length : 0, lmProg: !!S.lmProg,
+        texLoaded: S.texLoaded || 0, snap: !!S.snapData, snapErr: S.snapErr, lmDrawn: S.lmDrawnTri||0, lmOn: S.lmOn,
+        w: S.w, h: S.h,
         dbg: S.dbg || null, vpCheck: S.vpCheck || null,
         boardInfo: S.boards ? S.boards.map(function (b) {
           var ys = [], bad = 0;
