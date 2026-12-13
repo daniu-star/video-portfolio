@@ -31,25 +31,30 @@ body.v71-overview #v17Intro{visibility:hidden!important}
 
 /* 站点铭牌：从投影浮卡改为「展签」，15/19，纸底 + 1px 规则线 */
 #v71OvUI .v71-ov-labels{position:absolute;inset:0;pointer-events:none}
-#v71OvUI .v71-ov-label{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;
-  min-width:208px;padding:var(--ov-s2) var(--ov-s3);
+#v71OvUI .v71-ov-label{
+  position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  height:52px;padding:0 14px;width:176px;pointer-events:auto;
   background:var(--ov-paper-2);border:1px solid var(--ov-rule-strong);
   border-radius:2px!important;text-align:left;cursor:pointer;white-space:nowrap;
   box-shadow:0 1px 0 var(--ov-rule);transition:border-color 140ms ease,background-color 140ms ease}
-#v71OvUI .v71-ov-label b{display:block;font-size:19px;line-height:24px;font-weight:600;letter-spacing:.02em}
-#v71OvUI .v71-ov-label span{display:block;margin-top:4px;font-size:15px;line-height:24px;color:var(--ov-ink-2);letter-spacing:.02em}
-#v71OvUI .v71-ov-label i{display:block;margin-top:var(--ov-s1);font-style:normal;font-size:15px;line-height:24px;
-  color:var(--ov-accent);letter-spacing:.02em}
-#v71OvUI .v71-ov-label:hover{background:#fff;border-color:var(--ov-ink)}
-#v71OvUI .v71-ov-label:hover i{color:var(--ov-accent-deep)}
+#v71OvUI .v71-ov-label b{font-size:15px;line-height:20px;font-weight:600;letter-spacing:.02em;color:var(--ov-ink)}
+#v71OvUI .v71-ov-label i{font-style:normal;font-size:15px;line-height:20px;color:var(--ov-accent);letter-spacing:.02em}
+#v71OvUI .v71-ov-label:hover{border-color:var(--ov-ink)}
 #v71OvUI .v71-ov-label:focus-visible{outline:2px solid var(--ov-accent);outline-offset:2px}
 
-/* 说明块：左下 48/48，纯排版无底板，15/19 */
 #v71OvUI .v71-ov-note{position:absolute;left:48px;bottom:48px;max-width:560px;pointer-events:auto;
   font-size:15px;line-height:24px;color:var(--ov-ink-2);letter-spacing:.02em}
 #v71OvUI .v71-ov-note b{display:block;font-size:19px;line-height:24px;font-weight:600;color:var(--ov-ink);
   letter-spacing:.02em;margin-bottom:4px}
 #v71OvUI .v71-ov-note span{display:block}
+
+/* 出处折叠：默认收起，点开显示 CC BY 署名 */
+#v71OvUI .v71-ov-note .v71-ov-credit{font-size:13px;line-height:20px;color:var(--ov-ink-2)}
+#v71OvUI .v71-ov-credit-toggle{position:absolute;left:48px;bottom:12px;pointer-events:auto;
+  height:32px;padding:0 10px;background:transparent;border:1px solid var(--ov-rule);
+  color:var(--ov-ink-2);font-family:inherit;font-size:13px;line-height:1;letter-spacing:.02em;
+  border-radius:2px!important;cursor:pointer}
+#v71OvUI .v71-ov-credit-toggle:hover{border-color:var(--ov-ink);color:var(--ov-ink)}
 
 /* 返回：右上 48/48，高 48，触控达标 */
 #v71OvUI .v71-ov-exit{position:absolute;right:48px;top:48px;pointer-events:auto;
@@ -66,10 +71,9 @@ body.v71-overview #v17Intro{visibility:hidden!important}
   #v71OvUI .v71-ov-head{left:16px;top:16px;max-width:248px}
   #v71OvUI .v71-ov-head b{font-size:19px;line-height:24px}
   #v71OvUI .v71-ov-head span{font-size:15px;line-height:24px}
-  #v71OvUI .v71-ov-label{min-width:176px;padding:var(--ov-s1) var(--ov-s2)}
-  #v71OvUI .v71-ov-label b{font-size:19px;line-height:24px}
-  #v71OvUI .v71-ov-label span,#v71OvUI .v71-ov-label i{font-size:15px;line-height:24px}
-  #v71OvUI .v71-ov-note{left:16px;right:16px;bottom:16px;max-width:none;font-size:15px;line-height:24px}
+  #v71OvUI .v71-ov-label{width:150px;padding:0 10px;gap:8px}
+  #v71OvUI .v71-ov-note{left:16px;right:16px;bottom:56px;max-width:none;font-size:15px;line-height:24px}
+  #v71OvUI .v71-ov-credit-toggle{left:16px;bottom:12px}
   #v71OvUI .v71-ov-note b{font-size:19px;line-height:24px}
   #v71OvUI .v71-ov-exit{right:16px;top:16px;height:48px;padding:0 var(--ov-s2)}
 }

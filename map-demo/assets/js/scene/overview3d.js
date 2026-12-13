@@ -15,7 +15,7 @@
 
   var UNIT_M = 11.1;              // 1 场景单位 = 11.1 m（两盘同一比例，约 1:9,100）
   var VEX = 2.5;                  // 垂直放大倍数（明确标注）
-  var GAP_UNITS = 1320;           // 压缩走廊盘心距（真实 127.5 km 压缩 45×）
+  var GAP_UNITS = 620;           // 压缩走廊盘心距（真实 127.5 km 压缩 45×）
   var BEARING = 272.86;           // FAST → 花江 真实方位角（真北，WGS84 Vincenty）
   var REAL_KM = 127.5;
 
@@ -27,7 +27,7 @@
   };
 
   var S = {
-    lmOn: !/[?&]lm=0/.test(location.search), on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false, snapReq: false, snapData: null, snapErr: null };
+    lmOn: !/[?&]lm=0/.test(location.search), lmScaleDish: 1.0, lmScaleBridge: 1.0, on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false, snapReq: false, snapData: null, snapErr: null };
 
   // ?overview=1 深链：自动进入总览（start 内部会等 DEM 就绪；也便于无头截图）
   if (/[?&]overview=1/.test(location.search)) {
@@ -105,18 +105,22 @@
     var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
     for (var i=0;i<boards.length;i++) {
       var b = boards[i], hw = b.wM/UNIT_M/2, hd = b.dM/UNIT_M/2;
+      var rc = b.rc === undefined ? 1 : b.rc, rs = b.rs === undefined ? 0 : b.rs;
       for (var ix=-1; ix<=1; ix+=2) for (var iz=-1; iz<=1; iz+=2) for (var iy=0; iy<2; iy++) {
-        var p = [b.cxw + ix*hw, iy ? b.topY : -150, b.czw + iz*hd];
+        var lx = ix*hw, lz = iz*hd;   // 台面绕中心旋转过，包围盒必须用旋转后的角点
+        var p = [b.cxw + lx*rc - lz*rs, iy ? (b.topY + 58) : -150, b.czw + lx*rs + lz*rc];
         var d = [p[0]-eye[0], p[1]-eye[1], p[2]-eye[2]];
         var vx = dot(d, xA), vy = dot(d, yA);
         if (vx<minX)minX=vx; if (vx>maxX)maxX=vx; if (vy<minY)minY=vy; if (vy>maxY)maxY=vy;
       }
     }
-    var pad = 1.20, cxp = (minX+maxX)/2, cyp = (minY+maxY)/2;
+    var pad = 1.26, cxp = (minX+maxX)/2, cyp = (minY+maxY)/2;
     var zoom = Math.max(0.5, Math.min(2.4, cam.zoom || 1));
     var halfW = (maxX-minX)/2*pad/zoom, halfH = (maxY-minY)/2*pad/zoom;
     var aspect = w/h;
-    if (halfW/halfH < aspect) halfW = halfH*aspect; else halfH = halfW/aspect;
+    // 取景必须"只放大不裁切"：先按高度撑满，再按宽度对齐，两者取大
+    halfH = Math.max(halfH, halfW / aspect);
+    halfW = halfH * aspect;
     S.vp = mul(mat4(), ortho(mat4(), cxp-halfW, cxp+halfW, cyp-halfH, cyp+halfH, -80000, 80000), V);
     S.eye = eye;
     S.ortho = { cx: cxp, cy: cyp, halfW: halfW, halfH: halfH };
@@ -244,15 +248,31 @@
   }
 
   // 生成一块台面：顶面网格 + 四周侧壁 + 底缘线（一次 drawArrays）
-  function boardMesh(site, N, cx, cz, azDeg) {
+  function boardMesh(site, N, cx, cz, azDeg, win) {
     var dem = demFor(site); if (!dem) return null;
     var az = (azDeg || 0) * Math.PI / 180, rc = Math.cos(az), rs = Math.sin(az);
     var h = dem.h, n = dem.n, stepX = dem.stepX, stepZ = dem.stepZ;
-    var minH = Infinity, maxH = -Infinity, i;
-    for (i = 0; i < h.length; i++) { var v = h[i]; if (v < minH) minH = v; if (v > maxH) maxH = v; }
-    var wM = (n - 1) * stepX, dM = (n - 1) * stepZ;
     var s = 1 / UNIT_M, ky = s * VEX;
+    /* 细节窗口：只取工程周边 3 km 见方（真实米制），而不是整幅 DEM。
+       这样每格约 16 m、碟面/桥按真实尺度就能占满屏幕，且地形足够细。 */
+    var fullWM = (n - 1) * stepX, fullDM = (n - 1) * stepZ;
+    var winWM = (win && win.wm) ? win.wm : fullWM;
+    var winDM = (win && win.dm) ? win.dm : fullDM;
+    var wM = winWM, dM = winDM;
     var x0 = cx - wM * s / 2, z0 = cz - dM * s / 2;
+    var fj0 = (n - 1) / 2 - (wM / stepX) / 2, fi0 = (n - 1) / 2 - (dM / stepZ) / 2;
+    var fjStep = (wM / stepX), fiStep = (dM / stepZ);
+    // 高程极值只统计窗口内的样本（色带与归一化口径一致）
+    var minH = Infinity, maxH = -Infinity, i;
+    for (i = 0; i <= 64; i++) {
+      for (var jj = 0; jj <= 64; jj++) {
+        var _fi = Math.min(n - 1, Math.max(0, fi0 + fiStep * i / 64));
+        var _fj = Math.min(n - 1, Math.max(0, fj0 + fjStep * jj / 64));
+        var _r = Math.floor(_fi), _c = Math.floor(_fj);
+        var _v = h[_r * n + _c];
+        if (_v < minH) minH = _v; if (_v > maxH) maxH = _v;
+      }
+    }
 
     var rec = orthoSrc(site);
     var bb = rec && rec.bbox ? rec.bbox : null;
@@ -277,7 +297,9 @@
     var i2, j2;
     for (i2 = 0; i2 <= N; i2++) {
       for (j2 = 0; j2 <= N; j2++) {
-        var fi = i2 * step, fj = j2 * step;
+        var fi = fi0 + i2 * step * (fiStep / (n - 1)) * 1.0 * (n - 1) / (n - 1), fj = fj0 + j2 * step * 1.0;
+        fi = Math.min(n - 1, Math.max(0, fi0 + (i2 / N) * fiStep));
+        fj = Math.min(n - 1, Math.max(0, fj0 + (j2 / N) * fjStep));
         var hh = hBil(fi, fj);
         var wx = x0 + (j2 / N) * wM * s;
         var wz = z0 + (i2 / N) * dM * s;
@@ -312,9 +334,9 @@
       // e0: z=min 边；e1: z=max 边；e2: x=min 边；e3: x=max 边
       // 沿四条边精确取双线性高程，轮廓与顶面完全贴合（不再 16 段折线）
       var fi, fj;
-      if (e === 0) { fi = 0; fj = u * (n - 1); }
-      else if (e === 1) { fi = n - 1; fj = u * (n - 1); }
-      else if (e === 2) { fi = u * (n - 1); fj = 0; }
+      if (e === 0) { fi = fi0; fj = fj0 + u * fjStep; }
+      else if (e === 1) { fi = fi0 + fiStep; fj = fj0 + u * fjStep; }
+      else if (e === 2) { fi = fi0 + u * fiStep; fj = fj0; }
       else { fi = u * (n - 1); fj = n - 1; }
       wx = x0 + (fj / (n - 1)) * wM * s;
       wz = z0 + (fi / (n - 1)) * dM * s;
@@ -343,7 +365,7 @@
     return {
       site: site, cx: cx, cz: cz, top: new Float32Array(verts), topIdx: new Uint32Array(idx),
       topCount: topCount, wall: new Float32Array(wall), wallCount: wall.length / 8,
-      minH: minH, maxH: maxH, wM: wM, dM: dM, topY: (maxH - minH) * ky,
+      minH: minH, maxH: maxH, wM: wM, dM: dM, topY: (maxH - minH) * ky, baseY: baseY,
       cxw: cx, czw: cz, nh: n, stepX: stepX, stepZ: stepZ, harr: h, x0: x0, z0: z0, ky: ky, s: s,
       az: (azDeg || 0), rc: rc, rs: rs, hw: wM * s / 2, hd: dM * s / 2,
       texGain: (site === 'fast') ? 1.10 : 1.00
@@ -376,8 +398,10 @@
     '#version 300 es',
     'in vec3 aP; in vec3 aN; in vec3 aC;',
     'uniform mat4 uVP;',
+    'uniform vec3 uCtr;',
+    'uniform vec3 uScale;',
     'out vec3 vN; out vec3 vC; out vec3 vP;',
-    'void main(){ vN = normalize(aN); vC = aC; vP = aP; gl_Position = uVP * vec4(aP, 1.0); }'
+    'void main(){ vec3 p = uCtr + (aP - uCtr) * uScale; vN = normalize(aN); vC = aC; vP = p; gl_Position = uVP * vec4(p, 1.0); }'
   ].join('\n');
   var LM_FS = [
     '#version 300 es',
@@ -395,7 +419,12 @@
     '    float seam = smoothstep(0.86, 1.0, ring) * 0.16;',
     '    seam += smoothstep(0.90, 1.0, abs(fract(ang * 7.639) - 0.5) * 2.0) * 0.10;',
     '    c *= (1.0 - seam);',
+    '    float pid = floor(dsh / 9.0) * 37.0 + floor((ang + 3.1415926) * 7.639);',
+    '    float ph = fract(sin(pid * 12.9898) * 43758.5453);',
+    '    c *= 0.955 + 0.075 * ph;',
+    '    c += vec3(0.055) * smoothstep(96.0, 101.0, dsh) * (1.0 - smoothstep(101.0, 108.0, dsh));',
     '    c += vec3(0.035) * smoothstep(40.0, 0.0, dsh);',
+    '    c *= 0.80 + 0.20 * smoothstep(0.0, 26.0, abs(vP.y - (uDishC.y - 24.0)));',
     '  }',
     '  float bdx = abs(vP.x - uBridgeC.x);',
     '  float bdz = abs(vP.z - uBridgeC.z);',
@@ -404,6 +433,7 @@
     '    c = mix(c, vec3(0.92, 0.86, 0.62), lane * 0.55);',
     '    c *= 0.965 + 0.035 * sin(vP.x * 0.9);',
     '  }',
+    '  if (bdx < 250.0 && bdz > 12.6 && bdz < 16.4) { c = mix(c, vec3(0.94, 0.93, 0.88), 0.55); }',
     '  float tw = step(abs(abs(vP.x - uBridgeC.x) - 100.0), 12.0) * step(abs(vP.z - uBridgeC.z), 8.0);',
     '  c *= 1.0 - 0.10 * tw * smoothstep(0.80, 1.0, abs(fract(vP.y * 0.35) - 0.5) * 2.0);',
     '  if (dsh < 118.0) {',
@@ -458,9 +488,9 @@
   function buildDish(b) {
     var pos = [], nrm = [], col = [];
     var cx = b.cxw, cz = b.czw, surf = surfaceYof(b, cx, cz) || 0;
-    var gy = b.topY + 6;    // 坐在台面最高脊线之上 6 单位，避免被地形遮挡
-    var PED = [0.66, 0.655, 0.63], DISH = [0.855, 0.865, 0.855];
-    var R = 100, H = 18.0, N = 48, M = 16, i, j;
+    var gy = b.topY + 10;   // 立于台面最高脊线之上（模型台座）
+    var PED = [0.72, 0.715, 0.70], DISH = [0.92, 0.93, 0.925];
+    var R = 22.5, H = 4.5, N = 56, M = 16, i, j;
     // 台地柱（八棱）
     var P8 = 8, r0 = 14.0, h0 = 16;
     for (i = 0; i < P8; i++) {
@@ -482,6 +512,19 @@
         else { lmTri(pos, nrm, col, q0, q2, q1); lmTri(pos, nrm, col, q0, q3, q2); }
       }
     }
+    // 馈源舱 + 6 根支撑（示意，真实为悬索支撑）
+    var fy = rimY + H * 0.62;
+    (function () {
+      var bx0 = cx - 5, bx1 = cx + 5, bz0 = cz - 5, bz1 = cz + 5, by0 = fy - 4, by1 = fy + 5, k;
+      var P = [[bx0,by0,bz0],[bx1,by0,bz0],[bx1,by0,bz1],[bx0,by0,bz1],[bx0,by1,bz0],[bx1,by1,bz0],[bx1,by1,bz1],[bx0,by1,bz1]];
+      var F = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
+      F.forEach(function (f) { lmTri(pos, nrm, col, P[f[0]], P[f[1]], P[f[2]]); });
+      for (k = 0; k < 6; k++) {
+        var a = k / 6 * Math.PI * 2, sx = cx + Math.cos(a) * R * 0.72, sz = cz + Math.sin(a) * R * 0.72;
+        var sy = rimY + H * 0.52;
+        lmTri(pos, nrm, col, [sx, sy, sz], [bx0 + (k % 2) * 10, by0 + 2, bz0 + ((k >> 1) % 2) * 10], [sx + 1.2, sy - 1.1, sz]);
+      }
+    })();
     // 缘口竖边
     for (j = 0; j < N; j++) {
       var tA = j / N * Math.PI * 2, tB = (j + 1) / N * Math.PI * 2;
@@ -496,32 +539,62 @@
   /* 花江桥：桥面 + 双塔 + 横梁（示意尺度，非测绘） */
   function buildBridge(b) {
     var pos = [], nrm = [], col = [];
-    var cx = b.cxw, cz = b.czw, surf = surfaceYof(b, cx, cz) || 0;
-    var DECK = [0.84, 0.835, 0.80], TWR = [0.72, 0.715, 0.69], CABLE = [0.78, 0.79, 0.80];
-    var L = 520, W = 30, TH = 4.6, deckY = b.topY + 12;
+    var cx = b.cxw, cz = b.czw;
+    var DECK = [0.90, 0.895, 0.87], TWR = [0.80, 0.795, 0.77], CAB = [0.86, 0.87, 0.88];
+    var L = 256, W = 16, TH = 3.4, deckY = b.topY + 10;   // 1 单位 ≈ 11.1 m：L≈2,840 m≈全桥 2,890 m
     function box(x0, y0, z0, x1, y1, z1, c) {
       var P = [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
       var F = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
       F.forEach(function (f) { lmTri(pos, nrm, col, P[f[0]], P[f[1]], P[f[2]]); });
     }
-    box(cx - L/2, deckY, cz - W/2, cx + L/2, deckY + TH, cz + W/2, DECK);
-    // 双塔
-    [-100, 100].forEach(function (dx) {
-      box(cx + dx - 2.4, deckY, cz - 3.6, cx + dx + 2.4, deckY + 64, cz + 3.6, TWR);
-      box(cx + dx - 3.2, deckY + 34, cz - 4.2, cx + dx + 3.2, deckY + 38, cz + 4.2, TWR);
-    });
-    // 主缆（折线示意）
-    for (var sgn = -1; sgn <= 1; sgn += 2) {
-      var zz = cz + sgn * 4.6, i;
-      for (i = 0; i < 12; i++) {
-        var t0 = i / 12, t1 = (i + 1) / 12;
-        var x0 = cx - L/2 + t0 * L, x1 = cx - L/2 + t1 * L;
-        var y0 = deckY + 6 + Math.pow(Math.abs(t0 - 0.5) * 2, 2) * 40;
-        var y1 = deckY + 6 + Math.pow(Math.abs(t1 - 0.5) * 2, 2) * 40;
-        lmTri(pos, nrm, col, [x0, y0, zz], [x1, y1, zz], [x1, y1 - 1.4, zz]);
-        lmTri(pos, nrm, col, [x0, y0, zz], [x1, y1 - 1.4, zz], [x0, y0 - 1.4, zz]);
-      }
+    function bar(a, c, w, t, cc) {   // 两点间细长条（缆索）
+      var dx = c[0]-a[0], dy = c[1]-a[1], dz = c[2]-a[2];
+      var L2 = Math.hypot(dx, dy, dz) || 1, ux = dx/L2, uy = dy/L2, uz = dz/L2;
+      var px = -uz * w, pz = ux * w;   // 近似侧向
+      var q = [[a[0]+px, a[1], a[2]+pz], [c[0]+px, c[1], c[2]+pz], [c[0]-px, c[1], c[2]-pz], [a[0]-px, a[1], a[2]-pz]];
+      lmTri(pos, nrm, col, q[0], q[1], q[2]); lmTri(pos, nrm, col, q[0], q[2], q[3]);
+      lmTri(pos, nrm, col, q[3], q[2], q[1]); lmTri(pos, nrm, col, q[3], q[1], q[0]);
+      var up = [q[0][0], q[0][1]+t, q[0][2]], up2 = [q[1][0], q[1][1]+t, q[1][2]];
+      lmTri(pos, nrm, col, q[0], up, up2); lmTri(pos, nrm, col, q[0], up2, q[1]);
     }
+    // 主梁（含边腹板）
+    box(cx - L/2, deckY, cz - W/2, cx + L/2, deckY + TH, cz + W/2, DECK);
+    [-1, 1].forEach(function (sgn) {
+      box(cx - L/2, deckY - 2.2, cz + sgn * (W/2 - 1.6), cx + L/2, deckY, cz + sgn * (W/2 + 0.4), [0.80, 0.795, 0.77]);
+      box(cx - L/2, deckY + TH, cz + sgn * (W/2 + 0.2), cx + L/2, deckY + TH + 1.8, cz + sgn * (W/2 + 1.1), DECK);
+    });
+    // 双 H 形桥塔（±710 m ≈ ±64 单位）
+    [-64, 64].forEach(function (dx) {
+      [-7.0, 7.0].forEach(function (dz) {
+        box(cx + dx - 2.0, deckY, cz + dz - 2.4, cx + dx + 2.0, deckY + 40, cz + dz + 2.4, TWR);
+      });
+      [16, 34].forEach(function (hy) {
+        box(cx + dx - 1.8, deckY + hy, cz - 8.0, cx + dx + 1.8, deckY + hy + 2.6, cz + 8.0, TWR);
+      });
+    });
+    // 斜拉索扇面 + 主缆（塔顶 → 桥面，双侧）
+    [-64, 64].forEach(function (dx) {
+      [-6.2, 6.2].forEach(function (zz) {
+        for (var q = 1; q <= 6; q++) {
+          var dir = dx > 0 ? 1 : -1;
+          var bx = cx + dx + dir * (10 + q * 15), by = deckY + TH;
+          bar([cx + dx, deckY + 39, cz + zz], [bx, by, cz + zz], 0.42, 0.42, CAB);
+        }
+      });
+    });
+    // 主缆：塔顶抛物线
+    [-6.2, 6.2].forEach(function (zz) {
+      for (var i = 0; i < 16; i++) {
+        var t0 = i / 16, t1 = (i + 1) / 16;
+        var x0 = cx - L/2 + t0 * L, x1 = cx - L/2 + t1 * L;
+        var y0 = deckY + 8 + Math.pow(Math.abs(t0 - 0.5) * 2, 2) * 32;
+        var y1 = deckY + 8 + Math.pow(Math.abs(t1 - 0.5) * 2, 2) * 32;
+        bar([x0, y0, cz + zz], [x1, y1, cz + zz], 0.34, 0.34, CAB);
+      }
+    });
+    // 两端引桥
+    box(cx - L/2 - 40, deckY - 4, cz - W/2 + 2, cx - L/2, deckY + TH - 1, cz + W/2 - 2, DECK);
+    box(cx + L/2, deckY - 4, cz - W/2 + 2, cx + L/2 + 40, deckY + TH - 1, cz + W/2 - 2, DECK);
     return { pos: pos, nrm: nrm, col: col, kind: 'bridge' };
   }
 
@@ -554,52 +627,79 @@
       '<div class="v71-ov-labels"></div>' +
       '<div class="v71-ov-note">' +
         '<b>127.5 km · 方位 272.9°</b>' +
-        '<span>两盘同一水平比例（1 单位 ≈ 11.1 m）· 已按各自 DEM 方位角旋正到真北 · 垂直放大 2.5× · 等高距约 18 m · 中间为压缩走廊（压缩 45×）</span>' +
-        '<span>地形 DEM：Mapzen Terrarium（非测绘）· 影像：Sentinel-2 cloudless by EOX（CC BY 4.0）· 碟面与桥为示意低模（放大显示，非测绘尺度）</span>' +
-      '</div>' +
+        '<span>同一比例 · DEM 方位角已旋正 · 垂直放大 2.5×</span>' +
+        '<span class="v71-ov-credit">DEM Mapzen Terrarium · 影像 Sentinel-2 cloudless by EOX (CC BY 4.0)</span>' +
+      '</div><button type="button" class="v71-ov-credit-toggle">出处</button>' +
       '<button type="button" class="v71-ov-exit">返回地图 <kbd>Esc</kbd></button>';
     document.body.appendChild(box);
+    var ct = box.querySelector('.v71-ov-credit-toggle');
+    var cr = box.querySelector('.v71-ov-credit');
+    if (ct && cr) {
+      cr.style.display = 'none';
+      ct.addEventListener('click', function (e) {
+        e.preventDefault();
+        var on = cr.style.display === 'block';
+        cr.style.display = on ? 'none' : 'block';
+        ct.textContent = on ? '出处' : '收起';
+      });
+    }
   }
 
   function placeLabels(boards) {
     var host = document.querySelector('#v71OvUI .v71-ov-labels');
     if (!host) return;
     host.innerHTML = '';
-    var W = S.w, H = S.h;
+    S.labelBoxes = [];
+    var W = S.w, H = S.h, narrow = W < 760;
+    var LW = narrow ? 150 : 176, LH = 52, PAD = narrow ? 16 : 24;
+    var taken = [];
+    // 先把标题、说明块、返回钮的占位纳入避让（DOM 实测）
+    ['#v71OvUI .v71-ov-head', '#v71OvUI .v71-ov-note', '#v71OvUI .v71-ov-exit'].forEach(function (sel) {
+      var e = document.querySelector(sel); if (!e) return;
+      var r = e.getBoundingClientRect();
+      if (r.width > 4) taken.push([r.left, r.top, r.width, r.height]);
+    });
     boards.forEach(function (b) {
       var hw = b.wM * (1 / UNIT_M) * 0.5, hd = b.dM * (1 / UNIT_M) * 0.5;
-      // 用台面四角投影求屏幕包围盒，再在盒内左上角放展签（保证不出画）
       var xs = [], ys = [];
       [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function (q) {
         var p = project(S.cam, [b.cxw + q[0]*hw, b.topY, b.czw + q[1]*hd], W, H);
         if (p) { xs.push(p.x); ys.push(p.y); }
+        var q2 = project(S.cam, [b.cxw + q[0]*hw, b.baseY, b.czw + q[1]*hd], W, H);
+        if (q2) { xs.push(q2.x); ys.push(q2.y); }
       });
       if (!xs.length) return;
       var bx = Math.min.apply(null, xs), by = Math.min.apply(null, ys);
       var bw = Math.max.apply(null, xs) - bx, bh = Math.max.apply(null, ys) - by;
-      var narrow = W < 760;
-      var LW = narrow ? 176 : 208, LH = narrow ? 102 : 118;
-      // 展签一律放台面外侧（下缘优先），绝不压在地形上
       var lx = bx + bw / 2 - LW / 2;
-      var ly = by + bh + 14;
-      if (ly + LH > H - 24) ly = by - LH - 14;
-      if (ly < 88) ly = by + bh + 14;
-      lx = Math.max(narrow ? 16 : 24, Math.min(W - LW - (narrow ? 16 : 24), lx));
-      ly = Math.max(96, Math.min(H - LH - (narrow ? 180 : 24), ly));
+      var ly = by + bh + 10;                       // 台面正下方
+      if (ly + LH > H - PAD) ly = by - LH - 10;    // 下方不够放上方
+      if (ly < PAD + 72) ly = by + bh + 10;        // 上方被标题挡则回下方
+      var top = PAD + 76, bot = H - LH - PAD;
+      ly = Math.max(top, Math.min(bot, ly));
+      lx = Math.max(PAD, Math.min(W - LW - PAD, lx));
+      // 与已放展签/说明块去重叠
+      var guard = 0;
+      while (guard++ < 40 && taken.some(function (r) {
+        return !(lx + LW < r[0] - 6 || lx > r[0] + r[2] + 6 || ly + LH < r[1] - 6 || ly > r[1] + r[3] + 6);
+      })) {
+        ly = ly > (by + bh) ? ly + 8 : ly - 8;
+        if (ly + LH > bot) ly = top;
+        if (ly < top) ly = bot;
+      }
+      taken.push([lx, ly, LW, LH]);
+      S.labelBoxes.push([lx, ly, LW, LH]);
       var el = document.createElement('button');
       el.type = 'button'; el.className = 'v71-ov-label';
-      el.innerHTML = (b.site === 'fast'
-        ? '<b>中国天眼</b><span>喀斯特洼地 · 射电观测</span>'
-        : '<b>花江峡谷大桥</b><span>深切河谷 · 交通连接</span>') +
-        '<i>进入 →</i>';
+      el.innerHTML = '<b>' + (b.site === 'fast' ? '中国天眼' : '花江峡谷大桥') + '</b><i>进入 →</i>';
       el.style.left = Math.round(lx) + 'px';
       el.style.top = Math.round(ly) + 'px';
+      el.style.width = LW + 'px';
       el.style.transform = 'none';
       el.addEventListener('click', function (e) { e.preventDefault(); enterSite(b.site); });
       host.appendChild(el);
     });
   }
-
 
   /* ------------------------------------------------- 2D 叠层：雾/经纬网/装帧 */
   var ANCH = {
@@ -626,8 +726,8 @@
     if (S.tagsOn === false || !S.lmMeta || !S.cam || (S.cam.zoom || 1) < 1.15) return;
     var INK = 'rgba(23,25,27,', ACC = 'rgba(181,67,42,';
     var items = [
-      { p: S.lmMeta.dish, t: '中国天眼 · 反射面 Ø500 m', s: '示意放大 4.4×（真实 500 m）' },
-      { p: S.lmMeta.bridge, t: '花江峡谷大桥 · 主跨 1,420 m', s: '桥面高 625 m · 示意放大 2×' }
+      { p: S.lmMeta.dish, t: '中国天眼 · 反射面 Ø500 m', s: '示意放大 ' + (S.lmScaleDish||1).toFixed(1) + '×（真实直径 500 m）' },
+      { p: S.lmMeta.bridge, t: '花江峡谷大桥 · 主跨 1,420 m', s: '全长 2,890 m · 示意放大 ' + (S.lmScaleBridge||1).toFixed(1) + '×' }
     ];
     g.save();
     g.font = '600 13px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -868,8 +968,8 @@
     // 正交自动取景：桌面东西向横排；窄屏旋转 1.3 rad 让两块上下排
     var narrow = w < 760;
     if (S.cam && !S.viewInited) {
-      S.cam.yaw = narrow ? 1.45 : 0.24;
-      S.cam.pitch = narrow ? 0.90 : 0.94;
+      S.cam.yaw = narrow ? 0.02 : 1.45;
+      S.cam.pitch = narrow ? 0.86 : 0.82;
       S.viewInited = true;
     }
     var vp = buildCamera(S.cam, w, h, S.boards) || mat4();
@@ -941,7 +1041,7 @@
       gl.bindVertexArray(b.topVao);
       gl.uniform1f(S.u.uUseTex, 1); gl.uniform1f(S.u.uUseVCol, 0);
       gl.uniform1f(S.u.uWallMode, 0.0); gl.uniform1f(S.u.uEdgeAO, 1.0); gl.uniform1f(S.u.uContour, 1.0);
-      var zamt = S.cam ? Math.min(1, Math.max(0, ((S.cam.zoom || 1) - 1.5) / 1.2)) : 0;
+      var zamt = S.cam ? Math.max(0.38, Math.min(1, ((S.cam.zoom || 1) - 0.9) / 1.2)) : 0.38;
       if (S.detailForce !== undefined) zamt = S.detailForce;
       gl.uniform1f(S.u.uDetailAmt, zamt);
       gl.uniform1f(S.u.uTexOn, b.tex ? 1 : 0);
@@ -976,7 +1076,7 @@
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(S.u.uAlpha, 1.0);
     // 工程地标代理
     if (S.lmOn !== false && S.lmProg && S.lm && S.lm.length) {
-      gl.useProgram(S.lmProg); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2.0,-2.0);
+      gl.useProgram(S.lmProg); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
       gl.uniformMatrix4fv(gl.getUniformLocation(S.lmProg, 'uVP'), false, vp);
       gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uSun'), new Float32Array([-0.50, 0.71, -0.49]));
       gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uSky'), new Float32Array([0.62, 0.62, 0.60]));
@@ -985,9 +1085,19 @@
         gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uBridgeC'), new Float32Array([S.lmMeta.bridge[0], S.lmMeta.bridge[1], S.lmMeta.bridge[2]]));
         gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uEye'), new Float32Array(eye));
       }
-      S.lm.forEach(function (m) { gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count); S.lmDrawnTri = (S.lmDrawnTri||0) + m.count/3; });
+      var uCL = gl.getUniformLocation(S.lmProg, 'uCtr'), uSL = gl.getUniformLocation(S.lmProg, 'uScale');
+      S.lm.forEach(function (m) {
+        var ctr = (m.site === 'fast') ? S.lmMeta.dish : S.lmMeta.bridge;
+        var sc = (m.site === 'fast') ? (S.lmScaleDish || 1.0) : (S.lmScaleBridge || 1.0);
+        if (ctr) gl.uniform3fv(uCL, new Float32Array([ctr[0], ctr[1] - (m.site === 'fast' ? 26 : 18), ctr[2]]));
+        gl.uniform3f(uSL, sc, 1.0, sc);
+        gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count);
+        S.lmDrawnTri = (S.lmDrawnTri||0) + m.count/3;
+      });
+      gl.uniform3f(uSL, 1.0, 1.0, 1.0);
 
       gl.bindVertexArray(null);
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     }
     // 确定性抓帧：readPixels 后再合成 PNG，供无头环境取证（不含 2D 叠层）
     if (S.snapReq) {
@@ -1072,7 +1182,7 @@
   /* ------------------------------------------------------------------ 装配 */
   function assemble() {
     var gl = S.gl, boards = [];
-    var N = (window.innerWidth < 700) ? 80 : 128;
+    var N = (window.innerWidth < 700) ? 112 : 192;
     // 位置：FAST 在东，花江按真实方位 272.86°（几乎正西）偏 2,400 单位
     // 方位角 272.86°（天眼→花江，真北顺时针）：单位东 = sin，单位北 = cos
     // 真值：ΔE = -127.286 km（西）、ΔN = +5.797 km（北）；场景 z 轴朝南，故 z = -北向分量
@@ -1082,7 +1192,7 @@
     var fastC = { x: GAP_UNITS / 2, z: 0 };
     var hjC = { x: fastC.x + Math.cos(bearingRad) * GAP_UNITS, z: fastC.z + Math.sin(bearingRad) * GAP_UNITS };
     [['huajiang', hjC, 46.58], ['fast', fastC, 0.0]].forEach(function (pair) {
-      var b = boardMesh(pair[0], N, pair[1].x, pair[1].z, pair[2]);
+      var b = boardMesh(pair[0], N, pair[1].x, pair[1].z, pair[2], { wm: 3200, dm: 3200 });
       if (!b) return;
       var t = uploadMesh(gl, b.top, b.topIdx);
       var wl = uploadMesh(gl, b.wall, null);
@@ -1124,8 +1234,8 @@
     S.lmMeta = null;
     boards.forEach(function (b3) {
       if (!S.lmMeta) S.lmMeta = {};
-      if (b3.site === 'fast') S.lmMeta.dish = [b3.cxw, (b3.topY || 0) + 18, b3.czw];
-      else S.lmMeta.bridge = [b3.cxw, (b3.topY || 0) + 12, b3.czw];
+      if (b3.site === 'fast') S.lmMeta.dish = [b3.cxw, (b3.topY || 0) + 26, b3.czw];
+      else S.lmMeta.bridge = [b3.cxw, (b3.topY || 0) + 18, b3.czw];
     });
     if (S.lmProg) {
       boards.forEach(function (b2) {
@@ -1142,7 +1252,7 @@
     S.cor = { vao: cv.vao, count: cor.count };
     S.cam0 = { tx: (boards[0].cxw + boards[1].cxw) / 2, tz: (boards[0].czw + boards[1].czw) / 2 };
     S.cam = { tx: (boards[0].cxw + boards[1].cxw) / 2, ty: 210, tz: (boards[0].czw + boards[1].czw) / 2,
-              yaw: 0.42, pitch: 0.62, dist: 3360, fov: 42, zoom: 1.35 };
+              yaw: 1.45, pitch: 0.82, dist: 3360, fov: 42, zoom: 1.0 };
     return true;
   }
 
@@ -1151,7 +1261,7 @@
     if (!S.boards) return false;
     var b = S.boards.filter(function (x) { return x.site === site; })[0];
     if (!b) return false;
-    S.cam.zoom = 2.2; S.viewInited = true;
+    S.cam.zoom = 2.0; S.viewInited = true;
     var cw = [b.cxw, (b.topY || 0) * 0.5, b.czw];
     for (var it = 0; it < 3; it++) {
       buildCamera(S.cam, S.w, S.h, S.boards);
@@ -1371,6 +1481,9 @@
     snapSync: function () { S.snapReq = true; S.dirty = true; draw(); S.snapReq = false; return S.snapData; },
     snapData: function () { return S.snapData; },
     __lm: function (ok) { S.lmOn = ok !== false; S.dirty = true; kick(); return S.lmOn; },
+    __lmScale: function (d, b) { S.lmScaleDish = +d || 1; S.lmScaleBridge = +b || 1; S.dirty = true; kick(); return [S.lmScaleDish, S.lmScaleBridge]; },
+    __cam: function (y,p,z){ if(!S.cam) return null; if(y!=null) S.cam.yaw=+y; if(p!=null) S.cam.pitch=+p; if(z!=null) S.cam.zoom=+z; S.viewInited=true; S.dirty=true; kick(); return [S.cam.yaw,S.cam.pitch,S.cam.zoom]; },
+    __zoom: function (z) { if (!S.cam) return 0; S.cam.zoom = Math.max(0.45, Math.min(3.0, +z || 1)); S.dirty = true; kick(); return S.cam.zoom; },
     __tags: function (ok) { S.tagsOn = ok !== false; S.dirty = true; kick(); return S.tagsOn; },
     __detail: function (v) { S.detailForce = v; S.dirty = true; kick(); return v; },
     state: function () {
@@ -1378,7 +1491,7 @@
         on: S.on, boards: S.boards ? S.boards.length : 0,
         tris: S.boards ? S.boards.reduce(function (a, b) { return a + b.topIdx.length / 3 + b.wallCount / 3; }, 0) : 0,
         cam: S.cam ? { yaw: +S.cam.yaw.toFixed(3), pitch: +S.cam.pitch.toFixed(3), zoom: +(S.cam.zoom || 1).toFixed(2), tx: +S.cam.tx.toFixed(1), tz: +S.cam.tz.toFixed(1) } : null, lm: S.lm ? S.lm.length : 0, lmProg: !!S.lmProg,
-        texLoaded: S.texLoaded || 0, detailOk: !!(S.u && S.u.uDetailAmt), detailForce: S.detailForce, snap: !!S.snapData, snapErr: S.snapErr, lmDrawn: S.lmDrawnTri||0, lmOn: S.lmOn,
+        texLoaded: S.texLoaded || 0, detailOk: !!(S.u && S.u.uDetailAmt), detailForce: S.detailForce, snap: !!S.snapData, snapErr: S.snapErr, lmDrawn: S.lmDrawnTri||0, lmOn: S.lmOn, lmMeta: S.lmMeta||null, lmScale: [S.lmScaleDish, S.lmScaleBridge],
         w: S.w, h: S.h,
         dbg: S.dbg || null, vpCheck: S.vpCheck || null,
         boardInfo: S.boards ? S.boards.map(function (b) {
