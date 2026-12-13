@@ -27,7 +27,7 @@
   };
 
   var S = {
-    lmOn: !/[?&]lm=0/.test(location.search), lmScaleDish: 1.0, lmScaleBridge: 1.0, on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false, snapReq: false, snapData: null, snapErr: null };
+    lmOn: !/[?&]lm=0/.test(location.search), lmScaleDish: 2.2, lmScaleBridge: 1.05, on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false, snapReq: false, snapData: null, snapErr: null };
 
   // ?overview=1 深链：自动进入总览（start 内部会等 DEM 就绪；也便于无头截图）
   if (/[?&]overview=1/.test(location.search)) {
@@ -595,6 +595,14 @@
     // 两端引桥
     box(cx - L/2 - 40, deckY - 4, cz - W/2 + 2, cx - L/2, deckY + TH - 1, cz + W/2 - 2, DECK);
     box(cx + L/2, deckY - 4, cz - W/2 + 2, cx + L/2 + 40, deckY + TH - 1, cz + W/2 - 2, DECK);
+    // 桥轴旋转（示意）：默认视线沿 +X，桥若也沿 X 会被前缩成一根竖线
+    var a = (b.bridgeAz === undefined ? 90 : b.bridgeAz) * Math.PI / 180;
+    var ca = Math.cos(a), sa = Math.sin(a);
+    for (var ii = 0; ii < pos.length; ii += 3) {
+      var ddx = pos[ii] - cx, ddz = pos[ii + 2] - cz;
+      pos[ii] = cx + ddx * ca - ddz * sa;
+      pos[ii + 2] = cz + ddx * sa + ddz * ca;
+    }
     return { pos: pos, nrm: nrm, col: col, kind: 'bridge' };
   }
 
