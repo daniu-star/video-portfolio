@@ -478,11 +478,12 @@
     return { vao: vao, count: pos.length / 3 };
   }
 
-  function lmTri(pos, nrm, col, a, b, c) {
+  function lmTri(pos, nrm, col, color, a, b, c) {
     var e1 = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], e2 = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
     var n = [e1[1]*e2[2]-e1[2]*e2[1], e1[2]*e2[0]-e1[0]*e2[2], e1[0]*e2[1]-e1[1]*e2[0]];
     var L = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0]/L, n[1]/L, n[2]/L];
-    [a, b, c].forEach(function (p2) { pos.push(p2[0], p2[1], p2[2]); nrm.push(n[0], n[1], n[2]); col.push(col[0], col[1], col[2]); });
+    var cc = color || [0.86, 0.86, 0.84];
+    [a, b, c].forEach(function (p2) { pos.push(p2[0], p2[1], p2[2]); nrm.push(n[0], n[1], n[2]); col.push(cc[0], cc[1], cc[2]); });
   }
 
   /* 天眼：台地柱 + 抛物面碟 + 缘口 */
@@ -499,7 +500,7 @@
       var p0 = [cx + Math.cos(a0) * r0, gy, cz + Math.sin(a0) * r0];
       var p1 = [cx + Math.cos(a1) * r0, gy, cz + Math.sin(a1) * r0];
       var p2 = [p1[0], gy + h0, p1[2]], p3 = [p0[0], gy + h0, p0[2]];
-      lmTri(pos, nrm, col, p0, p1, p2); lmTri(pos, nrm, col, p0, p2, p3);
+      lmTri(pos, nrm, col, PED, p0, p1, p2); lmTri(pos, nrm, col, PED, p0, p2, p3);
     }
     // 抛物面（上凹）
     var rimY = gy + h0 + 2;
@@ -509,8 +510,8 @@
         var t0 = j / N * Math.PI * 2, t1 = (j + 1) / N * Math.PI * 2;
         function pt(u, t) { return [cx + Math.cos(t) * R * u, rimY + H * u * u - H, cz + Math.sin(t) * R * u]; }
         var q0 = pt(u0, t0), q1 = pt(u0, t1), q2 = pt(u1, t1), q3 = pt(u1, t0);
-        if (i === 0) { lmTri(pos, nrm, col, [cx, rimY - H, cz], q2, q1); }
-        else { lmTri(pos, nrm, col, q0, q2, q1); lmTri(pos, nrm, col, q0, q3, q2); }
+        if (i === 0) { lmTri(pos, nrm, col, DISH, [cx, rimY - H, cz], q2, q1); }
+        else { lmTri(pos, nrm, col, DISH, q0, q2, q1); lmTri(pos, nrm, col, DISH, q0, q3, q2); }
       }
     }
     // 馈源舱 + 6 根支撑（示意，真实为悬索支撑）
@@ -519,11 +520,11 @@
       var bx0 = cx - 5, bx1 = cx + 5, bz0 = cz - 5, bz1 = cz + 5, by0 = fy - 4, by1 = fy + 5, k;
       var P = [[bx0,by0,bz0],[bx1,by0,bz0],[bx1,by0,bz1],[bx0,by0,bz1],[bx0,by1,bz0],[bx1,by1,bz0],[bx1,by1,bz1],[bx0,by1,bz1]];
       var F = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
-      F.forEach(function (f) { lmTri(pos, nrm, col, P[f[0]], P[f[1]], P[f[2]]); });
+      F.forEach(function (f) { lmTri(pos, nrm, col, [0.86,0.87,0.88], P[f[0]], P[f[1]], P[f[2]]); });
       for (k = 0; k < 6; k++) {
         var a = k / 6 * Math.PI * 2, sx = cx + Math.cos(a) * R * 0.72, sz = cz + Math.sin(a) * R * 0.72;
         var sy = rimY + H * 0.52;
-        lmTri(pos, nrm, col, [sx, sy, sz], [bx0 + (k % 2) * 10, by0 + 2, bz0 + ((k >> 1) % 2) * 10], [sx + 1.2, sy - 1.1, sz]);
+        lmTri(pos, nrm, col, PED, [sx, sy, sz], [bx0 + (k % 2) * 10, by0 + 2, bz0 + ((k >> 1) % 2) * 10], [sx + 1.2, sy - 1.1, sz]);
       }
     })();
     // 缘口竖边
@@ -532,7 +533,7 @@
       var e0 = [cx + Math.cos(tA) * R, rimY + H - H, cz + Math.sin(tA) * R];
       var e1 = [cx + Math.cos(tB) * R, rimY, cz + Math.sin(tB) * R];
       var e2 = [e1[0], rimY - 1.6, e1[2]], e3 = [e0[0], rimY - 1.6, e0[2]];
-      lmTri(pos, nrm, col, e0, e1, e2); lmTri(pos, nrm, col, e0, e2, e3);
+      lmTri(pos, nrm, col, DISH, e0, e1, e2); lmTri(pos, nrm, col, DISH, e0, e2, e3);
     }
     return { pos: pos, nrm: nrm, col: col, kind: 'dish', R: R };
   }
@@ -546,17 +547,17 @@
     function box(x0, y0, z0, x1, y1, z1, c) {
       var P = [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
       var F = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
-      F.forEach(function (f) { lmTri(pos, nrm, col, P[f[0]], P[f[1]], P[f[2]]); });
+      F.forEach(function (f) { lmTri(pos, nrm, col, c, P[f[0]], P[f[1]], P[f[2]]); });
     }
     function bar(a, c, w, t, cc) {   // 两点间细长条（缆索）
       var dx = c[0]-a[0], dy = c[1]-a[1], dz = c[2]-a[2];
       var L2 = Math.hypot(dx, dy, dz) || 1, ux = dx/L2, uy = dy/L2, uz = dz/L2;
       var px = -uz * w, pz = ux * w;   // 近似侧向
       var q = [[a[0]+px, a[1], a[2]+pz], [c[0]+px, c[1], c[2]+pz], [c[0]-px, c[1], c[2]-pz], [a[0]-px, a[1], a[2]-pz]];
-      lmTri(pos, nrm, col, q[0], q[1], q[2]); lmTri(pos, nrm, col, q[0], q[2], q[3]);
-      lmTri(pos, nrm, col, q[3], q[2], q[1]); lmTri(pos, nrm, col, q[3], q[1], q[0]);
+      lmTri(pos, nrm, col, cc, q[0], q[1], q[2]); lmTri(pos, nrm, col, cc, q[0], q[2], q[3]);
+      lmTri(pos, nrm, col, cc, q[3], q[2], q[1]); lmTri(pos, nrm, col, cc, q[3], q[1], q[0]);
       var up = [q[0][0], q[0][1]+t, q[0][2]], up2 = [q[1][0], q[1][1]+t, q[1][2]];
-      lmTri(pos, nrm, col, q[0], up, up2); lmTri(pos, nrm, col, q[0], up2, q[1]);
+      lmTri(pos, nrm, col, cc, q[0], up, up2); lmTri(pos, nrm, col, cc, q[0], up2, q[1]);
     }
     // 主梁（含边腹板）
     box(cx - L/2, deckY, cz - W/2, cx + L/2, deckY + TH, cz + W/2, DECK);
