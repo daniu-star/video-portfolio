@@ -21,6 +21,7 @@
 
   // V74 · 测绘图版（Atlas）明度预算：纸 = 陆地，刻刀 = 光，墨 = 数据
   // 关键比例（art 评审实测基线 → 目标）：受光顶面 / 纸 ≥ 1.30；侧壁 / 纸 ≥ 6.2；截断 < 0.5%
+  var DISH_R = 22.5, BRIDGE_L = 256, BRIDGE_W = 16, BRIDGE_AZ = 90;  // 真实尺度（1 单位≈11.1 m）
   var COL = {
     page: '#F2EEE4', top: '#D9CFB4', side: '#57503F', rim: '#3A352B',
     ink: '#17191B', sub: '#4A4F52', accent: '#B5432A'
@@ -490,7 +491,7 @@
     var cx = b.cxw, cz = b.czw, surf = surfaceYof(b, cx, cz) || 0;
     var gy = b.topY + 10;   // 立于台面最高脊线之上（模型台座）
     var PED = [0.72, 0.715, 0.70], DISH = [0.92, 0.93, 0.925];
-    var R = 22.5, H = 4.5, N = 56, M = 16, i, j;
+    var R = DISH_R, H = 4.5, N = 56, M = 16, i, j;
     // 台地柱（八棱）
     var P8 = 8, r0 = 14.0, h0 = 16;
     for (i = 0; i < P8; i++) {
@@ -596,7 +597,7 @@
     box(cx - L/2 - 40, deckY - 4, cz - W/2 + 2, cx - L/2, deckY + TH - 1, cz + W/2 - 2, DECK);
     box(cx + L/2, deckY - 4, cz - W/2 + 2, cx + L/2 + 40, deckY + TH - 1, cz + W/2 - 2, DECK);
     // 桥轴旋转（示意）：默认视线沿 +X，桥若也沿 X 会被前缩成一根竖线
-    var a = (b.bridgeAz === undefined ? 90 : b.bridgeAz) * Math.PI / 180;
+    var a = (b.bridgeAz === undefined ? BRIDGE_AZ : b.bridgeAz) * Math.PI / 180;
     var ca = Math.cos(a), sa = Math.sin(a);
     for (var ii = 0; ii < pos.length; ii += 3) {
       var ddx = pos[ii] - cx, ddz = pos[ii + 2] - cz;
@@ -1078,7 +1079,7 @@
     for (var li = 0; li < S.boards.length; li++) {
       if (!S.boards[li].lmShadowVao) continue;
       gl.bindVertexArray(S.boards[li].lmShadowVao);
-      gl.drawArrays(gl.TRIANGLES, 0, (S.boards[li].site === 'fast' ? 108 : 6));
+      gl.drawArrays(gl.TRIANGLES, 0, (S.boards[li].site === 'fast' ? 120 : 6));
     }
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(S.u.uAlpha, 1.0);
@@ -1221,15 +1222,21 @@
     // 地标接触阴影：碟面椭圆 + 桥面矩形，压在地表上
     boards.forEach(function (b4) {
       var y = (b4.topY || 0) + 0.7, pts = [];
+      // 阴影跟随地标缩放（否则放大后阴影超出台面、比例失真）
       if (b4.site === 'fast') {
-        var R = 150, SEG = 36, cy = b4.czw, cx = b4.cxw;
+        var R = DISH_R * (S.lmScaleDish || 1.0) * 1.18, SEG = 40, cy = b4.czw, cx = b4.cxw;
         for (var i = 0; i < SEG; i++) {
           var a0 = i / SEG * Math.PI * 2, a1 = (i + 1) / SEG * Math.PI * 2;
-          pts.push([cx, y, cy], [cx + Math.cos(a0) * R, y, cy + Math.sin(a0) * R * 0.78], [cx + Math.cos(a1) * R, y, cy + Math.sin(a1) * R * 0.78]);
+          pts.push([cx, y, cy], [cx + Math.cos(a0) * R, y, cy + Math.sin(a0) * R * 0.82], [cx + Math.cos(a1) * R, y, cy + Math.sin(a1) * R * 0.82]);
         }
       } else {
-        var L = 560, W = 62, cx2 = b4.cxw, cz2 = b4.czw;
-        var q = [[cx2 - L/2, cz2 - W/2], [cx2 + L/2, cz2 - W/2], [cx2 + L/2, cz2 + W/2], [cx2 - L/2, cz2 + W/2]];
+        var scb = (S.lmScaleBridge || 1.0);
+        var L = BRIDGE_L * scb * 1.10, W = BRIDGE_W * scb * 2.4, cx2 = b4.cxw, cz2 = b4.czw;
+        var bazDeg = (b4.bridgeAz === undefined ? BRIDGE_AZ : b4.bridgeAz), baz = bazDeg * Math.PI / 180;
+        var ca = Math.cos(baz), sa = Math.sin(baz);
+        var q = [[-L/2, -W/2], [L/2, -W/2], [L/2, W/2], [-L/2, W/2]].map(function (pt) {
+          return [cx2 + pt[0] * ca - pt[1] * sa, cz2 + pt[0] * sa + pt[1] * ca];
+        });
         pts.push([q[0][0], y, q[0][1]], [q[1][0], y, q[1][1]], [q[2][0], y, q[2][1]]);
         pts.push([q[0][0], y, q[0][1]], [q[2][0], y, q[2][1]], [q[3][0], y, q[3][1]]);
       }
