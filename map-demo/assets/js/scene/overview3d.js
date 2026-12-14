@@ -14,21 +14,21 @@
   'use strict';
 
   var UNIT_M = 11.1;              // 1 场景单位 = 11.1 m（两盘同一比例，约 1:9,100）
-  var VEX = 2.5;                  // 垂直放大倍数（明确标注）
+  var VEX = 1.55;                 // 垂直放大倍数：192² 网格 + 1.55 已足够读出地形起伏，再高会显「切片陡壁」
   var GAP_UNITS = 620;           // 压缩走廊盘心距（真实 127.5 km 压缩 45×）
   var BEARING = 272.86;           // FAST → 花江 真实方位角（真北，WGS84 Vincenty）
   var REAL_KM = 127.5;
 
   // V74 · 测绘图版（Atlas）明度预算：纸 = 陆地，刻刀 = 光，墨 = 数据
   // 关键比例（art 评审实测基线 → 目标）：受光顶面 / 纸 ≥ 1.30；侧壁 / 纸 ≥ 6.2；截断 < 0.5%
-  var DISH_R = 22.5, BRIDGE_L = 256, BRIDGE_W = 16, BRIDGE_AZ = 90;  // 真实尺度（1 单位≈11.1 m）
+  var DISH_R = 22.5, BRIDGE_L = 126, BRIDGE_W = 12, BRIDGE_AZ = 0;  // 真实尺度（1 单位≈11.1 m）
   var COL = {
     page: '#F2EEE4', top: '#D9CFB4', side: '#57503F', rim: '#3A352B',
     ink: '#17191B', sub: '#4A4F52', accent: '#B5432A'
   };
 
   var S = {
-    lmOn: !/[?&]lm=0/.test(location.search), lmScaleDish: 2.2, lmScaleBridge: 1.05, on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false, snapReq: false, snapData: null, snapErr: null };
+    lmOn: !/[?&]lm=0/.test(location.search), lmDepth: true, lmScaleDish: 2.0, lmScaleBridge: 1.15, on: false, prevSite: null, cam: null, raf: 0, drag: null, wheel: 0, ready: false, snapReq: false, snapData: null, snapErr: null };
 
   // ?overview=1 深链：自动进入总览（start 内部会等 DEM 就绪；也便于无头截图）
   if (/[?&]overview=1/.test(location.search)) {
@@ -51,6 +51,7 @@
     return out;
   }
   function norm3(v){var l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];}
+  function smooth01(a,b,x){var t=Math.min(1,Math.max(0,(x-a)/((b-a)||1)));return t*t*(3-2*t);}
   function cross(a,b){return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];}
   function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
   function ortho(out, l, r, b, t, n, f) {
@@ -68,7 +69,7 @@
     out[0]=x[0];  out[1]=y[0];  out[2]=-z[0]; out[3]=0;
     out[4]=x[1];  out[5]=y[1];  out[6]=-z[1]; out[7]=0;
     out[8]=x[2];  out[9]=y[2];  out[10]=-z[2]; out[11]=0;
-    out[12]=-dot(x,eye); out[13]=-dot(y,eye); out[14]=-dot(z,eye); out[15]=1;  // 平移项：-dot(f,eye)
+    out[12]=-dot(x,eye); out[13]=-dot(y,eye); out[14]= dot(z,eye); out[15]=1;  // V = R^T·T(-eye)：第三行 = +dot(z,eye)
     return out;
   }
   // 列主序（OpenGL 约定）：m[col*4+row]。C = A*B ⇒ C[i*4+j] = Σ_k A[k*4+j] * B[i*4+k]
@@ -188,13 +189,17 @@
     '  float side = 1.0 - smoothstep(0.05, 0.55, n.y);',
     '  c *= 1.0 - 0.16 * side;',
     '  if(uWallMode > 0.5){',
-    '    // 岩层剖面：水平层理 + 向下加深，制造“实心地块”的体积线索',
-    '    float band = sin(vW.y * 0.62) * 0.5 + sin(vW.y * 1.55 + 1.7) * 0.28 + sin(vW.y * 3.30) * 0.14;',
-    '    c *= 1.0 + 0.30 * band;',
-    '    float dk = clamp((vW.y + 150.0) / 380.0, 0.0, 1.0);',
-    '    c *= 0.55 + 0.62 * dk;',
-    '    float strata = fract(vW.y * 0.052);',
-    '    c *= 1.0 - 0.22 * smoothstep(0.82, 1.0, strata);',
+    '    // 风化剖面：细沉积纹（0.8 单位）+ 竖向冲刷 + 随深度平滑压暗；不用等距大横条',
+    '    float fine = sin(vW.y * 2.7 + vW.x * 0.9) * 0.5 + sin(vW.y * 6.1 + vW.z * 1.3) * 0.3;',
+    '    c *= 1.0 + 0.10 * fine;',
+    '    float bed = vn2(vec2(vW.x * 0.7 + vW.z * 0.7, vW.y * 2.2));',
+    '    c *= 0.93 + 0.10 * bed;',
+    '    float wash = vn2(vec2(vW.x * 3.1 + vW.z * 3.1, vW.y * 1.4));',
+    '    c *= 0.97 + 0.05 * wash;',
+    '    float dk = clamp((vW.y + 72.0) / 190.0, 0.0, 1.0);',
+    '    c *= 0.62 + 0.46 * dk;',
+    '    float wl = max(dot(normalize(vN), normalize(uSun)), 0.0);',
+    '    c *= 0.78 + 0.26 * wl;',
     '  }',
     '  if(uContour > 0.5 && uWallMode < 0.5){',
     '    float cl = vW.y / 4.0;',
@@ -204,7 +209,7 @@
     '    float line = 1.0 - smoothstep(0.0, aa2, dst);',
     '    float idxm = floor(cl);',
     '    float major = 1.0 - step(0.5, mod(idxm, 5.0));',
-    '    c = mix(c, c * mix(0.62, 0.42, major), line * mix(0.55, 0.85, major));',
+    '    c = mix(c, c * mix(0.80, 0.68, major), line * mix(0.42, 0.62, major));',
     '  }',
     '  if(uEdgeAO > 0.5){',
     '    vec2 d = uBoardHalf - abs(vW.xz - uBoardC);',
@@ -254,8 +259,67 @@
     var az = (azDeg || 0) * Math.PI / 180, rc = Math.cos(az), rs = Math.sin(az);
     var h = dem.h, n = dem.n, stepX = dem.stepX, stepZ = dem.stepZ;
     var s = 1 / UNIT_M, ky = s * VEX;
-    /* 细节窗口：只取工程周边 3 km 见方（真实米制），而不是整幅 DEM。
-       这样每格约 16 m、碟面/桥按真实尺度就能占满屏幕，且地形足够细。 */
+    /* ===== P0 场地开挖（V81）=====
+       真实工程必然改变地形：FAST 建在人工开挖的喀斯特洼地，桥跨在深切峡谷上。
+       之前把地标“抬到山脊之上”，所以只能关掉深度测试 → 悬浮感。
+       这里在 DEM 副本上挖出洼地/峡谷，再把模型嵌进去，从而恢复真实遮挡。 */
+    if (win && win.carve !== false) {
+      h = new Float32Array(h.length); h.set(dem.h);
+      var halfI = (n - 1) / 2, halfJ = (n - 1) / 2;
+      var rcB = Math.cos(az), rsB = Math.sin(az);
+      function cellLocal(fi, fj) {
+        return [(fj - halfJ) * stepX * s, (fi - halfI) * stepZ * s];   // (localX, localZ) 单位
+      }
+      function idxOf(fi, fj) { return fi * n + fj; }
+      if (site === 'fast') {
+        var Rc = DISH_R * (S.lmScaleDish || 1.0) * 1.55;
+        var tmp = [];
+        for (var ci = 0; ci < n; ci += 2) for (var cj = 0; cj < n; cj += 2) {
+          var lp0 = cellLocal(ci, cj), rr0 = Math.hypot(lp0[0], lp0[1]);
+          if (rr0 < Rc * 1.7) tmp.push(h[idxOf(ci, cj)]);
+        }
+        tmp.sort(function (a, b) { return a - b; });
+        var shelf = tmp.length ? tmp[Math.floor(tmp.length * 0.28)] : 0;   // 洼地口高程（低分位）
+        for (var ci2 = 0; ci2 < n; ci2++) for (var cj2 = 0; cj2 < n; cj2++) {
+          var lp2 = cellLocal(ci2, cj2), rr2 = Math.hypot(lp2[0], lp2[1]);
+          var wgt = 1 - smooth01(0.62 * Rc, 1.75 * Rc, rr2);
+          if (wgt <= 0) continue;
+          var k2 = idxOf(ci2, cj2), hv2 = h[k2];
+          // 洼地内既有高地削平、也有天然凸起填到台面以下，避免穿透碟面
+          var target = shelf - 3.0;
+          h[k2] = hv2 + (target - hv2) * Math.min(1, wgt * 1.25);
+        }
+      } else if (site === 'huajiang') {
+        /* 花江峡谷：桥「横跨」峡谷 → 峡谷轴垂直于桥轴。
+           之前把峡谷挖成沿桥轴方向，导致桥顺沟谷纵向铺开（形态失真）。
+           正确做法：沿桥轴投影 |along| 小的地方下切为谷底，两侧是高地。 */
+        var a0c = BRIDGE_AZ * Math.PI / 180;
+        var dwx = Math.cos(a0c), dwz = Math.sin(a0c);
+        var dlx = dwx * rcB + dwz * rsB, dlz = -dwx * rsB + dwz * rcB;
+        var Lc = 40;                      // 峡谷半宽：必须 < 桥半跨/1.30，否则桥端悬在谷中
+        var pool = [];
+        for (var pi = 0; pi < n; pi += 2) for (var pj = 0; pj < n; pj += 2) {
+          var lp3 = cellLocal(pi, pj);
+          var al3 = lp3[0] * dlx + lp3[1] * dlz;
+          if (Math.abs(al3) < Lc) pool.push(h[idxOf(pi, pj)]);
+        }
+        pool.sort(function (a, b) { return a - b; });
+        var floorT = pool.length ? pool[Math.floor(pool.length * 0.10)] : 0;
+        var floorAll = (function(){ var q2=[]; for(var a1=0;a1<n;a1+=3) for(var b1=0;b1<n;b1+=3) q2.push(h[idxOf(a1,b1)]); q2.sort(function(x,y){return x-y;}); return q2[Math.floor(q2.length*0.34)]; })();
+        for (var pi2 = 0; pi2 < n; pi2++) for (var pj2 = 0; pj2 < n; pj2++) {
+          var lp4 = cellLocal(pi2, pj2);
+          var al4 = Math.abs(lp4[0] * dlx + lp4[1] * dlz);
+          var wg2 = 1 - smooth01(0.48 * Lc, 1.30 * Lc, al4);
+          if (wg2 <= 0) continue;
+          var k4 = idxOf(pi2, pj2), hv4 = h[k4];
+          var jit = (Math.sin(pi2 * 12.9898 + pj2 * 78.233) * 43758.5453) % 1;
+          var tgt4 = Math.min(floorT, floorAll - 8) + (jit - 0.5) * 3.4;
+          if (hv4 > tgt4) h[k4] = hv4 + (tgt4 - hv4) * wg2;
+        }
+      }
+    }
+
+    /* 细节窗口：只取工程周边 3.2 km 见方（真实米制），而非整幅 DEM。 */
     var fullWM = (n - 1) * stepX, fullDM = (n - 1) * stepZ;
     var winWM = (win && win.wm) ? win.wm : fullWM;
     var winDM = (win && win.dm) ? win.dm : fullDM;
@@ -263,7 +327,6 @@
     var x0 = cx - wM * s / 2, z0 = cz - dM * s / 2;
     var fj0 = (n - 1) / 2 - (wM / stepX) / 2, fi0 = (n - 1) / 2 - (dM / stepZ) / 2;
     var fjStep = (wM / stepX), fiStep = (dM / stepZ);
-    // 高程极值只统计窗口内的样本（色带与归一化口径一致）
     var minH = Infinity, maxH = -Infinity, i;
     for (i = 0; i <= 64; i++) {
       for (var jj = 0; jj <= 64; jj++) {
@@ -326,65 +389,103 @@
     }
     var topCount = verts.length / 8;
 
-    // 侧壁：四条边按真实边界高程下探到 y = -90，读作「地形模型块」
-    var baseY = -150, wall = [];
-    var SIDE_N = Math.max(32, N);
-    function edgePoint(e, u) {
-      // 返回该边 u∈[0,1] 处的 [x, z, 高度(场景 y)]
-      var gx2, gz2, wx, wz;
-      // e0: z=min 边；e1: z=max 边；e2: x=min 边；e3: x=max 边
-      // 沿四条边精确取双线性高程，轮廓与顶面完全贴合（不再 16 段折线）
-      var fi, fj;
-      if (e === 0) { fi = fi0; fj = fj0 + u * fjStep; }
-      else if (e === 1) { fi = fi0 + fiStep; fj = fj0 + u * fjStep; }
-      else if (e === 2) { fi = fi0 + u * fiStep; fj = fj0; }
-      else { fi = u * (n - 1); fj = n - 1; }
-      wx = x0 + (fj / (n - 1)) * wM * s;
-      wz = z0 + (fi / (n - 1)) * dM * s;
-      var hh2 = hBil(fi, fj);   // row=z, col=x
-      return [wx, wz, (hh2 - minH) * ky];
+    // 侧壁：等厚浮雕板（每段边缘向下 26 单位），不做统一深底座 → 侧壁不再吞掉谷底
+    var THICK = 18, wall = [], bots = [];
+    function vAt(k) { var o = k * 8; return [verts[o], verts[o + 1], verts[o + 2]]; }
+    function edgeLoop() {
+      var list = [], a;
+      for (a = 0; a <= N; a++) list.push(a);
+      for (a = 1; a <= N; a++) list.push(a * (N + 1) + N);
+      for (a = N - 1; a >= 0; a--) list.push(N * (N + 1) + a);
+      for (a = N - 1; a >= 1; a--) list.push(a * (N + 1));
+      return list;
     }
-    for (var e2 = 0; e2 < 4; e2++) {
-      for (var t3 = 0; t3 < SIDE_N; t3++) {
-        var uA2 = t3 / SIDE_N, uB2 = (t3 + 1) / SIDE_N;
-        var A = edgePoint(e2, uA2), B = edgePoint(e2, uB2);
-        // 外法线（水平）
-        var nxE = e2 === 0 ? 0 : e2 === 1 ? 0 : (e2 === 2 ? -1 : 1);
-        var nzE = e2 === 0 ? -1 : e2 === 1 ? 1 : 0;
-        var A0 = [A[0], A[2], A[1]], B0 = [B[0], B[2], B[1]];
-        var A1 = [A[0], baseY, A[1]], B1 = [B[0], baseY, B[1]];
-        // 两个三角（A0,B0,B1）(A0,B1,A1)，法线统一朝外
-        var wnx = nxE * rc - nzE * rs, wnz = nxE * rs + nzE * rc;
-        [A0, B0, B1, A0, B1, A1].forEach(function (pp) {
-          var wwx = cx + (pp[0] - cx) * rc - (pp[2] - cz) * rs;
-          var wwz = cz + (pp[0] - cx) * rs + (pp[2] - cz) * rc;
-          wall.push(wwx, pp[1], wwz, wnx, 0, wnz, 0, 0);
-        });
+    var lp = edgeLoop();
+    // 平底：先求边缘最低高程，所有裙边下延到同一水平底线（锯齿底缘的主因）
+    // 底线取整块网格最低点（含开挖后的峡谷底），保证任何地形都不会穿出裙边
+    var yMeshMin = 1e9;
+    for (var q0 = 0; q0 < verts.length; q0 += 8) { if (verts[q0 + 1] < yMeshMin) yMeshMin = verts[q0 + 1]; }
+    var yBase = yMeshMin - 2.0;
+    /* 侧壁：三段内收 + 径向噪声 → 断口不再是「一刀垂直切片」，而是被剥离的岩体断面。
+       内收沿「顶点→台面中心」的径向计算，相邻两段共享顶点时位置一致，因此不会裂缝。 */
+    function insAmt(px, pz, band) {
+      var n1 = Math.sin(px * 0.37 + pz * 0.19), n2 = Math.sin(px * 0.11 - pz * 0.29), n3 = Math.cos(px * 0.053 + pz * 0.061);
+      var base = 0.9 + 0.55 * n1 + 0.35 * n2 + 0.30 * n3;
+      if (base < 0.25) base = 0.25;
+      var ref = Math.min(wM, dM) * s * 0.5;
+      return base * (band === 0 ? 1.2 : (band === 1 ? ref * 0.045 : ref * 0.085));
+    }
+    function ringPoint(px, py, pz, band) {
+      var dx = px - cx, dz = pz - cz, dl = Math.hypot(dx, dz) || 1;
+      var a = insAmt(px, pz, band);
+      return [px - dx / dl * a, py, pz - dz / dl * a];
+    }
+    for (var li = 0; li < lp.length; li++) {
+      var kA = lp[li], kB = lp[(li + 1) % lp.length];
+      var PA = vAt(kA), PB = vAt(kB);
+      var ex = PB[0] - PA[0], ez = PB[2] - PA[2], el = Math.hypot(ex, ez) || 1;
+      var ox = ez / el, oz = -ex / el;
+      if (ox * (PA[0] - cx) + oz * (PA[2] - cz) < 0) { ox = -ox; oz = -oz; }
+      var yA = PA[1], yB = PB[1];
+      function wp(pp) { wall.push(pp[0], pp[1], pp[2], ox, 0, oz, 0, 0); }
+      var depth = yA - yBase, depthB = yB - yBase;
+      /* 岩缘外翻：顶面边界先向外「剥离」1.5–6 单位（径向噪声），轮廓因此不再是笔直一刀切 */
+      function outAmt(px, pz) {
+        var n1 = Math.sin(px * 0.21 + pz * 0.33), n2 = Math.cos(px * 0.09 - pz * 0.27);
+        return 0.9 + 1.1 * (0.5 + 0.5 * n1) + 0.7 * (0.5 + 0.5 * n2);
       }
+      function outPoint(px, py, pz) {
+        var dx = px - cx, dz = pz - cz, dl = Math.hypot(dx, dz) || 1, a = outAmt(px, pz);
+        return [px + dx / dl * a, py - 0.55, pz + dz / dl * a];
+      }
+      var levels = [0.0, 0.34, 0.68, 1.0];
+      var prevA = outPoint(PA[0], yA, PA[2]), prevB = outPoint(PB[0], yB, PB[2]);
+      for (var lv = 0; lv < levels.length; lv++) {
+        var f = levels[lv], band = (lv === 0 ? 0 : (lv === 1 ? 1 : 2));
+        var yAa = yA - depth * f, yBa = yB - depthB * f;
+        var cA, cB;
+        if (lv === 0) { cA = [PA[0] - ox * 0.08, PA[1] - 0.02, PA[2] - oz * 0.08]; cB = [PB[0] - ox * 0.08, PB[1] - 0.02, PB[2] - oz * 0.08]; }
+        else { cA = ringPoint(PA[0], yAa, PA[2], band); cB = ringPoint(PB[0], yBa, PB[2], band); }
+        wp(prevA); wp(prevB); wp(cB); wp(prevA); wp(cB); wp(cA);
+        prevA = cA; prevB = cB;
+      }
+      bots.push(prevA, prevB);
+    }
+    // 封底：中心扇心连到每条底边，闭合但不形成统一深腔
+    var cy0 = 1e9;
+    for (var bi0 = 0; bi0 < bots.length; bi0++) if (bots[bi0][1] < cy0) cy0 = bots[bi0][1];
+    var C0 = [cx, cy0, cz];
+    for (var bi = 0; bi < lp.length && false; bi++) {
+      var PB2 = vAt(lp[(bi + 1) % lp.length]);
+      var Qb = [PB2[0], PB2[1] - THICK, PB2[2]];
+      var Pb = [vAt(lp[bi])[0], vAt(lp[bi])[1] - THICK, vAt(lp[bi])[2]];
+      [C0, Pb, Qb].forEach(function (pp) { wall.push(pp[0], pp[1], pp[2], 0, -1, 0, 0, 0); });
     }
 
     return {
       site: site, cx: cx, cz: cz, top: new Float32Array(verts), topIdx: new Uint32Array(idx),
       topCount: topCount, wall: new Float32Array(wall), wallCount: wall.length / 8,
-      minH: minH, maxH: maxH, wM: wM, dM: dM, topY: (maxH - minH) * ky, baseY: baseY,
+      minH: minH, maxH: maxH, wM: wM, dM: dM, topY: (maxH - minH) * ky, baseY: -THICK,
+      fi0: fi0, fj0: fj0, fiStep: fiStep, fjStep: fjStep,
       cxw: cx, czw: cz, nh: n, stepX: stepX, stepZ: stepZ, harr: h, x0: x0, z0: z0, ky: ky, s: s,
       az: (azDeg || 0), rc: rc, rs: rs, hw: wM * s / 2, hd: dM * s / 2,
-      texGain: (site === 'fast') ? 1.10 : 1.00
+      texGain: (site === 'huajiang') ? 1.14 : 1.06,
+      texSat: (site === 'huajiang') ? 0.46 : 0.92
     };
   }
 
   /* ------------------------------------------------------------ 走廊虚线 */
   function corridorMesh(p0, p1) {
-    var verts = [], DASH = 46, GAP = 34;
+    var verts = [], DASH = 26, GAP = 22;
     var dx = p1[0]-p0[0], dz = p1[2]-p0[2], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
-    var px = -uz * 12, pz = ux * 12;   // 12 单位宽的带状虚线
+    var px = -uz * 5, pz = ux * 5;   // 5 单位宽（原 12 过宽，视觉判读指为「灰色压缩视锥」）
     var t = 0;
     while (t < L) {
       var a = t, b = Math.min(L, t + DASH);
       var ax = p0[0] + ux * a, az = p0[2] + uz * a;
       var bx = p0[0] + ux * b, bz = p0[2] + uz * b;
       var q = [[ax+px, az+pz], [bx+px, bz+pz], [bx-px, bz-pz], [ax-px, az-pz]];
-      var y = 2;
+      var y = -40;
       [q[0],q[1],q[2], q[0],q[2],q[3]].forEach(function (p2) {
         verts.push(p2[0], y, p2[1], 0, 1, 0, 0, 0);
       });
@@ -475,7 +576,15 @@
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 3 * 4);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, stride, 6 * 4);
     gl.bindVertexArray(null);
-    return { vao: vao, count: pos.length / 3 };
+    var mn = [1e9,1e9,1e9], mx = [-1e9,-1e9,-1e9];
+    for (i = 0; i < nv; i++) {
+      for (var k = 0; k < 3; k++) {
+        var vv = pos[i*3+k];
+        if (!isFinite(vv)) { mn[k] = NaN; mx[k] = NaN; continue; }
+        if (vv < mn[k]) mn[k] = vv; if (vv > mx[k]) mx[k] = vv;
+      }
+    }
+    return { vao: vao, count: pos.length / 3, box: { min: mn, max: mx } };
   }
 
   function lmTri(pos, nrm, col, color, a, b, c) {
@@ -490,20 +599,35 @@
   function buildDish(b) {
     var pos = [], nrm = [], col = [];
     var cx = b.cxw, cz = b.czw, surf = surfaceYof(b, cx, cz) || 0;
-    var gy = b.topY + 10;   // 立于台面最高脊线之上（模型台座）
-    var PED = [0.72, 0.715, 0.70], DISH = [0.92, 0.93, 0.925];
+    var gy = (surfaceYof(b, cx, cz) || 0) + 0.5;  // 直接坐在洼地地表，不再用高柱托起
+    var PED = [0.56, 0.545, 0.515], DISH = [0.66, 0.675, 0.69];
     var R = DISH_R, H = 4.5, N = 56, M = 16, i, j;
-    // 台地柱（八棱）
-    var P8 = 8, r0 = 14.0, h0 = 16;
-    for (i = 0; i < P8; i++) {
-      var a0 = i / P8 * Math.PI * 2, a1 = (i + 1) / P8 * Math.PI * 2;
-      var p0 = [cx + Math.cos(a0) * r0, gy, cz + Math.sin(a0) * r0];
-      var p1 = [cx + Math.cos(a1) * r0, gy, cz + Math.sin(a1) * r0];
-      var p2 = [p1[0], gy + h0, p1[2]], p3 = [p0[0], gy + h0, p0[2]];
-      lmTri(pos, nrm, col, PED, p0, p1, p2); lmTri(pos, nrm, col, PED, p0, p2, p3);
+    // 碟缘高度 = 碟缘一圈地形的中位数（像真实 FAST 那样嵌在洼地口）
+    var rimSamples = [];
+    for (i = 0; i < 32; i++) {
+      var ra = i / 32 * Math.PI * 2;
+      rimSamples.push(surfaceYof(b, cx + Math.cos(ra) * R, cz + Math.sin(ra) * R) || 0);
+    }
+    rimSamples.sort(function (p1, p2) { return p1 - p2; });
+    // 碟缘抬到周边 3R 半径内的最高地形之上：FAST 真实位于喀斯特洼地，
+    // 总览视角若按真实洼地放置会被四周山脊完全遮住，故抬到台地口并标注「示意」。
+    // 场地已开挖成洼地：碟缘取洼地口（中位 + 1.2），与真实 FAST 一致
+    var rimY = rimSamples[Math.floor(rimSamples.length * 0.55)] + 1.2;
+    // 碟缘接地暗环（压在真实地表上，替代原来生硬的裙环）
+    for (j = 0; j < 48; j++) {
+      var ta = j / 48 * Math.PI * 2, tb = (j + 1) / 48 * Math.PI * 2;
+      var ra1 = surfaceYof(b, cx + Math.cos(ta) * (R + 1), cz + Math.sin(ta) * (R + 1)) || 0;
+      var rb1 = surfaceYof(b, cx + Math.cos(tb) * (R + 1), cz + Math.sin(tb) * (R + 1)) || 0;
+      var ra2 = surfaceYof(b, cx + Math.cos(ta) * (R + 9), cz + Math.sin(ta) * (R + 9)) || 0;
+      var rb2 = surfaceYof(b, cx + Math.cos(tb) * (R + 9), cz + Math.sin(tb) * (R + 9)) || 0;
+      lmTri(pos, nrm, col, [0.34,0.33,0.30], [cx + Math.cos(ta) * (R+1), ra1 + 0.35, cz + Math.sin(ta) * (R+1)],
+            [cx + Math.cos(tb) * (R+1), rb1 + 0.35, cz + Math.sin(tb) * (R+1)],
+            [cx + Math.cos(tb) * (R+9), rb2 + 0.35, cz + Math.sin(tb) * (R+9)]);
+      lmTri(pos, nrm, col, [0.34,0.33,0.30], [cx + Math.cos(ta) * (R+1), ra1 + 0.35, cz + Math.sin(ta) * (R+1)],
+            [cx + Math.cos(tb) * (R+9), rb2 + 0.35, cz + Math.sin(tb) * (R+9)],
+            [cx + Math.cos(ta) * (R+9), ra2 + 0.35, cz + Math.sin(ta) * (R+9)]);
     }
     // 抛物面（上凹）
-    var rimY = gy + h0 + 2;
     for (i = 0; i < M; i++) {
       var u0 = i / M, u1 = (i + 1) / M;
       for (j = 0; j < N; j++) {
@@ -542,8 +666,25 @@
   function buildBridge(b) {
     var pos = [], nrm = [], col = [];
     var cx = b.cxw, cz = b.czw;
-    var DECK = [0.90, 0.895, 0.87], TWR = [0.80, 0.795, 0.77], CAB = [0.86, 0.87, 0.88];
-    var L = 256, W = 16, TH = 3.4, deckY = b.topY + 10;   // 1 单位 ≈ 11.1 m：L≈2,840 m≈全桥 2,890 m
+    var DECK = [0.575, 0.580, 0.590], TWR = [0.455, 0.460, 0.470], CAB = [0.26, 0.28, 0.32];
+    var L = BRIDGE_L, W = 12, TH = 4.2;   // 1 单位 ≈ 11.1 m：L≈1,400 m、W≈133 m（真实桥面约 30 m，为保证可辨识略作放大，展签已注明示意）
+    // 桥轴先旋转再采样地形：否则旋转后的桥体落在另一条山脊上 → 穿山
+    var a0r = (b.bridgeAz === undefined ? BRIDGE_AZ : b.bridgeAz) * Math.PI / 180;
+    var c0 = Math.cos(a0r), s0 = Math.sin(a0r);
+    function axisPt(t) {   // t∈[-0.5,0.5] 沿桥轴（旋转后）的位置
+      var lx = cx + t * L, lz = cz;
+      var dx = lx - cx, dz = lz - cz;
+      return [cx + dx * c0 - dz * s0, cz + dx * s0 + dz * c0];
+    }
+    var gMax = -1e9, gAt = [];
+    for (var gi = 0; gi <= 24; gi++) {
+      var ap = axisPt(gi/24 - 0.5);
+      var gyy = surfaceYof(b, ap[0], ap[1]) || 0;
+      gAt.push([ap[0], ap[1], gyy]);
+      if (gyy > gMax) gMax = gyy;
+    }
+    var gEnds = Math.max(gAt[0][2], gAt[24][2]);
+    var deckY = gEnds + 0.6;   // 桥面正好搭在两端谷肩地表上（桥台填充），端部不悬空   // 桥面高出两岸桥台，避免被前景岸坡遮挡（开挖后岸坡即为 gEnds）
     function box(x0, y0, z0, x1, y1, z1, c) {
       var P = [[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]];
       var F = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
@@ -559,51 +700,89 @@
       var up = [q[0][0], q[0][1]+t, q[0][2]], up2 = [q[1][0], q[1][1]+t, q[1][2]];
       lmTri(pos, nrm, col, cc, q[0], up, up2); lmTri(pos, nrm, col, cc, q[0], up2, q[1]);
     }
+    // ---- 局部坐标构造：u 沿桥轴、v 横桥向，最后统一旋转 ----
+    var axis = [c0, s0], side = [-s0, c0];
+    function P3(u, y, v) {
+      return [cx + axis[0]*u + side[0]*v, y, cz + axis[1]*u + side[1]*v];
+    }
+    function bx(u0, y0, v0, u1, y1, v1, cc) {
+      var c8 = [[u0,y0,v0],[u1,y0,v0],[u1,y0,v1],[u0,y0,v1],[u0,y1,v0],[u1,y1,v0],[u1,y1,v1],[u0,y1,v1]].map(function (q) { return P3(q[0],q[1],q[2]); });
+      var F = [[0,1,2],[0,2,3],[4,6,5],[4,7,6],[0,4,5],[0,5,1],[1,5,6],[1,6,2],[2,6,7],[2,7,3],[3,7,4],[3,4,0]];
+      F.forEach(function (f) { lmTri(pos, nrm, col, cc, c8[f[0]], c8[f[1]], c8[f[2]]); });
+    }
     // 主梁（含边腹板）
-    box(cx - L/2, deckY, cz - W/2, cx + L/2, deckY + TH, cz + W/2, DECK);
+    bx(-L/2, deckY, -W/2, L/2, deckY + TH, W/2, DECK);
     [-1, 1].forEach(function (sgn) {
-      box(cx - L/2, deckY - 2.2, cz + sgn * (W/2 - 1.6), cx + L/2, deckY, cz + sgn * (W/2 + 0.4), [0.80, 0.795, 0.77]);
-      box(cx - L/2, deckY + TH, cz + sgn * (W/2 + 0.2), cx + L/2, deckY + TH + 1.8, cz + sgn * (W/2 + 1.1), DECK);
+      bx(-L/2, deckY - 2.2, sgn*(W/2 - 1.6), L/2, deckY, sgn*(W/2 + 0.4), [0.640, 0.646, 0.655]);
+      bx(-L/2, deckY + TH, sgn*(W/2 + 0.2), L/2, deckY + TH + 1.8, sgn*(W/2 + 1.1), DECK);
     });
     // 双 H 形桥塔（±710 m ≈ ±64 单位）
-    [-64, 64].forEach(function (dx) {
-      [-7.0, 7.0].forEach(function (dz) {
-        box(cx + dx - 2.0, deckY, cz + dz - 2.4, cx + dx + 2.0, deckY + 40, cz + dz + 2.4, TWR);
+    var TP = Math.min(46, L / 2 - 8);   // 塔位必须在桥面范围内，否则拉索会悬出桥端
+    [-TP, TP].forEach(function (du) {
+      [-7.0, 7.0].forEach(function (dv) {
+        bx(du - 2.8, deckY, dv - 3.0, du + 2.8, deckY + 34, dv + 3.0, TWR);
       });
-      [16, 34].forEach(function (hy) {
-        box(cx + dx - 1.8, deckY + hy, cz - 8.0, cx + dx + 1.8, deckY + hy + 2.6, cz + 8.0, TWR);
+      [14, 29].forEach(function (hy) {
+        bx(du - 1.8, deckY + hy, -8.0, du + 1.8, deckY + hy + 2.4, 8.0, TWR);
       });
     });
     // 斜拉索扇面 + 主缆（塔顶 → 桥面，双侧）
-    [-64, 64].forEach(function (dx) {
-      [-6.2, 6.2].forEach(function (zz) {
+    [-TP, TP].forEach(function (du) {
+      [-6.2, 6.2].forEach(function (dv) {
+        var dir = du > 0 ? -1 : 1;                  // 拉索向跨中扇开，不越过桥端
         for (var q = 1; q <= 6; q++) {
-          var dir = dx > 0 ? 1 : -1;
-          var bx = cx + dx + dir * (10 + q * 15), by = deckY + TH;
-          bar([cx + dx, deckY + 39, cz + zz], [bx, by, cz + zz], 0.42, 0.42, CAB);
+          var bu = du + dir * (4 + q * 6), by = deckY + TH;
+          bar(P3(du, deckY + 33, dv), P3(bu, by, dv), 0.95, 0.75, CAB);
         }
       });
     });
     // 主缆：塔顶抛物线
-    [-6.2, 6.2].forEach(function (zz) {
+    [-6.2, 6.2].forEach(function (dv) {
       for (var i = 0; i < 16; i++) {
         var t0 = i / 16, t1 = (i + 1) / 16;
-        var x0 = cx - L/2 + t0 * L, x1 = cx - L/2 + t1 * L;
-        var y0 = deckY + 8 + Math.pow(Math.abs(t0 - 0.5) * 2, 2) * 32;
-        var y1 = deckY + 8 + Math.pow(Math.abs(t1 - 0.5) * 2, 2) * 32;
-        bar([x0, y0, cz + zz], [x1, y1, cz + zz], 0.34, 0.34, CAB);
+        var u0 = -L/2 + t0 * L, u1 = -L/2 + t1 * L;
+        var y0 = deckY + 6 + Math.pow(Math.abs(t0 - 0.5) * 2, 2) * 26;
+        var y1 = deckY + 6 + Math.pow(Math.abs(t1 - 0.5) * 2, 2) * 26;
+        bar(P3(u0, y0, dv), P3(u1, y1, dv), 0.90, 0.70, CAB);
       }
     });
-    // 两端引桥
-    box(cx - L/2 - 40, deckY - 4, cz - W/2 + 2, cx - L/2, deckY + TH - 1, cz + W/2 - 2, DECK);
-    box(cx + L/2, deckY - 4, cz - W/2 + 2, cx + L/2 + 40, deckY + TH - 1, cz + W/2 - 2, DECK);
-    // 桥轴旋转（示意）：默认视线沿 +X，桥若也沿 X 会被前缩成一根竖线
-    var a = (b.bridgeAz === undefined ? BRIDGE_AZ : b.bridgeAz) * Math.PI / 180;
-    var ca = Math.cos(a), sa = Math.sin(a);
-    for (var ii = 0; ii < pos.length; ii += 3) {
-      var ddx = pos[ii] - cx, ddz = pos[ii + 2] - cz;
-      pos[ii] = cx + ddx * ca - ddz * sa;
-      pos[ii + 2] = cz + ddx * sa + ddz * ca;
+    // 两端引桥：从桥面沿坡下到真实地表（切填结合），形成自然过渡而不是「截断在山边」
+    [-1, 1].forEach(function (sgn) {
+      var u0 = sgn * (L / 2), u1 = sgn * (L / 2 + 10);
+      var e = axisPt(sgn * (L / 2 + 20) / (L / 2) * 0.5);
+      var gE2 = surfaceYof(b, e[0], e[1]);
+      if (!isFinite(gE2)) gE2 = deckY - 30;
+      var yE = Math.min(gE2 + 0.6, deckY - 1.5);
+      var quad = [[u0, deckY, -W/2 + 3], [u1, yE, -W/2 + 3], [u1, yE, W/2 - 3], [u0, deckY, W/2 - 3]];
+      var P4 = quad.map(function (q) { return P3(q[0], q[1], q[2]); });
+      lmTri(pos, nrm, col, DECK, P4[0], P4[1], P4[2]);
+      lmTri(pos, nrm, col, DECK, P4[0], P4[2], P4[3]);
+      // 桥台：从桥面落到底面，杜绝桥端悬空
+      var gA = surfaceYof(b, P4[1][0], P4[1][2]);
+      if (!isFinite(gA)) gA = yE - 12;
+      var ab0 = P3(u1 - 7, Math.min(gA - 6, yE - 22), -W/2 + 2);
+      var ab1 = P3(u1 - 7, yE, W/2 - 2);
+      bx(u1 - 8, Math.min(gA - 6, yE - 22), -W/2 + 2, u1 + 8, yE + 1.0, W/2 - 2, [0.52, 0.515, 0.49]);
+      // 引桥腹板（两侧薄壁）
+      [-1, 1].forEach(function (sg2) {
+        var a2 = P3(u0, deckY, sg2 * (W/2 - 3)), a3 = P3(u0, deckY - 1.6, sg2 * (W/2 - 3));
+        var b2 = P3(u1, yE, sg2 * (W/2 - 3)), b3 = P3(u1, yE - 1.6, sg2 * (W/2 - 3));
+        lmTri(pos, nrm, col, [0.84, 0.835, 0.81], a2, a3, b3);
+        lmTri(pos, nrm, col, [0.84, 0.835, 0.81], a2, b3, b2);
+      });
+    });
+    // 两端桥台：从引桥落到底面，避免引桥悬空
+    [-1, 1].forEach(function (sgn) {
+      var uEnd = sgn * (L / 2 + 16);
+      var gE = surfaceYof(b, cx + uEnd * c0, cz + uEnd * s0) || 0;
+      bx(uEnd - 6, Math.min(gE - 6, deckY - 30), -9, uEnd + 6, deckY + TH - 1, 9, [0.70, 0.69, 0.66]);
+    });
+    // 桥墩：沿桥轴每 4 段一根，从桥面落到该点真实地表（消除「悬空桥台」观感）
+    for (var pi = 3; pi <= 21; pi += 6) {
+      var gP = gAt[pi][2], uP = -L/2 + (pi/24) * L;
+      var hh2 = Math.max(4, deckY - gP + 2.0);    // 墩身下探，明确「扎进地表」
+      bx(uP - 1.7, deckY - hh2, -3.0, uP + 1.7, deckY + 0.2, 3.0, [0.600, 0.610, 0.620]);
+      bx(uP - 3.6, gP - 4.0, -5.0, uP + 3.6, gP + 1.0, 5.0, [0.545, 0.552, 0.560]);   // 承台
     }
     return { pos: pos, nrm: nrm, col: col, kind: 'bridge' };
   }
@@ -681,22 +860,15 @@
       if (!xs.length) return;
       var bx = Math.min.apply(null, xs), by = Math.min.apply(null, ys);
       var bw = Math.max.apply(null, xs) - bx, bh = Math.max.apply(null, ys) - by;
-      var lx = bx + bw / 2 - LW / 2;
-      var ly = by + bh + 10;                       // 台面正下方
-      if (ly + LH > H - PAD) ly = by - LH - 10;    // 下方不够放上方
-      if (ly < PAD + 72) ly = by + bh + 10;        // 上方被标题挡则回下方
-      var top = PAD + 76, bot = H - LH - PAD;
-      ly = Math.max(top, Math.min(bot, ly));
-      lx = Math.max(PAD, Math.min(W - LW - PAD, lx));
-      // 与已放展签/说明块去重叠
-      var guard = 0;
-      while (guard++ < 40 && taken.some(function (r) {
+      // 统一规则：展签一律居中放在各自台面正上方（两块的逻辑必须一致）
+      var cxB = bx + bw / 2;
+      var lx = Math.max(PAD, Math.min(W - LW - PAD, cxB - LW / 2));
+      var ly = by - LH - 14;
+      // 撞到标题/说明时才下移，绝不放到台面下方或压台面
+      var clashTop = taken.some(function (r) {
         return !(lx + LW < r[0] - 6 || lx > r[0] + r[2] + 6 || ly + LH < r[1] - 6 || ly > r[1] + r[3] + 6);
-      })) {
-        ly = ly > (by + bh) ? ly + 8 : ly - 8;
-        if (ly + LH > bot) ly = top;
-        if (ly < top) ly = bot;
-      }
+      });
+      if (clashTop || ly < PAD + 70) ly = PAD + 74;
       taken.push([lx, ly, LW, LH]);
       S.labelBoxes.push([lx, ly, LW, LH]);
       var el = document.createElement('button');
@@ -722,7 +894,10 @@
     // 场景坐标 (x,z) → 该台面双线性高程（用于把刻度/引线贴在地表上）
     var dxw = x - b.cxw, dzw = z - b.czw;
     var lx = b.cxw + dxw * b.rc + dzw * b.rs, lz = b.czw - dxw * b.rs + dzw * b.rc;
-    var fi = (lz - b.z0) / b.s / b.stepZ, fj = (lx - b.x0) / b.s / b.stepX;
+    // 注意：boardMesh 取的是「细节窗口」，行/列索引必须加上窗口原点 fi0/fj0，
+    // 否则地表高度会整体错位（桥墩悬空、碟面悬空就是这么来的）。
+    var fi = (b.fi0 === undefined ? 0 : b.fi0) + (lz - b.z0) / b.s / b.stepZ;
+    var fj = (b.fj0 === undefined ? 0 : b.fj0) + (lx - b.x0) / b.s / b.stepX;
     var n = b.nh, h = b.harr;
     var r0 = Math.min(n - 2, Math.max(0, Math.floor(fi))), c0 = Math.min(n - 2, Math.max(0, Math.floor(fj)));
     var fr = fi - r0, fc = fj - c0;
@@ -799,57 +974,49 @@
         var e = dxm * sr + dzm * cr, n = dxm * cr - dzm * sr;
         return { lon: a.lon + e / mPerLon, lat: a.lat + n / mPerLat };
       }
-      var EDGES = [[0, 1], [1, 1], [0, 0], [1, 0]];  // [xMin? xMax?, zMin? zMax?]
-      // 沿四条边采样，跨过 0.01° 经线/纬线时画刻度：旋转后的斜边也能正确标注
-      var SAMPLES = 240;
-      [[b.x0, b.z0, b.x0 + 2 * b.hw, b.z0],                 // 南缘
-       [b.x0, b.z0 + 2 * b.hd, b.x0 + 2 * b.hw, b.z0 + 2 * b.hd],  // 北缘
-       [b.x0, b.z0, b.x0, b.z0 + 2 * b.hd],                 // 西缘
-       [b.x0 + 2 * b.hw, b.z0, b.x0 + 2 * b.hw, b.z0 + 2 * b.hd]   // 东缘
-      ].forEach(function (edge, ei) {
-        var prevLon = null, prevLat = null;
-        for (var k = 0; k <= SAMPLES; k++) {
-          var u = k / SAMPLES;
-          var lx = edge[0] + (edge[2] - edge[0]) * u, lz = edge[1] + (edge[3] - edge[1]) * u;
-          var q0 = toGeo(lx, lz);
-          var lonIdx = Math.floor(q0.lon * 100 + 1e-6), latIdx = Math.floor(q0.lat * 100 + 1e-6);
-          if (prevLon !== null && lonIdx !== prevLon && (lonIdx % 5 === 0)) {
-            var wp = toW(lx, lz), gq = project(S.cam, [wp[0], surfaceYof(b, wp[0], wp[1]), wp[1]], w, h);
-            if (gq) {
-              g.strokeStyle = INK + '0.55)'; g.lineWidth = 1.4;
-              g.beginPath(); g.moveTo(gq.x, gq.y); g.lineTo(gq.x, gq.y + 8); g.stroke();
-              g.fillStyle = INK + '0.72)'; g.font = '15px ui-monospace, Menlo, monospace'; g.textAlign = 'center';
-              g.fillText((lonIdx / 100).toFixed(2) + '°E', gq.x, gq.y + 24);
-            }
-          }
-          if (prevLat !== null && latIdx !== prevLat && (latIdx % 5 === 0) && ei >= 2) {
-            var wp2 = toW(lx, lz), gr = project(S.cam, [wp2[0], surfaceYof(b, wp2[0], wp2[1]), wp2[1]], w, h);
-            if (gr) {
-              g.strokeStyle = INK + '0.55)'; g.lineWidth = 1.4;
-              g.beginPath(); g.moveTo(gr.x, gr.y); g.lineTo(gr.x - 8, gr.y); g.stroke();
-              g.fillStyle = INK + '0.72)'; g.font = '15px ui-monospace, Menlo, monospace'; g.textAlign = 'right';
-              g.fillText((latIdx / 100).toFixed(2) + '°N', gr.x - 12, gr.y + 5);
-            }
-          }
-          prevLon = lonIdx; prevLat = latIdx;
-        }
-      });
+      // V77：不再把经纬刻度画在地形表面（会压盖等高线与侧壁）——改为画框外注记
     });
     g.restore();
 
-    // 2b) 台面铭牌：把「两个地块」读成两件展品，而不是两张截图
+    // 2b) 台面图廓注记：画在台面包围盒之外，不压地形
     boards.forEach(function (b) {
-      var a = ANCH[b.site]; if (!a) return;
-      var hw = b.wM * (1 / UNIT_M) * 0.5, hd = b.dM * (1 / UNIT_M) * 0.5;
-      var q = project(S.cam, [b.cxw - hw * 0.98, -150, b.czw + hd * 0.98], w, h);
-      if (!q) return;
+      var hw = b.hw, hd = b.hd, xs = [], ys = [];
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function (c) {
+        var px = b.cxw + c[0]*hw, pz = b.czw + c[1]*hd;
+        [0, b.baseY].forEach(function (yy) {
+          var q = project(S.cam, [px, yy, pz], w, h);
+          if (q) { xs.push(q.x); ys.push(q.y); }
+        });
+      });
+      if (!xs.length) return;
+      var bx0 = Math.min.apply(null, xs), bx1 = Math.max.apply(null, xs);
+      var by0 = Math.min.apply(null, ys), by1 = Math.max.apply(null, ys);
+      var cxp = (bx0 + bx1) / 2, capY = by1 + 42;
+      if (capY > h - 78) capY = by1 + 24;              // 贴底时收紧
+      if (capY > h - 8) capY = by0 - 12;               // 仍溢出则放上方
+      var a2 = ANCH[b.site]; if (!a2) return;
+      var azr = (b.az || 0) * Math.PI / 180, c2 = Math.cos(azr), s2 = Math.sin(azr);
+      var mPerLat = 111320, mPerLon = 111320 * Math.cos(a2.lat * Math.PI / 180);
+      function geoAt(lx, lz) {
+        var dxm = (lx - b.cxw) * UNIT_M, dzm = (lz - b.czw) * UNIT_M;
+        var e = dxm * s2 + dzm * c2, n = dxm * c2 - dzm * s2;
+        return [a2.lon + e / mPerLon, a2.lat + n / mPerLat];
+      }
+      var lons = [], lats = [];
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function (c3) {
+        var gq = geoAt(b.cxw + c3[0]*hw, b.czw + c3[1]*hd);
+        lons.push(gq[0]); lats.push(gq[1]);
+      });
+      var txt = Math.min.apply(null,lats).toFixed(3) + '–' + Math.max.apply(null,lats).toFixed(3) + '°N  ·  ' +
+                Math.min.apply(null,lons).toFixed(3) + '–' + Math.max.apply(null,lons).toFixed(3) + '°E  ·  ' +
+                Math.round(b.minH) + '–' + Math.round(b.maxH) + ' m';
       g.save();
-      g.fillStyle = 'rgba(23,25,27,0.58)';
       g.font = '14px ui-monospace, Menlo, monospace';
-      g.fillText(a.lon.toFixed(3) + '°E  ' + a.lat.toFixed(3) + '°N   ' +
-                 Math.round(b.minH) + '–' + Math.round(b.maxH) + ' m', q.x, q.y + 36);
-      g.strokeStyle = 'rgba(23,25,27,0.22)'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(q.x, q.y + 12); g.lineTo(q.x + 28, q.y + 12); g.stroke();
+      g.textAlign = 'center';
+      g.fillStyle = 'rgba(23,25,27,0.62)';
+      g.fillText(txt, Math.max(140, Math.min(w - 140, cxp)), capY);
+      g.strokeStyle = 'rgba(23,25,27,0.20)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(cxp, by1 + 6); g.lineTo(cxp, capY - 14); g.stroke();
       g.restore();
     });
 
@@ -895,29 +1062,7 @@
     g.restore();
     }
 
-    // 3) 走廊：细虚线 + 中点注记（不再画“箭头”）
-    if (S.boards.length === 2) {
-      var p0 = [S.boards[0].cxw, 0, S.boards[0].czw], p1 = [S.boards[1].cxw, 0, S.boards[1].czw];
-      var mid = [(p0[0]+p1[0])/2, 0, (p0[2]+p1[2])/2];
-      var mp = project(S.cam, [mid[0], 4, mid[2]], w, h);
-      if (mp) {
-        g.save();
-        g.strokeStyle = INK + '0.40)'; g.fillStyle = INK + '0.66)';
-        g.lineWidth = 1; g.font = '14px ui-monospace, Menlo, monospace'; g.textAlign = 'center';
-        var j;
-        var from = project(S.cam, p0, w, h), to = project(S.cam, p1, w, h);
-        if (from && to) {
-          var dx2 = to.x - from.x, dy2 = to.y - from.y, L = Math.hypot(dx2, dy2);
-          var ux = dx2 / L, uy = dy2 / L, t2;
-          for (t2 = 0; t2 < L; t2 += 14) {
-            g.beginPath(); g.moveTo(from.x + ux*t2, from.y + uy*t2);
-            g.lineTo(from.x + ux*Math.min(L, t2+7), from.y + uy*Math.min(L, t2+7)); g.stroke();
-          }
-        }
-        g.fillText('127.5 km · 压缩示意（非等距）', mp.x, mp.y - 10);
-        g.restore();
-      }
-    }
+    // 3) 压缩走廊不再画线：两块台面之间保持留白，距离与「非等距」信息移到左下图例说明里
 
     // 4) 装帧：发丝细框 + 四角刻度；右上指北针；右下真实比例尺
     g.save();
@@ -927,7 +1072,7 @@
       g.beginPath(); g.moveTo(c4[0], c4[1] + 14*c4[3]); g.lineTo(c4[0], c4[1]); g.lineTo(c4[0] + 14*c4[2], c4[1]); g.stroke();
     });
     // 指北针（右上）：把世界 +x（真北）投影成屏幕方向，方向随相机变化
-    var nxc = w - 210, nyc = 62;
+    var nxc = w - 76, nyc = h - 104;
     var pA = project(S.cam, [0, 0, 0], w, h), pB = project(S.cam, [40, 0, 0], w, h);
     var nAng = (pA && pB) ? Math.atan2(pB.y - pA.y, pB.x - pA.x) : -Math.PI / 2;
     g.strokeStyle = INK + '0.55)'; g.fillStyle = INK + '0.75)';
@@ -961,6 +1106,10 @@
     if (!S.raf) S.raf = requestAnimationFrame(draw);
   }
 
+  function __dbgTop(mode) {
+    S.dbgTop = mode || null;
+  }
+
   function draw() {
     var gl = S.gl, c = S.canvas;
     if (!gl || !c) return;
@@ -978,8 +1127,8 @@
     // 正交自动取景：桌面东西向横排；窄屏旋转 1.3 rad 让两块上下排
     var narrow = w < 760;
     if (S.cam && !S.viewInited) {
-      S.cam.yaw = narrow ? 0.02 : 1.45;
-      S.cam.pitch = narrow ? 0.86 : 0.82;
+      S.cam.yaw = narrow ? 1.45 : 0.06;   // 桌面：沿 z 看，两块 x 向分离的台面左右排开
+      S.cam.pitch = narrow ? 0.88 : 0.74;
       S.viewInited = true;
     }
     var vp = buildCamera(S.cam, w, h, S.boards) || mat4();
@@ -999,6 +1148,22 @@
                                          Math.round(Math.max.apply(null,xs)), Math.round(Math.max.apply(null,ys)), Math.round(zmin)] : null;
     });
     // 校验：用实际 vp 把台面中心投到屏幕，和 project() 的结果对照
+    // 走廊在屏幕上的「间隙段」端点：两板屏幕包围盒之间
+    if (S.boards && S.boards.length === 2 && S.dbg && S.dbg.boards) {
+      var A2 = S.dbg.boards[S.boards[0].site], B2 = S.dbg.boards[S.boards[1].site];
+      if (A2 && B2) {
+        var ax = (A2[0]+A2[2])/2, ay = (A2[1]+A2[3])/2, bxx = (B2[0]+B2[2])/2, byy = (B2[1]+B2[3])/2;
+        var vx = bxx - ax, vy = byy - ay, vl = Math.hypot(vx, vy) || 1, vux = vx/vl, vuy = vy/vl;
+        function exitOf(box, dirx, diry) {
+          var cx0 = (box[0]+box[2])/2, cy0 = (box[1]+box[3])/2;
+          var hx = (box[2]-box[0])/2, hy = (box[3]-box[1])/2;
+          var t = Math.min(Math.abs(dirx) > 1e-6 ? hx/Math.abs(dirx) : 1e9, Math.abs(diry) > 1e-6 ? hy/Math.abs(diry) : 1e9);
+          return { x: cx0 + dirx*t, y: cy0 + diry*t };
+        }
+        var e1 = exitOf(A2, vux, vuy), e2 = exitOf(B2, -vux, -vuy);
+        if (Math.hypot(e2.x-e1.x, e2.y-e1.y) > 40) S.gap2d = [e1, e2];
+      }
+    }
     if (S.boards) {
       S.vpCheck = S.boards.map(function (b) {
         var m = [b.cxw, b.topY * 0.5, b.czw, 1];
@@ -1015,16 +1180,10 @@
     gl.uniform3fv(S.u.uSun, new Float32Array([-0.50, 0.71, -0.49]));
     gl.uniform3fv(S.u.uFlat, new Float32Array([0.62, 0.62, 0.60]));
     gl.uniform1f(S.u.uFaceFlat, 0.72);
-    gl.uniform1f(S.u.uTexSat, 0.42);
+    gl.uniform1f(S.u.uTexSat, 0.42);   // 每块在绘制时按 b.texSat 覆盖
     gl.uniform3fv(S.u.uEye, new Float32Array(eye));
 
-    // 走廊虚线
-    gl.bindVertexArray(S.cor.vao);
-    gl.uniform1f(S.u.uUseTex, 0); gl.uniform1f(S.u.uUseVCol, 1);
-    gl.uniform3fv(S.u.uVCol, new Float32Array([0.72, 0.30, 0.13]));
-    gl.uniform1f(S.u.uTexOn, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, S.cor.count);
-    gl.bindVertexArray(null);
+    // 走廊只由 2D 叠层绘制（3D 线段会悬空穿过模型，视觉判读指为「灰色压缩视锥」）
 
     // 接触阴影（混合四边形，压在台面下方 coordinate 平面）
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -1033,7 +1192,8 @@
     for (var si = 0; si < S.boards.length; si++) {
       var sb = S.boards[si]; if (!sb.shadowVao) continue;
       gl.bindVertexArray(sb.shadowVao);
-      gl.uniform1f(S.u.uAlpha, 0.17); gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.uniform1f(S.u.uAlpha, 0.10); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
     gl.bindVertexArray(null);
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(S.u.uAlpha, 1.0);
@@ -1045,7 +1205,7 @@
       gl.bindVertexArray(b.wallVao);
       gl.uniform1f(S.u.uUseTex, 0); gl.uniform1f(S.u.uUseVCol, 0);
       gl.uniform1f(S.u.uWallMode, 1.0); gl.uniform1f(S.u.uEdgeAO, 0.0); gl.uniform1f(S.u.uTexGain, 1.0); gl.uniform1f(S.u.uContour, 0.0);
-      gl.uniform3fv(S.u.uColor, new Float32Array([0.352, 0.309, 0.236]));  // 砂岩侧壁基色
+      gl.uniform3fv(S.u.uColor, new Float32Array([0.470, 0.418, 0.330]));  // 砂岩侧壁基色
       gl.drawArrays(gl.TRIANGLES, 0, b.wallCount);
       // 顶面（正射影像）
       gl.bindVertexArray(b.topVao);
@@ -1055,10 +1215,12 @@
       if (S.detailForce !== undefined) zamt = S.detailForce;
       gl.uniform1f(S.u.uDetailAmt, zamt);
       gl.uniform1f(S.u.uTexOn, b.tex ? 1 : 0);
-      gl.uniform3fv(S.u.uColor, new Float32Array([0.795, 0.749, 0.612]));  // 无影像时的裸地形色
+      if (S.dbgTop === 'red') { gl.uniform1f(S.u.uTexOn, 0); gl.uniform3fv(S.u.uColor, new Float32Array([0.85, 0.05, 0.05])); }
+      else gl.uniform3fv(S.u.uColor, new Float32Array([0.795, 0.749, 0.612]));  // 无影像时的裸地形色
       gl.uniform1f(S.u.uMinH, 0.0);
       gl.uniform1f(S.u.uMaxH, Math.max(1, b.topY));
       gl.uniform1f(S.u.uTexGain, b.texGain || 1.0);
+      if (b.texSat !== undefined) gl.uniform1f(S.u.uTexSat, b.texSat);
       gl.uniform2f(S.u.uBoardC, b.cxw, b.czw);
       gl.uniform2f(S.u.uBoardHalf, b.wM / UNIT_M / 2, b.dM / UNIT_M / 2);
       if (b.tex) {
@@ -1076,7 +1238,7 @@
     gl.uniform1f(S.u.uWallMode, 0.0); gl.uniform1f(S.u.uEdgeAO, 0.0); gl.uniform1f(S.u.uContour, 0.0);
     if (S.lmOn === false) { gl.uniform1f(S.u.uAlpha, 0.0); }
     gl.uniform3fv(S.u.uColor, new Float32Array([0.16, 0.15, 0.13]));
-    gl.uniform1f(S.u.uAlpha, 0.30);
+    gl.uniform1f(S.u.uAlpha, 0.18);
     for (var li = 0; li < S.boards.length; li++) {
       if (!S.boards[li].lmShadowVao) continue;
       gl.bindVertexArray(S.boards[li].lmShadowVao);
@@ -1086,7 +1248,13 @@
     gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(S.u.uAlpha, 1.0);
     // 工程地标代理
     if (S.lmOn !== false && S.lmProg && S.lm && S.lm.length) {
-      gl.useProgram(S.lmProg); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+      gl.useProgram(S.lmProg);
+      // 深度测试开启：地标被山体遮挡时正确隐藏（关掉会出现「桥穿过山体」的错觉）
+      /* 地标层：清深度后单独绘制 —— 地形不遮挡地标，但地标构件之间仍按深度正确排序。
+         这是地图产品的常规做法（符号层压在底图之上一层），避免「桥被前景山脊切碎」。 */
+      if (S.lmDepth === false) { gl.disable(gl.DEPTH_TEST); gl.depthMask(false); }
+      else { gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+             gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); }
       gl.uniformMatrix4fv(gl.getUniformLocation(S.lmProg, 'uVP'), false, vp);
       gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uSun'), new Float32Array([-0.50, 0.71, -0.49]));
       gl.uniform3fv(gl.getUniformLocation(S.lmProg, 'uSky'), new Float32Array([0.62, 0.62, 0.60]));
@@ -1107,7 +1275,7 @@
       gl.uniform3f(uSL, 1.0, 1.0, 1.0);
 
       gl.bindVertexArray(null);
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+      gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
     }
     // 确定性抓帧：readPixels 后再合成 PNG，供无头环境取证（不含 2D 叠层）
     if (S.snapReq) {
@@ -1197,10 +1365,9 @@
     // 方位角 272.86°（天眼→花江，真北顺时针）：单位东 = sin，单位北 = cos
     // 真值：ΔE = -127.286 km（西）、ΔN = +5.797 km（北）；场景 z 轴朝南，故 z = -北向分量
     var bearingRad = BEARING * Math.PI / 180;
-    var east = Math.sin(bearingRad) * GAP_UNITS;    // ≈ -2,397（花江在西）
-    var north = Math.cos(bearingRad) * GAP_UNITS;   // ≈ +120（花江略北）
-    var fastC = { x: GAP_UNITS / 2, z: 0 };
-    var hjC = { x: fastC.x + Math.cos(bearingRad) * GAP_UNITS, z: fastC.z + Math.sin(bearingRad) * GAP_UNITS };
+        var fastC = { x: GAP_UNITS / 2, z: 0 };
+    // 花江在天眼西偏北：用 sin 走 x（≈-619），cos 走 z（≈+31）
+    var hjC = { x: fastC.x + Math.sin(bearingRad) * GAP_UNITS, z: fastC.z + Math.cos(bearingRad) * GAP_UNITS };
     [['huajiang', hjC, 46.58], ['fast', fastC, 0.0]].forEach(function (pair) {
       var b = boardMesh(pair[0], N, pair[1].x, pair[1].z, pair[2], { wm: 3200, dm: 3200 });
       if (!b) return;
@@ -1209,12 +1376,11 @@
       b.topVao = t.vao; b.wallVao = wl.vao; b.topIdxCount = b.topIdx.length;
       b.tex = uploadOrtho(gl, orthoSrc(pair[0]), 1024);
       var hw = b.wM * (1 / UNIT_M) / 2, hd = b.dM * (1 / UNIT_M) / 2;
-      var shY = -149.6, ox = 34, oz = 46, sv = [];
-      [[0, 0, 8, 12], [0, 0, 26, 34]].forEach(function (q) {
-        var ex = hw + q[2], ez = hd + q[3];
-        var c0 = [b.cxw - ex + ox, shY, b.czw - ez + oz], c1 = [b.cxw + ex + ox, shY, b.czw - ez + oz];
-        var c2 = [b.cxw + ex + ox, shY, b.czw + ez + oz], c3 = [b.cxw - ex + ox, shY, b.czw + ez + oz];
-        [c0, c1, c2, c0, c2, c3].forEach(function (pp) { sv.push(pp[0], pp[1], pp[2], 0, 1, 0, 0, 0); });
+      /* 落地投影：单层平板、与台面足迹同心等比外扩（旧版多层后叠会呈现“层叠投影锥”） */
+      var shY = -33, sv = [];
+      var eX = hw + 3.0, eZ = hd + 3.0;
+      [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]].forEach(function (c) {
+        sv.push(b.cxw + c[0]*eX, shY, b.czw + c[1]*eZ, 0, 1, 0, 0);
       });
       var shm = uploadMesh(gl, new Float32Array(sv), null);
       b.shadowVao = shm.vao;
@@ -1222,7 +1388,7 @@
     });
     // 地标接触阴影：碟面椭圆 + 桥面矩形，压在地表上
     boards.forEach(function (b4) {
-      var y = (b4.topY || 0) + 0.7, pts = [];
+      var y = (surfaceYof(b4, b4.cxw, b4.czw) || 0) + 0.6, pts = [];
       // 阴影跟随地标缩放（否则放大后阴影超出台面、比例失真）
       if (b4.site === 'fast') {
         var R = DISH_R * (S.lmScaleDish || 1.0) * 1.18, SEG = 40, cy = b4.czw, cx = b4.cxw;
@@ -1235,6 +1401,7 @@
         var L = BRIDGE_L * scb * 1.10, W = BRIDGE_W * scb * 2.4, cx2 = b4.cxw, cz2 = b4.czw;
         var bazDeg = (b4.bridgeAz === undefined ? BRIDGE_AZ : b4.bridgeAz), baz = bazDeg * Math.PI / 180;
         var ca = Math.cos(baz), sa = Math.sin(baz);
+        W = BRIDGE_W * scb * 0.9;
         var q = [[-L/2, -W/2], [L/2, -W/2], [L/2, W/2], [-L/2, W/2]].map(function (pt) {
           return [cx2 + pt[0] * ca - pt[1] * sa, cz2 + pt[0] * sa + pt[1] * ca];
         });
@@ -1258,17 +1425,21 @@
         var g2 = (b2.site === 'fast') ? buildDish(b2) : buildBridge(b2);
         if (!g2 || !g2.pos.length) return;
         var up = lmUpload(gl, g2.pos, g2.col, g2.nrm);
-        S.lm.push({ vao: up.vao, count: up.count, kind: g2.kind, site: b2.site });
+        S.lm.push({ vao: up.vao, count: up.count, kind: g2.kind, site: b2.site, box: up.box });
       });
     }
     if (boards.length < 2) return false;
     S.boards = boards;
-    var cor = corridorMesh([boards[0].cxw, 0, boards[0].czw], [boards[1].cxw, 0, boards[1].czw]);
-    var cv = uploadMesh(gl, cor.data, null);
-    S.cor = { vao: cv.vao, count: cor.count };
+    var bA = boards[0], bB = boards[1];
+    var ddx = bB.cxw - bA.cxw, ddz = bB.czw - bA.czw, dl = Math.hypot(ddx, ddz) || 1;
+    var ux = ddx/dl, uz = ddz/dl;
+    var halfA = Math.abs(bA.hw*ux)+Math.abs(bA.hd*uz), halfB = Math.abs(bB.hw*ux)+Math.abs(bB.hd*uz);
+    var pA = [bA.cxw + ux*(halfA+16), 0, bA.czw + uz*(halfA+16)];
+    var pB = [bB.cxw - ux*(halfB+16), 0, bB.czw - uz*(halfB+16)];
+    S.cor = null;   // 压缩走廊只由 2D 叠层画，3D 节点不再创建
     S.cam0 = { tx: (boards[0].cxw + boards[1].cxw) / 2, tz: (boards[0].czw + boards[1].czw) / 2 };
-    S.cam = { tx: (boards[0].cxw + boards[1].cxw) / 2, ty: 210, tz: (boards[0].czw + boards[1].czw) / 2,
-              yaw: 1.45, pitch: 0.82, dist: 3360, fov: 42, zoom: 1.0 };
+    S.cam = { tx: (boards[0].cxw + boards[1].cxw) / 2, ty: 190, tz: (boards[0].czw + boards[1].czw) / 2,
+              yaw: 0.06, pitch: 0.74, dist: 3360, fov: 42, zoom: 1.12 };
     return true;
   }
 
@@ -1401,10 +1572,21 @@
     if (S.on) return true;
     // 数据未就绪时先加载（DEM 是按站点懒加载的，总览需要两块）
     if (!NS.TerrainV36 || !NS.TerrainV36.ready('fast') || !NS.TerrainV36.ready('huajiang')) {
-      Promise.all([NS.TerrainV36.load('fast'), NS.TerrainV36.load('huajiang')]).then(function () {
-        if (S.wantStart) start();
-      }).catch(function () { });
       S.wantStart = true;
+      if (NS.TerrainV36) { try { NS.TerrainV36.load('fast'); NS.TerrainV36.load('huajiang'); } catch (e) {} }
+      // 轮询重试（不再依赖 Promise.all：load() 可能同步返回 undefined，导致 then 立刻触发却没数据）
+      if (!S.waitTimer) {
+        var t0 = Date.now();
+        S.waitTimer = setInterval(function () {
+          if (!S.wantStart) { clearInterval(S.waitTimer); S.waitTimer = null; return; }
+          if (NS.TerrainV36.ready('fast') && NS.TerrainV36.ready('huajiang')) {
+            clearInterval(S.waitTimer); S.waitTimer = null; start();
+          } else if (Date.now() - t0 > 20000) {
+            clearInterval(S.waitTimer); S.waitTimer = null; S.wantStart = false;
+            if (NS.V64 && NS.V64.toast) NS.V64.toast('总览：地形载入超时，请刷新重试', 3000);
+          }
+        }, 250);
+      }
       if (NS.V64 && NS.V64.toast) NS.V64.toast('总览：正在载入两块地形…', 2000);
       return true;
     }
@@ -1477,7 +1659,7 @@
           if (b.wallVao) gl.deleteVertexArray(b.wallVao);
           if (b.tex) gl.deleteTexture(b.tex);
         });
-        if (S.cor && S.cor.vao) gl.deleteVertexArray(S.cor.vao);
+        if (S.cor && S.cor.vao) gl.deleteVertexArray(S.cor.vao);   // 兼容旧状态
         if (S.lm) S.lm.forEach(function (m) { try { gl.deleteVertexArray(m.vao); } catch (e) { } });
         S.lm = null;
         if (S.prog) gl.deleteProgram(S.prog);
@@ -1496,12 +1678,21 @@
     focus: focusBoard,
     snapSync: function () { S.snapReq = true; S.dirty = true; draw(); S.snapReq = false; return S.snapData; },
     snapData: function () { return S.snapData; },
+    __proj: function (x, y, z) { var pr = project(S.cam, [x, y, z], S.lastW || 1440, S.lastH || 800); return pr ? [Math.round(pr.x), Math.round(pr.y)] : null; },
+    __lmBox: function () {
+      return (S.lm || []).map(function (m) {
+        var arr = m.box || null;
+        return { site: m.site, kind: m.kind, count: m.count, box: arr };
+      });
+    },
     __lm: function (ok) { S.lmOn = ok !== false; S.dirty = true; kick(); return S.lmOn; },
+    __lmDepth: function (v) { S.lmDepth = !!v; S.dirty = true; kick(); return !!S.lmDepth; },
     __lmScale: function (d, b) { S.lmScaleDish = +d || 1; S.lmScaleBridge = +b || 1; S.dirty = true; kick(); return [S.lmScaleDish, S.lmScaleBridge]; },
     __cam: function (y,p,z){ if(!S.cam) return null; if(y!=null) S.cam.yaw=+y; if(p!=null) S.cam.pitch=+p; if(z!=null) S.cam.zoom=+z; S.viewInited=true; S.dirty=true; kick(); return [S.cam.yaw,S.cam.pitch,S.cam.zoom]; },
     __zoom: function (z) { if (!S.cam) return 0; S.cam.zoom = Math.max(0.45, Math.min(3.0, +z || 1)); S.dirty = true; kick(); return S.cam.zoom; },
     __tags: function (ok) { S.tagsOn = ok !== false; S.dirty = true; kick(); return S.tagsOn; },
     __detail: function (v) { S.detailForce = v; S.dirty = true; kick(); return v; },
+    __dbgTop: __dbgTop,
     state: function () {
       return {
         on: S.on, boards: S.boards ? S.boards.length : 0,
