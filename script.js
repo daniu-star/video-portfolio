@@ -858,3 +858,47 @@
     });
   });
 })();
+
+
+/* =====================================================================
+   V5 · HERO MEDIA BOOT · 2026-12-15
+   首屏背景视频按需加载：默认只显示 17KB 的 poster 静帧，
+   仅在「无 reduce-motion / 未开省流量 / 非 2G」时才拉取 573KB 的循环片。
+   视频失败或自动播放被拦时保持静帧，不留黑块。
+   ===================================================================== */
+(function () {
+  var video = document.getElementById("hero-video");
+  if (!video) return;
+
+  var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  var saveData = !!(conn && conn.saveData);
+  var slowNet = !!(conn && /(^|-)2g$/.test(conn.effectiveType || ""));
+
+  if ((mq && mq.matches) || saveData || slowNet) {
+    video.dataset.mediaState = "deferred";
+    return;
+  }
+
+  var src = video.getAttribute("data-src");
+  if (!src) return;
+
+  video.addEventListener("error", function () {
+    video.dataset.mediaState = "failed";
+  }, { once: true });
+
+  video.addEventListener("playing", function () {
+    video.dataset.mediaState = "playing";
+  }, { once: true });
+
+  video.dataset.mediaState = "loading";
+  video.src = src;
+  video.load();
+
+  var p = video.play();
+  if (p && typeof p.catch === "function") {
+    p.catch(function () { video.dataset.mediaState = "blocked"; });
+  }
+})();
+
+window.__v5Ready = true;
