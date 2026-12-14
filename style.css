@@ -1,6 +1,6 @@
 /* ==========================================================
-   LOCAL FONTS (self-hosted, subset to 846 used glyphs)
-   替换原 Google Fonts 外链：中国大陆不再阻塞首屏
+   LOCAL FONTS (self-hosted, subset per weight)
+   替换原 Google Fonts 外链：中国大陆不再阻塞首屏。每个字重只装它真正渲染到的字符。
    ========================================================== */
 /* 移动端存在 28px 横向滚动：来源是首屏伪元素外扩 + 视频轨道，
    而 body 上的 overflow-x:hidden 在 html 为 visible 时并未真正传导到视口。
@@ -9,20 +9,13 @@ html {
   overflow-x: clip;
 }
 
-@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/noto-serif-sc-500.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/noto-serif-sc-600.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/noto-serif-sc-700.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-sans-sc-400.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/noto-sans-sc-500.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/noto-sans-sc-600.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/inter-400.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/inter-500.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/inter-600.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/cormorant-500.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/cormorant-600.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/cormorant-700.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/jetbrains-mono-400.woff2?v=20261213n') format('woff2'); }
-@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/jetbrains-mono-500.woff2?v=20261213n') format('woff2'); }
+@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-serif-sc-400.woff2?v=20261214k') format('woff2'); }
+@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/noto-serif-sc-600.woff2?v=20261214k') format('woff2'); }
+@font-face { font-family: 'Noto Serif SC'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/noto-serif-sc-700.woff2?v=20261214k') format('woff2'); }
+@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-sans-sc-400.woff2?v=20261214k') format('woff2'); }
+@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/noto-sans-sc-500.woff2?v=20261214k') format('woff2'); }
+@font-face { font-family: 'Noto Sans SC'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/noto-sans-sc-700.woff2?v=20261214k') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/jetbrains-mono-400.woff2?v=20261214k') format('woff2'); }
 
 /* ==========================================================================
    V5 Borderless Cinema Darkroom Design System
@@ -39,9 +32,9 @@ html {
   --accent-brass: #d4a857;
   --accent-brass-dim: rgba(212, 168, 87, 0.34);
   --hairline-whisper: rgba(255, 255, 255, 0.065);
-  --font-serif: "Noto Serif SC", "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Noto Sans SC", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans SC", ui-monospace, SFMono-Regular, monospace;
   --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
