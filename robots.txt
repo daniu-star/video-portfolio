@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
+
 Disallow: /视频合集/
 Disallow: /_backup_v1/
-Disallow: /*?v=
+Disallow: /pm-brainstorming-workbench/
 
 Sitemap: https://www.chenjunliang.top/sitemap.xml
