@@ -3,6 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script>
+  /* 路径无关基址：无尾斜杠的子目录（/map-demo）也能正确解析相对资源 */
+  (function(){var p=location.pathname,seg=p.split('/').pop();
+    var d=(seg&&seg.indexOf('.')>=0)?p.slice(0,p.lastIndexOf('/')+1):(p.charAt(p.length-1)==='/'?p:p+'/');
+    var b=document.createElement('base');b.href=d;document.head.appendChild(b);})();
+  </script>
   <meta name="theme-color" content="#050812">
   <title>黔境 · 大国工程志｜贵州超级基础设施 三维 时空地图</title>
   <link rel="stylesheet" href="assets/css/tokens.css">
