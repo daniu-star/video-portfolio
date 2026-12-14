@@ -18,7 +18,6 @@
   const sections = ["products", "workbench", "cinema", "interactive", "profile", "contact"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
-  let navDirty = true;
 
   function updateNav() {
     if (!nav) return;
@@ -36,6 +35,17 @@
       else link.removeAttribute("aria-current");
     });
   }
+
+  // 滚动/尺寸变化只置脏，统一用 rAF 合并，避免每条事件都读 offsetTop 造成强制布局
+  let navRaf = 0;
+  function scheduleNav() {
+    if (navRaf) return;
+    navRaf = requestAnimationFrame(() => {
+      navRaf = 0;
+      updateNav();
+    });
+  }
+  updateNav();
 
   /* --------------------------------------------------- 2. REVEAL (directional) */
   const revealEls = Array.from(document.querySelectorAll(".reveal"));
@@ -358,13 +368,14 @@
   window.addEventListener(
     "scroll",
     () => {
-      navDirty = true;
+      scheduleNav();
       geoDirty = true;
       if (P.active) wake();
     },
     { passive: true }
   );
   window.addEventListener("resize", () => {
+    scheduleNav();
     geoDirty = true;
     if (P.active) wake();
   });
