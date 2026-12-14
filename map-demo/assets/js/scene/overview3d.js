@@ -15,7 +15,7 @@
 
   var UNIT_M = 11.1;              // 1 场景单位 = 11.1 m（两盘同一比例，约 1:9,100）
   var VEX = 1.55;                 // 垂直放大倍数：192² 网格 + 1.55 已足够读出地形起伏，再高会显「切片陡壁」
-  var GAP_UNITS = 620;           // 压缩走廊盘心距（真实 127.5 km 压缩 45×）
+  var GAP_UNITS = 620;           // 压缩走廊盘心距：620×11.1≈6.88 km，真实 127.5 km → 压缩 18.5×
   var BEARING = 272.86;           // FAST → 花江 真实方位角（真北，WGS84 Vincenty）
   var REAL_KM = 127.5;
 
@@ -409,47 +409,58 @@
     /* 侧壁：三段内收 + 径向噪声 → 断口不再是「一刀垂直切片」，而是被剥离的岩体断面。
        内收沿「顶点→台面中心」的径向计算，相邻两段共享顶点时位置一致，因此不会裂缝。 */
     function insAmt(px, pz, band) {
-      var n1 = Math.sin(px * 0.37 + pz * 0.19), n2 = Math.sin(px * 0.11 - pz * 0.29), n3 = Math.cos(px * 0.053 + pz * 0.061);
-      var base = 0.9 + 0.55 * n1 + 0.35 * n2 + 0.30 * n3;
-      if (base < 0.25) base = 0.25;
+      var n1 = Math.sin(px * 0.37 + pz * 0.19);
+      var jitter = 1.0 + 0.07 * n1;                 // ±7% 噪声：有岩面起伏，但不足以让相邻环相交
       var ref = Math.min(wM, dM) * s * 0.5;
-      return base * (band === 0 ? 1.2 : (band === 1 ? ref * 0.045 : ref * 0.085));
+      var base = (band === 0 ? 0.85 : (band === 1 ? ref * 0.030 : ref * 0.055));
+      return base * jitter;
     }
     function ringPoint(px, py, pz, band) {
       var dx = px - cx, dz = pz - cz, dl = Math.hypot(dx, dz) || 1;
       var a = insAmt(px, pz, band);
       return [px - dx / dl * a, py, pz - dz / dl * a];
     }
+    /* 岩缘外翻：顶面边界先向外「剥离」，轮廓因此不再是笔直一刀切 */
+    function outAmt(px, pz) {
+      var n1 = Math.sin(px * 0.21 + pz * 0.33), n2 = Math.cos(px * 0.09 - pz * 0.27);
+      return 0.9 + 1.1 * (0.5 + 0.5 * n1) + 0.7 * (0.5 + 0.5 * n2);
+    }
+    function outPoint(px, py, pz) {
+      var dx = px - cx, dz = pz - cz, dl = Math.hypot(dx, dz) || 1, a = outAmt(px, pz);
+      return [px + dx / dl * a, py - 0.55, pz + dz / dl * a];
+    }
+    // 单层裙边：顶边外翻岩缘 → 底边内收下移（最厚 46 单位）。不做多级内收环，避免环间自交与长条破面。
+    function outAmt(px, pz) {
+      var n1 = Math.sin(px * 0.21 + pz * 0.33), n2 = Math.cos(px * 0.09 - pz * 0.27);
+      return 0.8 + 1.0 * (0.5 + 0.5 * n1) + 0.6 * (0.5 + 0.5 * n2);
+    }
+    var MAXD = 46, INSET = 0.62;
     for (var li = 0; li < lp.length; li++) {
       var kA = lp[li], kB = lp[(li + 1) % lp.length];
       var PA = vAt(kA), PB = vAt(kB);
       var ex = PB[0] - PA[0], ez = PB[2] - PA[2], el = Math.hypot(ex, ez) || 1;
       var ox = ez / el, oz = -ex / el;
       if (ox * (PA[0] - cx) + oz * (PA[2] - cz) < 0) { ox = -ox; oz = -oz; }
-      var yA = PA[1], yB = PB[1];
-      function wp(pp) { wall.push(pp[0], pp[1], pp[2], ox, 0, oz, 0, 0); }
-      var depth = yA - yBase, depthB = yB - yBase;
-      /* 岩缘外翻：顶面边界先向外「剥离」1.5–6 单位（径向噪声），轮廓因此不再是笔直一刀切 */
-      function outAmt(px, pz) {
-        var n1 = Math.sin(px * 0.21 + pz * 0.33), n2 = Math.cos(px * 0.09 - pz * 0.27);
-        return 0.9 + 1.1 * (0.5 + 0.5 * n1) + 0.7 * (0.5 + 0.5 * n2);
+      var nSeg = Math.max(1, Math.ceil(el / (0.055 * Math.min(wM, dM) * s * 0.5)));
+      for (var sg = 0; sg < nSeg; sg++) {
+        var t0 = sg / nSeg, t1 = (sg + 1) / nSeg;
+        var ax = PA[0] + (PB[0] - PA[0]) * t0, ay = PA[1] + (PB[1] - PA[1]) * t0, az = PA[2] + (PB[2] - PA[2]) * t0;
+        var bx = PA[0] + (PB[0] - PA[0]) * t1, by = PA[1] + (PB[1] - PA[1]) * t1, bz = PA[2] + (PB[2] - PA[2]) * t1;
+        var oa = outAmt(ax, az), ob = outAmt(bx, bz);
+        // 顶边：向外剥离，略低于顶面避免 z-fight
+        var tA = [ax + ox * oa, ay - 0.06, az + oz * oa];
+        var tB = [bx + ox * ob, by - 0.06, bz + oz * ob];
+        // 底边：向内收、向下最多 MAXD（按两段中点深度平滑）
+        var dA = Math.min(ay - yBase, MAXD), dB = Math.min(by - yBase, MAXD);
+        var bA = [ax - ox * INSET, ay - dA, az - oz * INSET];
+        var bB = [bx - ox * INSET, by - dB, bz - oz * INSET];
+        wall.push(tA[0], tA[1], tA[2], ox, 0, oz, 0, 0);
+        wall.push(tB[0], tB[1], tB[2], ox, 0, oz, 0, 0);
+        wall.push(bB[0], bB[1], bB[2], ox, 0, oz, 0, 0);
+        wall.push(tA[0], tA[1], tA[2], ox, 0, oz, 0, 0);
+        wall.push(bB[0], bB[1], bB[2], ox, 0, oz, 0, 0);
+        wall.push(bA[0], bA[1], bA[2], ox, 0, oz, 0, 0);
       }
-      function outPoint(px, py, pz) {
-        var dx = px - cx, dz = pz - cz, dl = Math.hypot(dx, dz) || 1, a = outAmt(px, pz);
-        return [px + dx / dl * a, py - 0.55, pz + dz / dl * a];
-      }
-      var levels = [0.0, 0.34, 0.68, 1.0];
-      var prevA = outPoint(PA[0], yA, PA[2]), prevB = outPoint(PB[0], yB, PB[2]);
-      for (var lv = 0; lv < levels.length; lv++) {
-        var f = levels[lv], band = (lv === 0 ? 0 : (lv === 1 ? 1 : 2));
-        var yAa = yA - depth * f, yBa = yB - depthB * f;
-        var cA, cB;
-        if (lv === 0) { cA = [PA[0] - ox * 0.08, PA[1] - 0.02, PA[2] - oz * 0.08]; cB = [PB[0] - ox * 0.08, PB[1] - 0.02, PB[2] - oz * 0.08]; }
-        else { cA = ringPoint(PA[0], yAa, PA[2], band); cB = ringPoint(PB[0], yBa, PB[2], band); }
-        wp(prevA); wp(prevB); wp(cB); wp(prevA); wp(cB); wp(cA);
-        prevA = cA; prevB = cB;
-      }
-      bots.push(prevA, prevB);
     }
     // 封底：中心扇心连到每条底边，闭合但不形成统一深腔
     var cy0 = 1e9;
@@ -815,8 +826,8 @@
       '<div class="v71-ov-head"><b>双站总览</b><span>把两处工程放进同一取景框</span></div>' +
       '<div class="v71-ov-labels"></div>' +
       '<div class="v71-ov-note">' +
-        '<b>127.5 km · 方位 272.9°</b>' +
-        '<span>同一比例 · DEM 方位角已旋正 · 垂直放大 2.5×</span>' +
+        '<b>127.5 km · 方位 272.9°（真北）</b>' +
+        '<span>两块同水平比例 · 3.2 km 窗口 · 走廊压缩 18.5× · 垂直夸张 1.55×</span>' +
         '<span class="v71-ov-credit">DEM Mapzen Terrarium · 影像 Sentinel-2 cloudless by EOX (CC BY 4.0)</span>' +
       '</div><button type="button" class="v71-ov-credit-toggle">出处</button>' +
       '<button type="button" class="v71-ov-exit">返回地图 <kbd>Esc</kbd></button>';
@@ -1178,7 +1189,7 @@
     gl.uniformMatrix4fv(S.u.uVP, false, vp);
     // 单主光：西北 315°、仰角 45°（art 评审指定），补光 = 纸面反照常量
     gl.uniform3fv(S.u.uSun, new Float32Array([-0.50, 0.71, -0.49]));
-    gl.uniform3fv(S.u.uFlat, new Float32Array([0.62, 0.62, 0.60]));
+    gl.uniform3fv(S.u.uFlat, new Float32Array([0.55, 0.55, 0.535]));
     gl.uniform1f(S.u.uFaceFlat, 0.72);
     gl.uniform1f(S.u.uTexSat, 0.42);   // 每块在绘制时按 b.texSat 覆盖
     gl.uniform3fv(S.u.uEye, new Float32Array(eye));
