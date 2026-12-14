@@ -166,7 +166,9 @@ button:focus-visible {
 .hero-stage {
   position: relative;
   width: 100%;
-  min-height: 100vh;
+  min-height: 100vh;   /* 老浏览器回退 */
+  min-height: 100svh;  /* 锁最小视口高度：移动端地址栏收起时 100vh 会变大，
+                          底部对齐的 hero 文字会整体位移，造成 CLS */
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
