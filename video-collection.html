@@ -1,2148 +1,468 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>视频合集 | 陈俊良作品集</title>
-    <meta name="description" content="陈俊良的视频作品合集，展示AI纪录片、AI广告片、游戏视频和实拍纪录片作品">
-    <meta name="keywords" content="陈俊良,视频合集,AI视频,纪录片,广告片">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" type="image/svg+xml">
-    <meta property="og:title" content="视频合集 | 陈俊良作品集">
-    <meta property="og:description" content="陈俊良的视频作品合集，展示AI纪录片、AI广告片、游戏视频和实拍纪录片作品">
-    <meta property="og:url" content="https://www.chenjunliang.top/video-collection.html">
-    <meta property="og:type" content="website">
-    <meta name="twitter:card" content="summary_large_image">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20260613">
-    <link rel="preload" href="script.js?v=20260613" as="script">
-    <style>
-        #orb-canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0;
-        }
-
-        .video-card::before {
-            content: '';
-            position: absolute;
-            inset: -1px;
-            border-radius: 24px;
-            padding: 1px;
-            background: linear-gradient(135deg, rgba(99,102,241,0.4), rgba(168,85,247,0.4), rgba(236,72,153,0.4), rgba(6,182,212,0.3));
-            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-            -webkit-mask-composite: xor;
-            mask-composite: exclude;
-            opacity: 0;
-            transition: opacity 0.4s ease;
-            pointer-events: none;
-            z-index: 1;
-        }
-        .video-card:hover::before {
-            opacity: 1;
-        }
-
-        .video-card::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(99, 102, 241, 0.06), transparent 40%);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
-            z-index: 2;
-        }
-        .video-card:hover::after {
-            opacity: 1;
-        }
-
-        .category-header {
-            padding: 32px 36px;
-            border-radius: 24px;
-            background: var(--glass);
-            border: 1px solid var(--glass-border);
-            backdrop-filter: blur(10px);
-            margin-bottom: 48px;
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            gap: 20px;
-            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .category-header:hover {
-            transform: translateY(-4px);
-            box-shadow:
-                0 20px 50px rgba(99, 102, 241, 0.12),
-                0 8px 30px rgba(99, 102, 241, 0.08);
-        }
-        .category-header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            border-radius: 24px 24px 0 0;
-        }
-        .category-header.cat-documentary::before { background: linear-gradient(90deg, #6366f1, #818cf8, #a5b4fc, #c7d2fe); }
-        .category-header.cat-ads::before { background: linear-gradient(90deg, #06b6d4, #22d3ee, #67e8f9, #a5f3fc); }
-        .category-header.cat-game::before { background: linear-gradient(90deg, #f59e0b, #fbbf24, #fcd34d, #fde68a); }
-        .category-header.cat-real::before { background: linear-gradient(90deg, #ec4899, #f472b6, #f9a8d4, #fbcfe8); }
-        .category-header.cat-documentary { background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(129,140,248,0.05), var(--glass)); }
-        .category-header.cat-ads { background: linear-gradient(135deg, rgba(6,182,212,0.1), rgba(34,211,238,0.05), var(--glass)); }
-        .category-header.cat-game { background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(251,191,36,0.05), var(--glass)); }
-        .category-header.cat-real { background: linear-gradient(135deg, rgba(236,72,153,0.1), rgba(244,114,182,0.05), var(--glass)); }
-
-        .category-header h3 {
-            font-family: 'ZCOOL QingKe HuangYou', 'ZCOOL KuaiLe', cursive;
-            font-size: clamp(1.8rem, 3vw, 2.2rem);
-            font-weight: 400;
-            letter-spacing: 0.06em;
-            color: var(--text);
-            text-shadow: 1px 1px 2px rgba(99, 102, 241, 0.1);
-            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        .category-header h3:hover {
-            transform: scale(1.02);
-            text-shadow: 3px 3px 8px rgba(99, 102, 241, 0.25);
-        }
-        .category-header h3 .category-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: rgba(99, 102, 241, 0.1);
-        }
-        .category-header h3 .category-icon svg {
-            width: 20px;
-            height: 20px;
-            color: var(--accent);
-        }
-
-        @keyframes titleReveal {
-            0% {
-                opacity: 0;
-                transform: translateY(20px);
-                filter: blur(4px);
-            }
-            100% {
-                opacity: 1 !important;
-                transform: translateY(0);
-                filter: blur(0);
-            }
-        }
-        .category-header h3.title-animated {
-            animation: titleReveal 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-            opacity: 1 !important;
-            transform: translateY(0) !important;
-        }
-
-        .category-title {
-            font-family: 'ZCOOL QingKe HuangYou', 'ZCOOL KuaiLe', cursive;
-            font-size: clamp(1.8rem, 3vw, 2.2rem);
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            letter-spacing: 0.06em;
-            font-weight: 400;
-        }
-        .category-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.2);
-        }
-        .category-header:hover .category-icon {
-            transform: scale(1.1) rotate(5deg);
-            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
-        }
-        .category-icon svg { width: 24px; height: 24px; color: #fff; }
-        .cat-documentary .category-icon { background: linear-gradient(135deg, #6366f1, #818cf8); }
-        .cat-ads .category-icon { background: linear-gradient(135deg, #06b6d4, #22d3ee); }
-        .cat-game .category-icon { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
-        .cat-real .category-icon { background: linear-gradient(135deg, #ec4899, #f472b6); }
-
-        .category-desc {
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-            margin-top: 8px;
-            padding-left: 58px;
-            position: relative;
-        }
-        .category-desc::after {
-            content: '';
-            position: absolute;
-            bottom: -4px;
-            left: 58px;
-            width: 60px;
-            height: 2px;
-            border-radius: 1px;
-        }
-        .cat-documentary .category-desc::after { background: linear-gradient(90deg, #6366f1, transparent); }
-        .cat-ads .category-desc::after { background: linear-gradient(90deg, #06b6d4, transparent); }
-        .cat-game .category-desc::after { background: linear-gradient(90deg, #f59e0b, transparent); }
-        .cat-real .category-desc::after { background: linear-gradient(90deg, #ec4899, transparent); }
-
-        .video-category-label.cat-label-documentary { background: rgba(99,102,241,0.12); color: #818cf8; }
-        .video-category-label.cat-label-ads { background: rgba(6,182,212,0.12); color: #22d3ee; }
-        .video-category-label.cat-label-game { background: rgba(245,158,11,0.12); color: #fbbf24; }
-        .video-category-label.cat-label-real { background: rgba(236,72,153,0.12); color: #f472b6; }
-
-        .category-separator {
-            height: 1px;
-            background: linear-gradient(90deg, transparent, var(--border), transparent);
-            margin: 48px 0;
-            position: relative;
-        }
-        .category-separator::after {
-            content: '';
-            position: absolute;
-            top: -3px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-        }
-        .category-separator.sep-documentary::after { background: #6366f1; box-shadow: 0 0 10px rgba(99,102,241,0.4); }
-        .category-separator.sep-ads::after { background: #06b6d4; box-shadow: 0 0 10px rgba(6,182,212,0.4); }
-        .category-separator.sep-game::after { background: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,0.4); }
-        .category-separator.sep-real::after { background: #ec4899; box-shadow: 0 0 10px rgba(236,72,153,0.4); }
-
-        .back-to-top {
-            position: fixed;
-            bottom: 32px;
-            right: 32px;
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            border: 1px solid var(--border);
-            background: var(--glass);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            cursor: pointer;
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 998;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(16px);
-            transition: opacity 0.3s, visibility 0.3s, transform 0.3s, background var(--transition), border-color var(--transition);
-        }
-        .back-to-top.visible {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-        .back-to-top:hover {
-            border-color: var(--accent);
-            background: var(--surface-hover);
-            color: var(--accent);
-        }
-
-        /* N-12: 侧边分类导航 */
-        .side-nav {
-            position: fixed;
-            right: 24px;
-            top: 50%;
-            transform: translateY(-50%);
-            z-index: 997;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .side-nav-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.2);
-            border: 1px solid rgba(255,255,255,0.15);
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
-        }
-        .side-nav-dot:hover {
-            background: rgba(255,255,255,0.4);
-            transform: scale(1.3);
-        }
-        .side-nav-dot.active {
-            background: #6366f1;
-            border-color: #818cf8;
-            box-shadow: 0 0 12px rgba(99,102,241,0.5);
-            transform: scale(1.2);
-        }
-        .side-nav-label {
-            position: absolute;
-            right: 20px;
-            top: 50%;
-            transform: translateY(-50%);
-            white-space: nowrap;
-            font-family: 'Noto Serif SC', 'Microsoft YaHei', serif;
-            font-size: 0.7rem;
-            color: rgba(255,255,255,0);
-            letter-spacing: 0.1em;
-            transition: all 0.3s ease;
-            pointer-events: none;
-            padding-right: 8px;
-        }
-        .side-nav-dot:hover .side-nav-label,
-        .side-nav-dot.active .side-nav-label {
-            color: rgba(255,255,255,0.7);
-        }
-        @media (max-width: 768px) {
-            .side-nav {
-                right: 12px;
-                gap: 6px;
-            }
-            .side-nav-dot {
-                width: 8px;
-                height: 8px;
-            }
-            .side-nav-label {
-                display: none;
-            }
-        }
-    /* ========== 视频合集核心样式（补充） ========== */
-        .hidden {
-            display: none !important;
-        }
-
-        .video-category-section {
-            margin-bottom: 80px;
-            position: relative;
-            z-index: 1;
-        }
-
-        .video-gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-            gap: 32px;
-            position: relative;
-            z-index: 1;
-        }
-
-        @media (max-width: 768px) {
-            .video-gallery {
-                grid-template-columns: 1fr !important;
-            }
-        }
-
-        .video-card {
-            position: relative;
-            border-radius: 24px;
-            background: rgba(15, 15, 25, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            overflow: hidden;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            z-index: 1;
-        }
-
-        .video-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-        }
-
-        .video-wrapper {
-            position: relative;
-            overflow: hidden;
-            max-width: 100%;
-            aspect-ratio: 16 / 9;
-            background: #000;
-        }
-
-        .video-wrapper video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .video-overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, 0.35);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            cursor: pointer;
-            z-index: 3;
-        }
-
-        .video-card:hover .video-overlay {
-            opacity: 1;
-        }
-
-        .video-overlay.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .play-btn {
-            width: 64px;
-            height: 64px;
-            border-radius: 50%;
-            background: rgba(99, 102, 241, 0.85);
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            backdrop-filter: blur(8px);
-        }
-
-        .play-btn:hover {
-            background: rgba(129, 140, 248, 0.95);
-            transform: scale(1.1);
-            box-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
-        }
-
-        .play-btn svg {
-            width: 24px;
-            height: 24px;
-            color: #fff;
-            margin-left: 3px;
-        }
-
-        .video-loading {
-            position: absolute;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            background: rgba(0, 0, 0, 0.7);
-            z-index: 4;
-            gap: 16px;
-        }
-
-        .video-loading.active {
-            display: flex;
-        }
-
-        .video-loading-spinner {
-            width: 40px;
-            height: 40px;
-            border: 3px solid rgba(255, 255, 255, 0.15);
-            border-top-color: #6366f1;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        .video-loading-progress-bar {
-            width: 200px;
-            height: 3px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 2px;
-            overflow: hidden;
-        }
-
-        .video-loading-progress-bar::after {
-            content: '';
-            display: block;
-            height: 100%;
-            width: 60%;
-            background: linear-gradient(90deg, #6366f1, #a855f7);
-            border-radius: 2px;
-            animation: loading-progress 1.5s ease-in-out infinite;
-        }
-
-        @keyframes loading-progress {
-            0% { width: 20%; }
-            50% { width: 80%; }
-            100% { width: 20%; }
-        }
-
-        .video-loading-percent {
-            font-family: 'Noto Serif SC', serif;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.5);
-            letter-spacing: 0.05em;
-        }
-
-        .video-error {
-            position: absolute;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            background: rgba(0, 0, 0, 0.75);
-            z-index: 4;
-            gap: 12px;
-        }
-
-        .video-error.active {
-            display: flex;
-        }
-
-        .video-error svg {
-            width: 32px;
-            height: 32px;
-            color: rgba(239, 68, 68, 0.8);
-        }
-
-        .video-error p {
-            font-family: 'Noto Serif SC', serif;
-            font-size: 0.8rem;
-            color: rgba(255, 255, 255, 0.5);
-            letter-spacing: 0.05em;
-        }
-
-        .video-error .retry-btn {
-            padding: 8px 20px;
-            border: 1px solid rgba(239, 68, 68, 0.3);
-            border-radius: 20px;
-            background: transparent;
-            color: rgba(239, 68, 68, 0.8);
-            font-family: 'Noto Serif SC', serif;
-            font-size: 0.75rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            letter-spacing: 0.05em;
-        }
-
-        .video-error .retry-btn:hover {
-            background: rgba(239, 68, 68, 0.1);
-            border-color: rgba(239, 68, 68, 0.6);
-        }
-
-        .video-info {
-            padding: 20px;
-            position: relative;
-            z-index: 2;
-        }
-
-        .video-info h3 {
-            font-family: 'ZCOOL QingKe HuangYou', 'Noto Serif SC', serif;
-            font-size: 1.05rem;
-            color: #fff;
-            margin-bottom: 6px;
-            letter-spacing: 0.05em;
-        }
-
-        .video-description {
-            font-family: 'Noto Serif SC', serif;
-            font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.4);
-            line-height: 1.7;
-            letter-spacing: 0.04em;
-        }
-    </style>
-    <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer></script>
-
-    <script src="script.js?v=20260613" defer></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>影像目录 · 陈俊良作品集</title>
+  <meta name="description" content="陈俊良影像目录：两部 AIGC 纪录片、七支商业广告、七段游戏 AI 影像与三段实拍纪录片，共十九部，含分辨率与时长规格。" />
+  <link rel="canonical" href="https://www.chenjunliang.top/video-collection.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="陈俊良 · 作品集" />
+  <meta property="og:title" content="影像目录 · 陈俊良作品集" />
+  <meta property="og:description" content="两部 AIGC 纪录片、七支商业广告、七段游戏 AI 影像与三段实拍纪录片，共十九部。" />
+  <meta property="og:url" content="https://www.chenjunliang.top/video-collection.html" />
+  <meta property="og:image" content="https://www.chenjunliang.top/assets/og-cover.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#05070c" />
+  <link rel="preload" href="fonts/noto-serif-sc-500.woff2?v=20261213n" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/noto-sans-sc-400.woff2?v=20261213n" as="font" type="font/woff2" crossorigin />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" href="assets/favicon.svg" />
+    <script>document.documentElement.className+=" js";</script>
+  <link rel="stylesheet" href="style.css?v=20261214g" />
 </head>
-<body class="scrollable">
-    <nav class="navbar" id="navbar">
-        <div class="nav-container">
-            <a href="index.html" class="logo">陈俊良</a>
-            <div class="nav-links" id="navLinks">
-                <a href="index.html" aria-label="返回首页">首页</a>
-                <a href="#documentary" class="active" aria-label="跳转到AI纪录片">AI纪录片</a>
-                <a href="#ads" aria-label="跳转到AI广告片">AI广告片</a>
-                <a href="#game" aria-label="跳转到长AI游戏视频">长AI游戏视频</a>
-                <a href="#real-documentary" aria-label="跳转到实拍纪录片">实拍纪录片</a>
-            </div>
-            <button class="theme-toggle" id="themeToggle" aria-label="切换深色/浅色模式" title="切换深色/浅色模式">
-                <span class="theme-toggle-track">
-                    <span class="theme-toggle-icons">
-                        <svg class="theme-toggle-icon theme-toggle-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-                        </svg>
-                        <svg class="theme-toggle-icon theme-toggle-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                        </svg>
-                    </span>
-                    <span class="theme-toggle-thumb"></span>
-                </span>
-            </button>
-            <div class="hamburger" id="hamburger">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-        </div>
-    </nav>
+<body id="top">
 
-    <div class="mobile-menu" id="mobileMenu">
-        <a href="index.html" data-nav aria-label="返回首页">首页</a>
-        <a href="#documentary" data-nav aria-label="跳转到AI纪录片">AI纪录片</a>
-        <a href="#ads" data-nav aria-label="跳转到AI广告片">AI广告片</a>
-        <a href="#game" data-nav aria-label="跳转到长AI游戏视频">长AI游戏视频</a>
-        <a href="#real-documentary" data-nav aria-label="跳转到实拍纪录片">实拍纪录片</a>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="film-grain-layer" aria-hidden="true"></div>
+  <div class="key-light" id="key-light" aria-hidden="true"></div>
+  <div class="reticle" id="reticle" aria-hidden="true" data-state="default">
+    <span class="reticle-frame"><i class="reticle-corner"></i><i class="reticle-corner"></i></span>
+    <span class="reticle-dot"></span>
+    <span class="reticle-label" id="reticle-label" data-on="0"><span class="rl-idx"></span><span class="rl-text"></span></span>
+  </div>
+
+  <header class="site-nav" id="site-nav">
+    <a class="nav-brand magnet" href="index.html">
+      <span class="nav-brand-cn">陈俊良</span>
+      <span class="nav-brand-en">CHEN JUNLIANG</span>
+    </a>
+    <nav class="nav-menu" aria-label="主导航">
+      <a class="nav-item" href="index.html#products">产品实践</a>
+      <a class="nav-item" href="index.html#cinema">AI 纪录片</a>
+      <a class="nav-item" href="index.html#interactive">三维与游戏</a>
+      <a class="nav-item" href="index.html#profile">学术与履历</a>
+      <a class="nav-item" href="index.html#contact">联络</a>
+      <div class="nav-more">
+        <button class="nav-item nav-more-trigger" type="button"
+                aria-expanded="false" aria-haspopup="menu" aria-controls="nav-more-panel">
+          更多<span class="nav-more-caret" aria-hidden="true"></span>
+        </button>
+        <div class="nav-more-panel" id="nav-more-panel" role="group" aria-label="更多入口">
+          <a class="nav-more-item" href="index.html">返回首页<span class="nmi-meta">HOME</span></a>
+          <a class="nav-more-item" href="contact.html">完整联络与洽谈表单<span class="nmi-meta">CONTACT</span></a>
+          <a class="nav-more-item" href="https://github.com/daniu-star" target="_blank" rel="noopener">
+            GitHub 全部开源仓库<span class="nmi-meta">22 REPOS</span>
+          </a>
+          <a class="nav-more-item" href="#top" data-to-top>回到片头<span class="nmi-meta">TOP</span></a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+
+  <section class="exhibition-section tone-obsidian" id="catalog">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">影像目录 · 19 FILMS</span>
+      <h2 class="section-h2">十九部影像</h2>
+      <p class="section-note">两部 AIGC 纪录片完片放映，七支商业广告、七段游戏叙事与三段实拍纪录片以胶片目录陈列，点击任一帧进入播放。</p>
+    </header>
+    <div class="catalog-ledger reveal">
+      <div class="catalog-ledger-item"><span class="catalog-ledger-key">纪录片</span><span class="catalog-ledger-val">2</span><span class="catalog-ledger-sub">09:40 / 05:36</span></div>
+      <div class="catalog-ledger-item"><span class="catalog-ledger-key">商业广告</span><span class="catalog-ledger-val">7</span><span class="catalog-ledger-sub">10.0 — 22.5s</span></div>
+      <div class="catalog-ledger-item"><span class="catalog-ledger-key">游戏影像</span><span class="catalog-ledger-val">7</span><span class="catalog-ledger-sub">24.2 — 59.4s</span></div>
+      <div class="catalog-ledger-item"><span class="catalog-ledger-key">实拍记录</span><span class="catalog-ledger-val">3</span><span class="catalog-ledger-sub">03:14 — 09:41</span></div>
+    </div>
+  </section>
+
+  <section class="exhibition-section tone-indigo" id="docs">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">REEL 01 — 02 · 完整放映</span>
+      <h2 class="section-h2">AI 纪录片</h2>
+      <p class="section-note">两部成片，长序列生成下的人物身份漂移与画面闪烁均已逐镜修正。</p>
+    </header>
+    <div class="cinema-showcase">
+      <article class="film-stage reveal">
+        <div class="cinema-player-wrap" data-cursor-name="《沁园春 · 雪》" data-cursor-idx="REEL 01">
+          <video class="cinema-video" id="video-documentary-2" preload="metadata" playsinline
+                 poster="assets/v4/doc2-xue-scope.webp?v=20261213c" src="视频合集/documentary-2.mp4"></video>
+          <div class="cinema-play-overlay" data-video-target="video-documentary-2">
+            <button class="cinema-play-btn magnet" type="button" aria-label="播放《沁园春 · 雪》">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="film-meta">
+          <span class="film-duration">REEL 01 · AI DOCUMENTARY · 05:36</span>
+          <h3 class="film-h3">《沁园春 · 雪》</h3>
+          <p class="film-synopsis">高色温冷光叠侧逆光，航拍大全景横移，东方写意风舒缓延展</p>
+          <div class="catalog-spec"><span>960×544 横幅</span><span>05:36</span><span>17.9 MB</span></div>
+        </div>
+      </article>
+      <article class="film-stage reversed reveal">
+        <div class="film-meta">
+          <span class="film-duration">REEL 02 · AI DOCUMENTARY · 09:40</span>
+          <h3 class="film-h3">《何以为家》</h3>
+          <p class="film-synopsis">低色温暖调柔光叠逆光剪影，固定长镜头推拉递进，留白舒缓叙事</p>
+          <div class="catalog-spec"><span>960×544 横幅</span><span>09:40</span><span>26.0 MB</span></div>
+        </div>
+        <div class="cinema-player-wrap" data-cursor-name="《何以为家》" data-cursor-idx="REEL 02">
+          <video class="cinema-video" id="video-documentary-1" preload="metadata" playsinline
+                 poster="assets/v4/doc1-home-scope.webp?v=20261213c" src="视频合集/documentary-1.mp4"></video>
+          <div class="cinema-play-overlay" data-video-target="video-documentary-1">
+            <button class="cinema-play-btn magnet" type="button" aria-label="播放《何以为家》">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="exhibition-section tone-slate" id="ads">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">REEL 03 — 09 · 商业广告</span>
+      <h2 class="section-h2">七支广告片</h2>
+      <p class="section-note">竖屏与横屏混排，从十秒单品到二十二秒品牌短片。</p>
+    </header>
+    <div class="catalog-grid">
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="爆炸盐 · 炸掉所有烦恼" data-cursor-idx="00:19"
+                 data-clip-src="视频合集/ads-1.mp4" data-clip-title="爆炸盐 · 炸掉所有烦恼">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-ads-1.webp?v=20261213h" alt="爆炸盐 · 炸掉所有烦恼 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">商业广告</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>爆炸盐 · 炸掉所有烦恼</h3>
+            <p>高对比硬光加闪光，快速推拉微距特写，科技爆破风毫秒级快切</p>
+            <div class="catalog-spec"><span>00:19</span><span>2160×2880 竖幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="沐萌美 · 油污跑光亮晶晶" data-cursor-idx="00:22"
+                 data-clip-src="视频合集/ads-2.mp4" data-clip-title="沐萌美 · 油污跑光亮晶晶">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-ads-2.webp?v=20261213h" alt="沐萌美 · 油污跑光亮晶晶 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">商业广告</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>沐萌美 · 油污跑光亮晶晶</h3>
+            <p>高调柔光配自然侧光，旋转环绕浅景深特写，清新生活风轻快律动</p>
+            <div class="catalog-spec"><span>00:22</span><span>2160×2880 竖幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="一滴浓 · 一身净" data-cursor-idx="00:18"
+                 data-clip-src="视频合集/ads-3.mp4" data-clip-title="一滴浓 · 一身净">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-ads-3.webp?v=20261213h" alt="一滴浓 · 一身净 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">商业广告</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>一滴浓 · 一身净</h3>
+            <p>动态侧光配逆光轮廓光，跟拍结合升格慢动作，运动活力风快慢交替</p>
+            <div class="catalog-spec"><span>00:18</span><span>3840×2160 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="油污净 · 秒除污" data-cursor-idx="00:18"
+                 data-clip-src="视频合集/ads-4.mp4" data-clip-title="油污净 · 秒除污">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-ads-4.webp?v=20261213h" alt="油污净 · 秒除污 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">商业广告</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>油污净 · 秒除污</h3>
+            <p>冷灰转暖白高调侧光，微距特写结合分屏跳切，两拍式快切秒除污渍</p>
+            <div class="catalog-spec"><span>00:18</span><span>3840×2160 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="AD钙 · 儿时科幻梦" data-cursor-idx="00:10"
+                 data-clip-src="视频合集/ads-5.mp4" data-clip-title="AD钙 · 儿时科幻梦">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-ads-5.webp?v=20261213h" alt="AD钙 · 儿时科幻梦 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">商业广告</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>AD钙 · 儿时科幻梦</h3>
+            <p>霓虹冷光交织暖柔光，仰拍广角跳跃微距特写，童趣科幻风跳跃快切</p>
+            <div class="catalog-spec"><span>00:10</span><span>1280×720 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="陪你酸酸甜甜" data-cursor-idx="00:10"
+                 data-clip-src="视频合集/ads-6.mp4" data-clip-title="陪你酸酸甜甜">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-ads-6.webp?v=20261213h" alt="陪你酸酸甜甜 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">商业广告</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>陪你酸酸甜甜</h3>
+            <p>暖调逆光加柔焦光晕，浅景深特写缓慢摇移，温馨治愈风温柔舒缓</p>
+            <div class="catalog-spec"><span>00:10</span><span>720×1280 竖幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="东方美学 · 飘逸灵动" data-cursor-idx="00:10"
+                 data-clip-src="视频合集/ads-7.mp4" data-clip-title="东方美学 · 飘逸灵动">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-ads-7.webp?v=20261213h" alt="东方美学 · 飘逸灵动 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">商业广告</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>东方美学 · 飘逸灵动</h3>
+            <p>柔光漫射配滤光水波纹，慢动作推镜头全景近景切换，优雅灵动流转</p>
+            <div class="catalog-spec"><span>00:10</span><span>720×1280 竖幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+    </div>
+  </section>
+
+  <section class="exhibition-section tone-darkroom" id="games">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">REEL 10 — 16 · 游戏叙事</span>
+      <h2 class="section-h2">七段游戏 AI 影像</h2>
+      <p class="section-note">以三角洲行动为原型的委托创作：多元素、冲突化、剧情化、真人化与生活化五条引流路径，加一段短剧化试验。</p>
+    </header>
+    <div class="catalog-grid">
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="三角洲委托 · 多元素引流" data-cursor-idx="00:31"
+                 data-clip-src="视频合集/game-1.mp4" data-clip-title="三角洲委托 · 多元素引流">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-game-1.webp?v=20261213h" alt="三角洲委托 · 多元素引流 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">AI 游戏影像</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>三角洲委托 · 多元素引流</h3>
+            <p>多光源冷暖交替伴体积光，航拍跟拍特写多视角切换，奇幻混搭风</p>
+            <div class="catalog-spec"><span>00:31</span><span>1280×720 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="三角洲委托 · 冲突化引流" data-cursor-idx="00:34"
+                 data-clip-src="视频合集/game-2.mp4" data-clip-title="三角洲委托 · 冲突化引流">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-game-2.webp?v=20261213h" alt="三角洲委托 · 冲突化引流 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">AI 游戏影像</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>三角洲委托 · 冲突化引流</h3>
+            <p>高对比硬光加频闪，手持晃动推拉伴机甲急速切换，硬核科幻快切</p>
+            <div class="catalog-spec"><span>00:34</span><span>1280×720 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="三角洲委托 · 剧情化引流" data-cursor-idx="00:24"
+                 data-clip-src="视频合集/game-3.mp4" data-clip-title="三角洲委托 · 剧情化引流">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-game-3.webp?v=20261213h" alt="三角洲委托 · 剧情化引流 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">AI 游戏影像</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>三角洲委托 · 剧情化引流</h3>
+            <p>低调暗调配局部点光源，缓慢推近收缩视野，暗黑哥特风压抑缓起</p>
+            <div class="catalog-spec"><span>00:24</span><span>1280×720 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="三角洲委托 · 洛克王国 × 三角洲" data-cursor-idx="00:59"
+                 data-clip-src="视频合集/game-4.mp4" data-clip-title="三角洲委托 · 洛克王国 × 三角洲">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-game-4.webp?v=20261213h" alt="三角洲委托 · 洛克王国 × 三角洲 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">AI 游戏影像</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>三角洲委托 · 洛克王国 × 三角洲</h3>
+            <p>自然光点缀魔幻体积光，大全景横移接冲突快切，开放世界双IP叙事</p>
+            <div class="catalog-spec"><span>00:59</span><span>1280×720 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="三角洲委托 · 真人化仿真叙事" data-cursor-idx="00:39"
+                 data-clip-src="视频合集/game-5.mp4" data-clip-title="三角洲委托 · 真人化仿真叙事">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-game-5.webp?v=20261213h" alt="三角洲委托 · 真人化仿真叙事 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">AI 游戏影像</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>三角洲委托 · 真人化仿真叙事</h3>
+            <p>仿真自然环境光无人工痕迹，肩扛跟拍中近景微晃，伪纪实沉浸推进</p>
+            <div class="catalog-spec"><span>00:39</span><span>1280×704 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="三角洲委托 · 生活化叙事引流" data-cursor-idx="00:27"
+                 data-clip-src="视频合集/game-6.mp4" data-clip-title="三角洲委托 · 生活化叙事引流">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-game-6.webp?v=20261213h" alt="三角洲委托 · 生活化叙事引流 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">AI 游戏影像</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>三角洲委托 · 生活化叙事引流</h3>
+            <p>灰调漫射光叠低色温微暖光，固定镜头缓慢横移，末日写实风沉重缓慢</p>
+            <div class="catalog-spec"><span>00:27</span><span>406×720 竖幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="短剧化 AI 视频" data-cursor-idx="00:36"
+                 data-clip-src="视频合集/game-7.mp4" data-clip-title="短剧化 AI 视频">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-game-7.webp?v=20261213h" alt="短剧化 AI 视频 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">AI 游戏影像</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>短剧化 AI 视频</h3>
+            <p>侧逆光对立烛光冷月，升格慢动作接对攻快切，东方武侠风动静交替</p>
+            <div class="catalog-spec"><span>00:36</span><span>1280×704 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+    </div>
+  </section>
+
+  <section class="exhibition-section tone-obsidian" id="reals">
+    <header class="section-head reveal">
+      <span class="section-eyebrow">REEL 17 — 19 · 实拍记录</span>
+      <h2 class="section-h2">三段实拍纪录片</h2>
+      <p class="section-note">民族节庆、县域电商与青年群像，均为实地跟拍完成。</p>
+    </header>
+    <div class="catalog-grid">
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="广西三月三" data-cursor-idx="03:14"
+                 data-clip-src="视频合集/real-1.mp4" data-clip-title="广西三月三">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-real-1.webp?v=20261213h" alt="广西三月三 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">实拍纪录片</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>广西三月三</h3>
+            <p>日光暖调配逆光剪影烛光，纪实跟拍全景特写递进，民族纪实节庆律动　广西日报年度最佳宣传片 · 自治区党委宣传部表彰</p>
+            <div class="catalog-spec"><span>03:14</span><span>1280×720 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="东兴电商宣传" data-cursor-idx="08:07"
+                 data-clip-src="视频合集/real-2.mp4" data-clip-title="东兴电商宣传">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-real-2.webp?v=20261213h" alt="东兴电商宣传 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">实拍纪录片</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>东兴电商宣传</h3>
+            <p>室内暖光配室外自然光，采访固定镜头结合动态跟拍，现代纪实稳健推进</p>
+            <div class="catalog-spec"><span>08:07</span><span>960×544 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
+        <article class="catalog-card tilt spot-media reveal" tabindex="0" role="button"
+                 data-cursor-name="五四青年节" data-cursor-idx="09:41"
+                 data-clip-src="视频合集/real-3.mp4" data-clip-title="五四青年节">
+          <div class="catalog-thumb-wrap">
+            <img class="catalog-thumb" src="assets/v4/film-real-3.webp?v=20261213h" alt="五四青年节 海报画面" loading="lazy" width="640" height="400" />
+            <span class="catalog-kind">实拍纪录片</span>
+            <span class="catalog-play" aria-hidden="true"><span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19" /></svg>
+            </span></span>
+          </div>
+          <div class="catalog-copy">
+            <h3>五四青年节</h3>
+            <p>明亮自然光配逆光光晕，动态跟拍叠升格慢动作，青春纪实风明快昂扬</p>
+            <div class="catalog-spec"><span>09:41</span><span>1280×720 横幅</span><span>.MP4</span></div>
+          </div>
+        </article>
     </div>
 
-    <section class="hero" id="hero">
-        <canvas id="orb-canvas"></canvas>
-        <div class="hero-content">
-            <div class="hero-badge animate-on-scroll">视频作品合集</div>
-            <h1 class="hero-title animate-on-scroll">
-                <span class="gradient-text">视频合集</span>
-            </h1>
-            <p class="hero-subtitle animate-on-scroll">AI纪录片 · AI广告片 · 游戏视频 · 实拍纪录片</p>
-            <div class="hero-tags animate-on-scroll">
-                <span class="tag-aigc">AIGC</span>
-                <span class="tag-fullstack">创意视频</span>
-                <span class="tag-rag">纪录片</span>
-                <span class="tag-data">广告片</span>
-            </div>
-            <p class="hero-desc animate-on-scroll">探索AI生成视频与创意内容的无限可能</p>
-            <div class="hero-cta animate-on-scroll">
-                <a href="#documentary" class="cta-primary">浏览作品</a>
-                <a href="index.html" class="cta-secondary">返回首页</a>
-            </div>
+    <footer class="contact-strip reveal" id="contact">
+      <div class="contact-items">
+        <div class="contact-pair">
+          <span class="contact-key">EMAIL</span>
+          <a class="contact-val" href="mailto:1306737664@qq.com">1306737664@qq.com</a>
         </div>
-        <div class="scroll-indicator">
-            <span>向下滚动</span>
-            <div class="scroll-arrow"></div>
+        <div class="contact-pair">
+          <span class="contact-key">WEBSITE</span>
+          <a class="contact-val" href="https://www.chenjunliang.top" target="_blank" rel="noopener">www.chenjunliang.top</a>
         </div>
-    </section>
-
-    <section id="videos" class="videos-section">
-        <div class="container">
-
-            <div id="documentary" class="video-category-section animate-on-scroll">
-                <div class="category-header cat-documentary">
-                    <h3 class="category-title">
-                        <span class="category-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="10"/>
-                                <polygon points="10 8 16 12 10 16 10 8"/>
-                            </svg>
-                        </span>
-                        AI纪录片
-                    </h3>
-                    <p class="category-desc">探讨AI时代人类与技术的共生关系，通过纪录片形式展现人工智能对现代社会的影响</p>
-                </div>
-                <div class="video-gallery" style="grid-template-columns:1fr">
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/AI纪录片《何以为家》.mp4" poster="视频合集/posters/AI纪录片《何以为家》.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-documentary">纪录片</span>
-                            <h3>AI纪录片《何以为家》</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">低色温暖调柔光为主，逆光剪影强化身份迷失的视觉隐喻，局部硬光打亮面部制造明暗割裂</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">固定长镜头保持纪实凝视感，缓慢推拉引导沉浸，全景→中景→特写递进构建情感压迫</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">纪实人文风，诗意留白叙事，弱化旁白依赖视觉情绪传递</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">沉稳舒缓，留白与沉默交替推进，情绪在压抑与释放间缓慢蓄力</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/AI纪录片《沁园春·雪》.mp4" poster="视频合集/posters/AI纪录片《沁园春·雪》.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-documentary">纪录片</span>
-                            <h3>AI纪录片《沁园春·雪》</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">高色温冷调漫射光营造雪域苍茫，侧逆光勾勒山脊轮廓，晨昏金光穿插制造冷暖转折</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">航拍大全景开篇建立山河格局，缓慢横移展现纵深，景别递进对应诗词起承转合</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">史诗诗意风，东方写意美学，视觉节奏对仗诗词韵律</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">宏大舒缓，气势铺陈与意境留白交替，长镜头延展空间感</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="category-separator sep-documentary"></div>
-
-            <div id="ads" class="video-category-section animate-on-scroll">
-                <div class="category-header cat-ads">
-                    <h3 class="category-title">
-                        <span class="category-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                                <path d="M9 9l6 6M15 9l-6 6"/>
-                            </svg>
-                        </span>
-                        AI广告片
-                    </h3>
-                    <p class="category-desc">品牌商业广告创意视频，展示产品特性与品牌价值</p>
-                </div>
-                <div class="video-gallery video-gallery-ads">
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/广告片1.mp4" poster="视频合集/posters/广告片1.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-ads">广告作品</span>
-                            <h3>爆炸盐，炸掉所有烦恼</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">高对比硬光制造爆破质感，瞬间强闪光效模拟爆炸冲击，冷白主光+暗部压深强化科技冷峻感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">快速推拉+微距特写捕捉颗粒飞溅，全景与极近特写间跳切，以视觉震荡传递"炸裂"概念</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">科技爆破风，以爆炸视觉隐喻情绪释放，高饱和冷色调构建品牌科技感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">爆裂快切，毫秒级闪帧制造冲击峰值，静→爆→静三段式节奏强化记忆点</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/广告片2.mp4" poster="视频合集/posters/广告片2.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-ads">广告作品</span>
-                            <h3>沐萌美，油污跑光亮晶晶</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">高调柔光营造清透质感，自然侧光勾勒产品光泽，过曝高光区暗示洁净效果</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">中景生活场景→特写产品细节递进，旋转环绕展示去污过程，浅景深聚焦清洁瞬间</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">清新生活风，明快视觉调性，以干净画面语言呼应产品功能诉求</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">轻快律动，问题→解决短促切换，结尾定格亮洁画面强化品牌印象</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/广告片3.mp4" poster="视频合集/posters/广告片3.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-ads">广告作品</span>
-                            <h3>一滴浓，一身净</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">动态侧光勾勒运动肌肉线条，逆光轮廓光强化身体张力，冷暖光交替映射状态转换</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">跟拍捕捉运动轨迹，升格慢动作放大力量瞬间，全身→局部快速切换传递活力</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">运动活力风，力量美学，高对比高饱和视觉强化品牌能量感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">快慢交替，慢动作蓄力→正常速度释放，爆发节奏驱动情绪攀升</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/广告片4.mp4" poster="视频合集/posters/广告片4.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-ads">广告作品</span>
-                            <h3>油污净，秒除污</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">去污前冷灰低调→去污后暖白高调，色温转换直映清洁效果，侧光打亮洁净表面</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">微距特写污渍细节→中景展示清洁过程，对比构图左右分屏或前后跳切</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">功能演示风，视觉对比为核心策略，干净利落画面语言呼应"秒除"诉求</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">干脆利落，问题→解决两拍式快切，零冗余节奏传递高效去污产品力</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/广告片5.mp4" poster="视频合集/posters/广告片5.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-ads">广告作品</span>
-                            <h3>AD钙，用心包裹儿时科幻梦</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">霓虹冷光与暖调柔光交织营造科幻梦境质感，光晕漫射柔化边缘，低角度光打亮产品制造童话光环</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">仰拍广角营造儿童仰望视角，微距捕捉产品细节，奇幻大场景与产品特写间跳跃</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">童趣科幻风，梦幻视觉包裹产品，以想象力叙事替代功能说教</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">奇幻跳跃，场景快速切换模拟儿童注意力节奏，惊喜感持续输出</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/广告片6.mp4" poster="视频合集/posters/广告片6.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-ads">广告作品</span>
-                            <h3>陪你酸酸甜甜，陪你可可爱爱</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">暖调逆光营造柔美轮廓，柔焦光晕包裹画面，自然散射光制造温馨氛围，高光微过曝传递甜蜜感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">浅景深特写聚焦表情与产品，缓慢摇移跟随情感流动，中近景为主保持亲密感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">温馨治愈风，柔美视觉调性，以陪伴感叙事替代产品推销</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">温柔舒缓，情感递进如呼吸般自然，甜蜜与可爱情绪交替流淌</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/广告片7.mp4" poster="视频合集/posters/广告片7.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-ads">广告作品</span>
-                            <h3>东方美学，飘逸灵动</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">柔光漫射营造梦幻氛围，彩色滤光片创造艺术感光影，水波纹反射增添灵动质感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">慢动作捕捉飘逸动感，推镜头聚焦设计亮点，全景展现造型→中景展示搭配→近景捕捉面料质感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">东方时尚风，融合美学，以飘逸视觉语言传递品牌艺术调性</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">优雅灵动，场景流转如丝般顺滑，艺术感与商业感平衡推进</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="category-separator sep-ads"></div>
-
-            <div id="game" class="video-category-section animate-on-scroll">
-                <div class="category-header cat-game">
-                    <h3 class="category-title">
-                        <span class="category-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="2" y="6" width="20" height="12" rx="2"/>
-                                <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>
-                            </svg>
-                        </span>
-                        长AI游戏视频
-                    </h3>
-                    <p class="category-desc">AI生成的游戏场景与角色互动视频，展示游戏世界观</p>
-                </div>
-                <div class="video-gallery video-gallery-game">
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/长游戏AI视频1.mp4" poster="视频合集/posters/长游戏AI视频1.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-game">游戏AI</span>
-                            <h3>三角洲委托——多元素引流</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">多光源混合打光，冷暖交替营造奇幻层次感，体积光穿透雾气制造空间纵深</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">航拍→跟拍→特写多视角快速切换，景别跳变串联多元游戏元素，横移展现场景广度</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">奇幻混搭风，多元视觉元素密集输出，以丰富度吸引不同玩家群体</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">快慢交错，元素轮番呈现保持新鲜感，信息密度高但不杂乱</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/长游戏AI视频2.mp4" poster="视频合集/posters/长游戏AI视频2.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-game">游戏AI</span>
-                            <h3>三角洲委托——冲突化引流</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">高对比硬光强化金属质感，频闪光效模拟战场爆炸，冷蓝主调+橙红爆炸光制造冲突色温对撞</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">手持晃动制造临场冲击，快速推拉捕捉战斗瞬间，远景战场与近景机甲间急速切换</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">硬核科幻风，冲突美学，以对抗张力驱动观看欲</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">急促快切，战斗节奏持续高压，爆炸闪帧制造视觉峰值</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/长游戏AI视频3.mp4" poster="视频合集/posters/长游戏AI视频3.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-game">游戏AI</span>
-                            <h3>三角洲委托——剧情化引流</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">低调暗调为主，侧光勾勒暗黑轮廓，局部点光源制造悬疑明暗，深色压暗留出恐惧想象空间</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">缓慢推近制造压迫逼近感，景深虚化隐藏威胁，中景→特写收缩视野引发好奇与不安</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">暗黑叙事风，哥特美学，以悬念与未知驱动持续观看</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">压抑缓起，悬念递进如暗流涌动，在窒息感中蓄积爆发</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/长游戏AI视频4.mp4" poster="视频合集/posters/长游戏AI视频4.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-game">游戏AI</span>
-                            <h3>三角洲委托——洛克王国与三角洲的剧情化、冲突化叙事</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">自然光为基底，魔幻光效点缀超现实感，冷暖光随叙事情绪转换，体积光营造史诗空间纵深</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">大全景建立世界观，横移展现场景广度，叙事段中景推进剧情，冲突段快速切换制造对抗</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">开放世界风，史诗叙事，双IP碰撞制造跨世界观奇观</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">叙事与冲突交替，张弛有度，剧情铺垫→冲突爆发→悬念收尾三段式推进</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/长游戏AI视频5.mp4" poster="视频合集/posters/长游戏AI视频5.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-game">游戏AI</span>
-                            <h3>三角洲委托——真人化仿真叙事</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">仿真自然光为主，环境光反射模拟真实光感，避免人工补光痕迹，以纪实光效消解AI生成感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">肩扛跟拍制造呼吸感，纪实视角保持临场真实，中近景为主贴近人物，偶发晃动增强仿真可信度</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">伪纪实风，仿真叙事，以真实感消解虚拟边界，模糊AI与实拍界限</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">纪实节奏，沉浸推进，去戏剧化处理保持生活流质感</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/长游戏AI视频6.mp4" poster="视频合集/posters/长游戏AI视频6.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-game">游戏AI</span>
-                            <h3>三角洲委托——生活化叙事引流</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">灰调漫射光营造废墟阴郁，低色温微暖光暗示生存希望，阴天散射光消除硬影传递末日氛围</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">固定镜头凝视荒芜环境，缓慢横移展现生存空间，中景记录日常动作，克制运镜反衬生存沉重</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">末日写实风，荒凉美学，以生活化细节消解末日奇观化</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">缓慢沉重，生存压迫感持续低频，偶发危机瞬间打破日常</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/长游戏AI视频7.mp4" poster="视频合集/posters/长游戏AI视频7.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-game">游戏AI</span>
-                            <h3>短剧化AI视频</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">侧逆光勾勒武侠人物轮廓，明暗对比强化招式力量感，暖黄烛光与冷月光的色温对立营造江湖氛围</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">升格慢动作放大招式瞬间，快速切换捕捉对攻节奏，全景→特写定格关键帧强化武术美感</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">武侠动作风，东方暴力美学，以短剧叙事框架承载武打奇观</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">动静交替，招式蓄力慢放→交锋快切，武侠韵律驱动叙事推进</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="category-separator sep-game"></div>
-
-            <div id="real-documentary" class="video-category-section animate-on-scroll">
-                <div class="category-header cat-real">
-                    <h3 class="category-title">
-                        <span class="category-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M23 7l-7 5 7 5V7z"/>
-                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
-                            </svg>
-                        </span>
-                        实拍纪录片
-                    </h3>
-                    <p class="category-desc">实地拍摄纪录片作品，记录真实故事与文化传承</p>
-                </div>
-                <div class="video-gallery video-gallery-real">
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/实拍纪录片——广西三月三.mp4" poster="视频合集/posters/实拍纪录片——广西三月三.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-real">实拍纪录片</span>
-                            <h3>实拍纪录片——广西三月三</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">自然日光为主，暖调环境光还原节日热烈，逆光拍摄歌舞剪影强化仪式感，室内烛光补充人文温度</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">纪实跟拍捕捉民俗自然感，仪式段落固定镜头保持庄重，全景→中景→特写传递文化厚度</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">民族纪实风，人文关怀视角，以真实记录替代奇观化呈现</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">节庆律动，仪式庄重与生活欢快交织，情绪在传统与现代间自然流转</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">荣誉</span>
-                                    <span class="desc-text">广西日报年度最佳宣传片、广西自治区党委宣传部表彰</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/纪录片——东兴电商宣传.mp4" poster="视频合集/posters/纪录片——东兴电商宣传.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-real">实拍纪录片</span>
-                            <h3>纪录片——东兴电商宣传</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">混合光源，室内暖光营造电商工作温度，室外自然光展现物流实景，补光均匀保持画面通透</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">采访固定镜头保持叙事稳定，跟拍展现物流动态，中景叙事→特写捕捉人物情绪</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">现代纪实风，发展叙事，以人物故事承载产业变迁</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">稳健推进，数据呈现与人物故事交织，理性与感性双线并行</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="video-card animate-on-scroll">
-                        <div class="video-wrapper">
-                            <video src="视频合集/实拍纪录片——五四青年节.mp4" poster="视频合集/posters/实拍纪录片——五四青年节.jpg" preload="metadata" muted loop playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
-                            <div class="video-overlay">
-                                <button class="play-btn" aria-label="播放视频">
-                                    <svg viewBox="0 0 24 24" fill="currentColor">
-                                        <polygon points="5 3 19 12 5 21 5 3"/>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div class="video-loading"><div class="video-loading-spinner"></div><div class="video-loading-text">加载中...</div><div class="video-loading-progress"><div class="video-loading-progress-bar"></div></div><div class="video-loading-percent">0%</div></div>
-                            <div class="video-error">
-                                <div class="video-error-icon">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="10"/>
-                                        <line x1="12" y1="8" x2="12" y2="12"/>
-                                        <line x1="12" y1="16" x2="12.01" y2="16"/>
-                                    </svg>
-                                </div>
-                                <span>视频加载失败</span>
-                                <span class="video-error-retry">点击重试</span>
-                            </div>
-                        </div>
-                        <div class="video-info">
-                            <span class="video-category-label cat-label-real">实拍纪录片</span>
-                            <h3>实拍纪录片——五四青年节</h3>
-                            <div class="video-description">
-                                <div class="desc-item">
-                                    <span class="desc-label">光影</span>
-                                    <span class="desc-text">明亮自然光为主，高调画面传递青春朝气，侧光勾勒青年轮廓，逆光光晕营造理想主义氛围</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">镜头</span>
-                                    <span class="desc-text">动态跟拍捕捉青年活力，升格慢动作定格奋斗瞬间，中近景为主保持情感亲近</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">风格</span>
-                                    <span class="desc-text">青春纪实风，朝气视觉调性，以真实力量替代口号式表达</span>
-                                </div>
-                                <div class="desc-item">
-                                    <span class="desc-label">节奏</span>
-                                    <span class="desc-text">明快昂扬，激情递进，从个体奋斗到群体共鸣逐步升温</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+        <div class="contact-pair">
+          <span class="contact-key">GITHUB</span>
+          <a class="contact-val" href="https://github.com/daniu-star" target="_blank" rel="noopener">github.com/daniu-star</a>
         </div>
-    </section>
-
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-info">
-                    <h3>陈俊良</h3>
-                    <p>中央民族大学 · 智能传播</p>
-                </div>
-                <div class="footer-links">
-                    <a href="index.html">首页</a>
-                    <a href="video-collection.html">视频合集</a>
-                </div>
-                <div class="footer-copyright">
-                    <p>&copy; 2026 陈俊良. All rights reserved.</p>
-                </div>
-            </div>
+        <div class="contact-pair">
+          <span class="contact-key">DIRECT LINE</span>
+          <span class="contact-val">面试邀约提供</span>
         </div>
+      </div>
+      <button class="cinema-action-btn" id="copy-email-btn" type="button">复制邮箱</button>
     </footer>
 
-    <button class="back-to-top" id="backToTop" aria-label="返回顶部" title="返回顶部">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><polyline points="18 15 12 9 6 15"/></svg>
-    </button>
-
-    <!-- N-12: 侧边分类导航 -->
-    <nav class="side-nav" id="sideNav" aria-label="分类导航">
-        <div class="side-nav-dot" data-target="documentary" title="AI纪录片">
-            <span class="side-nav-label">AI纪录片</span>
-        </div>
-        <div class="side-nav-dot" data-target="ads" title="AI广告片">
-            <span class="side-nav-label">AI广告片</span>
-        </div>
-        <div class="side-nav-dot" data-target="game" title="长AI游戏视频">
-            <span class="side-nav-label">长AI游戏视频</span>
-        </div>
-        <div class="side-nav-dot" data-target="real-documentary" title="实拍纪录片">
-            <span class="side-nav-label">实拍纪录片</span>
-        </div>
-    </nav>
-
-    <script>
-        (function() {
-            var canvas = document.getElementById('orb-canvas');
-            var ctx = canvas.getContext('2d');
-            var particles = [];
-            var animationId;
-            var mouseX = -1000;
-            var mouseY = -1000;
-
-            function resizeCanvas() {
-                canvas.width = window.innerWidth;
-                canvas.height = window.innerHeight;
-            }
-
-            function Particle() {
-                this.reset();
-            }
-
-            Particle.prototype.reset = function() {
-                this.x = Math.random() * canvas.width;
-                this.y = Math.random() * canvas.height;
-                this.vx = (Math.random() - 0.5) * 0.4;
-                this.vy = (Math.random() - 0.5) * 0.4;
-                this.radius = Math.random() * 2.5 + 1.2;
-                this.opacity = Math.random() * 0.4 + 0.15;
-                this.pulseSpeed = Math.random() * 0.02 + 0.008;
-                this.pulseOffset = Math.random() * Math.PI * 2;
-                this.colorSet = Math.random() > 0.6 ? 'purple' : 'indigo';
-            };
-
-            Particle.prototype.update = function(time) {
-                this.x += this.vx;
-                this.y += this.vy;
-
-                var dx = this.x - mouseX;
-                var dy = this.y - mouseY;
-                var dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist < 200) {
-                    var force = (1 - dist / 200) * 1.2;
-                    this.x += (dx / dist || 0) * force;
-                    this.y += (dy / dist || 0) * force;
-                }
-
-                if (this.x < -10) this.x = canvas.width + 10;
-                if (this.x > canvas.width + 10) this.x = -10;
-                if (this.y < -10) this.y = canvas.height + 10;
-                if (this.y > canvas.height + 10) this.y = -10;
-            };
-
-            Particle.prototype.draw = function(time) {
-                var pulse = Math.sin(time * this.pulseSpeed + this.pulseOffset) * 0.3 + 1;
-                var r = this.radius * pulse;
-                var color = this.colorSet === 'purple'
-                    ? 'rgba(168, 85, 247, ' + this.opacity + ')'
-                    : 'rgba(99, 102, 241, ' + this.opacity + ')';
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
-                ctx.fillStyle = color;
-                ctx.fill();
-            };
-
-            function initParticles() {
-                particles = [];
-                var count = Math.min(120, Math.floor((canvas.width * canvas.height) / 15000) + 40);
-                for (var i = 0; i < count; i++) {
-                    particles.push(new Particle());
-                }
-            }
-
-            function drawConnections() {
-                for (var i = 0; i < particles.length; i++) {
-                    for (var j = i + 1; j < particles.length; j++) {
-                        var dx = particles[i].x - particles[j].x;
-                        var dy = particles[i].y - particles[j].y;
-                        var distance = Math.sqrt(dx * dx + dy * dy);
-                        var maxDist = 180;
-                        if (distance < maxDist) {
-                            var opacity = (1 - distance / maxDist) * 0.12;
-                            ctx.beginPath();
-                            ctx.strokeStyle = 'rgba(99, 102, 241, ' + opacity + ')';
-                            ctx.lineWidth = 0.6;
-                            ctx.moveTo(particles[i].x, particles[i].y);
-                            ctx.lineTo(particles[j].x, particles[j].y);
-                            ctx.stroke();
-                        }
-                    }
-                }
-            }
-
-            function drawAurora(time) {
-                var grad = ctx.createRadialGradient(canvas.width * 0.3, canvas.height * 0.6, 0, canvas.width * 0.3, canvas.height * 0.6, canvas.width * 0.7);
-                var wave1 = Math.sin(time * 0.0003) * 0.06;
-                var wave2 = Math.cos(time * 0.0005) * 0.04;
-                grad.addColorStop(0, 'rgba(99, 102, 241, ' + (0.03 + wave1) + ')');
-                grad.addColorStop(0.5, 'rgba(139, 92, 246, ' + (0.02 + wave2) + ')');
-                grad.addColorStop(1, 'rgba(99, 102, 241, 0)');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                var grad2 = ctx.createRadialGradient(canvas.width * 0.7, canvas.height * 0.3, 0, canvas.width * 0.7, canvas.height * 0.3, canvas.width * 0.5);
-                grad2.addColorStop(0, 'rgba(168, 85, 247, ' + (0.02 + wave2) + ')');
-                grad2.addColorStop(1, 'rgba(168, 85, 247, 0)');
-                ctx.fillStyle = grad2;
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-            }
-
-            function animate(time) {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                drawAurora(time);
-                for (var i = 0; i < particles.length; i++) {
-                    particles[i].update(time);
-                    particles[i].draw(time);
-                }
-                drawConnections();
-                animationId = requestAnimationFrame(animate);
-            }
-
-            resizeCanvas();
-            initParticles();
-            animationId = requestAnimationFrame(animate);
-
-            window.addEventListener('resize', function() {
-                resizeCanvas();
-                initParticles();
-            });
-
-            document.addEventListener('mousemove', function(e) {
-                mouseX = e.clientX;
-                mouseY = e.clientY;
-            });
-
-            var navbar = document.getElementById('navbar');
-            var hamburger = document.getElementById('hamburger');
-            var mobileMenu = document.getElementById('mobileMenu');
-            var navLinks = document.querySelectorAll('#navLinks a');
-            var mobileNavLinks = document.querySelectorAll('#mobileMenu a[data-nav]');
-
-            window.addEventListener('scroll', function() {
-                if (window.scrollY > 50) {
-                    navbar.classList.add('scrolled');
-                } else {
-                    navbar.classList.remove('scrolled');
-                }
-
-                var sections = ['documentary', 'ads', 'game', 'real-documentary'];
-                var currentSection = '';
-                for (var i = 0; i < sections.length; i++) {
-                    var sectionEl = document.getElementById(sections[i]);
-                    if (sectionEl) {
-                        var rect = sectionEl.getBoundingClientRect();
-                        if (rect.top <= 120 && rect.bottom >= 120) {
-                            currentSection = sections[i];
-                            break;
-                        }
-                    }
-                }
-
-                navLinks.forEach(function(link) {
-                    link.classList.remove('active');
-                    if (link.getAttribute('href') === '#' + currentSection) {
-                        link.classList.add('active');
-                    }
-                });
-            });
-
-            hamburger.addEventListener('click', function() {
-                hamburger.classList.toggle('active');
-                mobileMenu.classList.toggle('active');
-                document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
-            });
-
-            mobileNavLinks.forEach(function(link) {
-                link.addEventListener('click', function() {
-                    hamburger.classList.remove('active');
-                    mobileMenu.classList.remove('active');
-                    document.body.style.overflow = '';
-                    var target = document.querySelector(this.getAttribute('href'));
-                    if (target) {
-                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
-                });
-            });
-
-            var observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
-            var observer = new IntersectionObserver(function(entries) {
-                entries.forEach(function(entry, index) {
-                    if (entry.isIntersecting) {
-                        var delay = index * 80;
-                        entry.target.style.transitionDelay = delay + 'ms';
-                        entry.target.classList.add('visible');
-                        entry.target.style.opacity = '1';
-                        entry.target.style.transform = 'translateY(0) scale(1)';
-                    }
-                });
-            }, observerOptions);
-
-            document.querySelectorAll('.animate-on-scroll').forEach(function(el, i) {
-                el.style.opacity = '0';
-                el.style.transform = 'translateY(40px) scale(0.95)';
-                el.style.transition = 'opacity 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
-                observer.observe(el);
-            });
-
-            var titleObserver = new IntersectionObserver(function(entries) {
-                entries.forEach(function(entry, index) {
-                    if (entry.isIntersecting) {
-                        setTimeout(function() {
-                            entry.target.classList.add('title-animated');
-                            entry.target.style.opacity = '1';
-                        }, index * 150);
-                        titleObserver.unobserve(entry.target);
-                    }
-                });
-            }, { threshold: 0.3 });
-            document.querySelectorAll('.category-header h3').forEach(function(h3) {
-                titleObserver.observe(h3);
-            });
-
-            document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
-                anchor.addEventListener('click', function(e) {
-                    var href = this.getAttribute('href');
-                    if (href === '#') return;
-                    e.preventDefault();
-                    var target = document.querySelector(href);
-                    if (target) {
-                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
-                });
-            });
-
-            var themeToggle = document.getElementById('themeToggle');
-            var htmlEl = document.documentElement;
-            var savedTheme = localStorage.getItem('theme');
-            if (savedTheme) {
-                htmlEl.setAttribute('data-theme', savedTheme);
-            } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                htmlEl.setAttribute('data-theme', 'dark');
-            }
-            if (themeToggle) {
-                themeToggle.addEventListener('click', function() {
-                    var current = htmlEl.getAttribute('data-theme');
-                    var next = (current === 'dark') ? 'light' : 'dark';
-                    htmlEl.setAttribute('data-theme', next);
-                    localStorage.setItem('theme', next);
-                });
-            }
-
-            var backToTop = document.getElementById('backToTop');
-            if (backToTop) {
-                function throttleScroll(fn, wait) {
-                    var last = 0;
-                    return function() {
-                        var now = Date.now();
-                        if (now - last >= wait) {
-                            last = now;
-                            fn.apply(this, arguments);
-                        }
-                    };
-                }
-                var throttledScroll = throttleScroll(function() {
-                    if (window.scrollY > 500) {
-                        backToTop.classList.add('visible');
-                    } else {
-                        backToTop.classList.remove('visible');
-                    }
-                }, 100);
-                window.addEventListener('scroll', throttledScroll);
-                backToTop.addEventListener('click', function() {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                });
-            }
-
-            document.querySelectorAll('.video-wrapper').forEach(function(wrapper) {
-                var video = wrapper.querySelector('video');
-                var overlay = wrapper.querySelector('.video-overlay');
-                var playBtn = wrapper.querySelector('.play-btn');
-                var loadingEl = wrapper.querySelector('.video-loading');
-                var errorEl = wrapper.querySelector('.video-error');
-                var retryEl = wrapper.querySelector('.video-error-retry');
-                var progressBar = wrapper.querySelector('.video-loading-progress-bar');
-                var percentEl = wrapper.querySelector('.video-loading-percent');
-                var loadTimeout = null;
-                var retryCount = 0;
-                var MAX_RETRIES = 3;
-
-                function clearLoadTimeout() {
-                    if (loadTimeout) {
-                        clearTimeout(loadTimeout);
-                        loadTimeout = null;
-                    }
-                }
-
-                function showLoading() {
-                    if (loadingEl) loadingEl.classList.add('active');
-                    if (errorEl) errorEl.classList.remove('active');
-                    if (overlay) overlay.classList.add('hidden');
-                }
-
-                function hideLoading() {
-                    if (loadingEl) loadingEl.classList.remove('active');
-                }
-
-                function showError() {
-                    hideLoading();
-                    if (errorEl) errorEl.classList.add('active');
-                }
-
-                function attemptPlay() {
-                    if (!video) return;
-                    retryCount = 0;
-                    doPlay();
-                }
-
-                function doPlay() {
-                    if (!video) return;
-                    showLoading();
-
-                    clearLoadTimeout();
-                    loadTimeout = setTimeout(function() {
-                        if (video.paused && !video.ended) {
-                            retryCount++;
-                            if (retryCount < MAX_RETRIES) {
-                                doPlay();
-                            } else {
-                                showError();
-                            }
-                        }
-                    }, 30000);
-
-                    var onCanPlay = function() {
-                        video.removeEventListener('canplay', onCanPlay);
-                        video.removeEventListener('error', onError);
-                        clearLoadTimeout();
-                        retryCount = 0;
-                        hideLoading();
-                        video.play().catch(function() {});
-                    };
-
-                    var onError = function() {
-                        video.removeEventListener('canplay', onCanPlay);
-                        video.removeEventListener('error', onError);
-                        clearLoadTimeout();
-                        retryCount++;
-                        if (retryCount < MAX_RETRIES) {
-                            video.load();
-                            doPlay();
-                        } else {
-                            showError();
-                        }
-                    };
-
-                    video.addEventListener('canplay', onCanPlay);
-                    video.addEventListener('error', onError);
-                    video.load();
-                }
-
-                if (playBtn) {
-                    playBtn.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        attemptPlay();
-                    });
-                }
-
-                if (overlay) {
-                    overlay.addEventListener('click', function() {
-                        attemptPlay();
-                    });
-                }
-
-                if (retryEl) {
-                    retryEl.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        retryCount = 0;
-                        if (errorEl) errorEl.classList.remove('active');
-                        attemptPlay();
-                    });
-                }
-
-                if (video) {
-                    video.addEventListener('click', function() {
-                        if (!video.paused) {
-                            video.pause();
-                            if (overlay) overlay.classList.remove('hidden');
-                        }
-                    });
-
-                    video.addEventListener('progress', function() {
-                        if (video.buffered.length > 0 && progressBar) {
-                            var buffered = video.buffered.end(video.buffered.length - 1);
-                            var pct = (buffered / video.duration) * 100;
-                            progressBar.style.width = pct + '%';
-                            if (percentEl) percentEl.textContent = Math.round(pct) + '%';
-                        }
-                    });
-
-                    video.addEventListener('playing', function() {
-                        hideLoading();
-                        if (overlay) overlay.classList.add('hidden');
-                        if (errorEl) errorEl.classList.remove('active');
-                    });
-
-                    video.addEventListener('pause', function() {
-                        if (overlay && !video.ended) overlay.classList.remove('hidden');
-                    });
-
-                    video.addEventListener('ended', function() {
-                        if (overlay) overlay.classList.remove('hidden');
-                    });
-
-                    video.addEventListener('error', function() {
-                        if (retryCount < MAX_RETRIES) {
-                            retryCount++;
-                            doPlay();
-                        } else {
-                            showError();
-                        }
-                    });
-                }
-            });
-
-        })();
-
-        // N-07: 视频懒加载 (Intersection Observer)
-        (function() {
-            var videoWrappers = document.querySelectorAll('.video-wrapper');
-            var lazyVideos = [];
-
-            videoWrappers.forEach(function(wrapper, index) {
-                var video = wrapper.querySelector('video');
-                if (!video) return;
-                var src = video.getAttribute('src');
-                if (!src) return;
-                // 保留每个分类的前2个视频直接加载，其余懒加载
-                // 计算该视频在其分类中的位置
-                var categorySection = wrapper.closest('.video-category-section');
-                var allWrappersInCat = categorySection ? categorySection.querySelectorAll('.video-wrapper') : [];
-                var idxInCat = Array.prototype.indexOf.call(allWrappersInCat, wrapper);
-
-                if (idxInCat < 2) {
-                    // 前2个直接加载，保持原样
-                    return;
-                }
-
-                // 懒加载：保存src到data属性，移除src
-                video.setAttribute('data-src', src);
-                video.removeAttribute('src');
-                video.load(); // 清除当前src
-                lazyVideos.push({ video: video, wrapper: wrapper });
-            });
-
-            if (lazyVideos.length === 0) return;
-
-            var lazyObserver = new IntersectionObserver(function(entries) {
-                entries.forEach(function(entry) {
-                    if (!entry.isIntersecting) return;
-                    var video = entry.target;
-                    var dataSrc = video.getAttribute('data-src');
-                    if (!dataSrc) return;
-                    video.src = dataSrc;
-                    video.removeAttribute('data-src');
-                    lazyObserver.unobserve(video);
-                });
-            }, { rootMargin: '300px' });
-
-            lazyVideos.forEach(function(item) {
-                lazyObserver.observe(item.video);
-            });
-        })();
-
-        // N-12: 侧边分类导航
-        (function() {
-            var sideNav = document.getElementById('sideNav');
-            if (!sideNav) return;
-            var dots = sideNav.querySelectorAll('.side-nav-dot');
-            var sections = ['documentary', 'ads', 'game', 'real-documentary'];
-
-            function updateActiveDot() {
-                var current = '';
-                for (var i = sections.length - 1; i >= 0; i--) {
-                    var sectionEl = document.getElementById(sections[i]);
-                    if (sectionEl) {
-                        var rect = sectionEl.getBoundingClientRect();
-                        if (rect.top <= window.innerHeight * 0.4) {
-                            current = sections[i];
-                            break;
-                        }
-                    }
-                }
-
-                dots.forEach(function(dot) {
-                    var target = dot.getAttribute('data-target');
-                    if (target === current) {
-                        dot.classList.add('active');
-                    } else {
-                        dot.classList.remove('active');
-                    }
-                });
-            }
-
-            var scrollTimeout;
-            window.addEventListener('scroll', function() {
-                if (scrollTimeout) cancelAnimationFrame(scrollTimeout);
-                scrollTimeout = requestAnimationFrame(updateActiveDot);
-            }, { passive: true });
-
-            dots.forEach(function(dot) {
-                dot.addEventListener('click', function() {
-                    var target = this.getAttribute('data-target');
-                    var sectionEl = document.getElementById(target);
-                    if (sectionEl) {
-                        sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
-                });
-            });
-
-            // 初始更新
-            updateActiveDot();
-        })();
-
-    </script>
-
+    <div class="act-handoff reveal">
+      <a class="act-handoff-link magnet" href="index.html">返回首页 <span aria-hidden="true">→</span></a>
+      <span class="act-handoff-meta">19 FILMS / 19</span>
+    </div>
+  </section>
+
+  </main>
+
+  <div class="copy-toast" id="copy-toast" role="status" aria-live="polite">已复制 1306737664@qq.com</div>
+
+  <div class="archive-modal" id="archive-modal" role="dialog" aria-modal="true" aria-labelledby="archive-modal-title" aria-hidden="true">
+    <div class="archive-modal-inner">
+      <div class="archive-modal-bar">
+        <span class="product-h3" id="archive-modal-title">影像预览</span>
+        <button class="archive-modal-close" id="archive-modal-close" type="button">关闭</button>
+      </div>
+      <video class="archive-modal-video" id="archive-modal-video" controls playsinline></video>
+    </div>
+  </div>
+
+  <script src="script.js?v=20261213x" defer></script>
 </body>
 </html>

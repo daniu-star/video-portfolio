@@ -4,12 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>联系我 | 陈俊良作品集</title>
-    <meta name="description" content="联系陈俊良 - AI Creator · Visual Storyteller · Agent Developer">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=20260613">
+    <meta name="description" content="联系陈俊良 - 智能传播研究者 · AI全栈工程师 · AI产品经理">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <script>document.documentElement.className+=" js";</script>
+    <link rel="stylesheet" href="style.css?v=20261214g">
 </head>
-<body style="background:#0a0a0f;color:#fff;overflow-y:auto;overflow-x:hidden;min-height:100vh;">
-    <style>
+<body style="background:#05070c;color:#f4f1ea;overflow-y:auto;overflow-x:hidden;min-height:100vh;">
+    <a class="skip-link" href="#main">跳到主要内容</a>
+    <div class="key-light" id="key-light" aria-hidden="true"></div>
+  <div class="reticle" id="reticle" aria-hidden="true" data-state="default">
+    <span class="reticle-frame"><i class="reticle-corner"></i><i class="reticle-corner"></i></span>
+    <span class="reticle-dot"></span>
+    <span class="reticle-label" id="reticle-label" data-on="0"><span class="rl-idx"></span><span class="rl-text"></span></span>
+  </div>
+<style>
         .contact-dark-header {
             position: fixed;
             top: 0;
@@ -34,20 +42,20 @@
             color: rgba(255,255,255,0.6);
             padding: 10px 20px;
             cursor: pointer;
-            font-family: 'Noto Serif SC', 'Microsoft YaHei', serif;
+            font-family: var(--font-serif);
             font-size: 0.8rem;
             letter-spacing: 0.15em;
             transition: all 0.3s ease;
             text-decoration: none;
         }
         .contact-dark-back:hover {
-            border-color: rgba(255,255,255,0.4);
+            border-color: rgba(255, 255, 255, 0.42);
             color: rgba(255,255,255,0.9);
         }
         .contact-dark-title {
-            font-family: 'ZCOOL QingKe HuangYou', 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 1.2rem;
-            color: rgba(255,255,255,0.5);
+            color: rgba(255, 255, 255, 0.84);
             letter-spacing: 0.2em;
         }
         .contact-dark-container {
@@ -60,16 +68,16 @@
             margin-bottom: 64px;
         }
         .contact-dark-hero h1 {
-            font-family: 'ZCOOL QingKe HuangYou', 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: clamp(2.5rem, 5vw, 4rem);
             color: #fff;
             letter-spacing: 0.2em;
             margin-bottom: 16px;
         }
         .contact-dark-hero p {
-            font-family: 'Noto Serif SC', 'Microsoft YaHei', serif;
+            font-family: var(--font-serif);
             font-size: 1rem;
-            color: rgba(255,255,255,0.4);
+            color: rgba(255, 255, 255, 0.74);
             letter-spacing: 0.1em;
         }
         .contact-dark-grid {
@@ -96,7 +104,7 @@
             border-radius: 2px;
         }
         .contact-dark-panel h2 {
-            font-family: 'ZCOOL QingKe HuangYou', 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 1.4rem;
             color: rgba(255,255,255,0.8);
             letter-spacing: 0.15em;
@@ -124,22 +132,22 @@
             background: rgba(255,255,255,0.03);
             border: 1px solid rgba(255,255,255,0.08);
             border-radius: 50%;
-            color: rgba(180,140,80,0.6);
+            color: rgba(212, 168, 87, 0.92);
         }
         .contact-info-icon svg {
             width: 18px;
             height: 18px;
         }
         .contact-info-content h3 {
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.7rem;
-            color: rgba(180,140,80,0.5);
+            color: rgba(212, 168, 87, 0.86);
             letter-spacing: 0.2em;
             text-transform: uppercase;
             margin-bottom: 4px;
         }
         .contact-info-content p {
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.85rem;
             color: rgba(255,255,255,0.6);
             letter-spacing: 0.05em;
@@ -150,17 +158,17 @@
             border-top: 1px solid rgba(255,255,255,0.06);
         }
         .contact-social h3 {
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.7rem;
-            color: rgba(180,140,80,0.5);
+            color: rgba(212, 168, 87, 0.86);
             letter-spacing: 0.2em;
             text-transform: uppercase;
             margin-bottom: 12px;
         }
         .contact-social p {
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.85rem;
-            color: rgba(255,255,255,0.5);
+            color: rgba(255, 255, 255, 0.84);
             line-height: 1.8;
             letter-spacing: 0.05em;
         }
@@ -169,15 +177,15 @@
         }
         .contact-dark-form label {
             display: block;
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.7rem;
-            color: rgba(180,140,80,0.5);
+            color: rgba(212, 168, 87, 0.86);
             letter-spacing: 0.2em;
             text-transform: uppercase;
             margin-bottom: 8px;
         }
         .contact-dark-form label .required {
-            color: rgba(220,38,38,0.6);
+            color: rgba(212, 168, 87, 0.96);
         }
         .contact-dark-form input,
         .contact-dark-form textarea,
@@ -186,8 +194,8 @@
             padding: 12px 16px;
             background: rgba(255,255,255,0.03);
             border: 1px solid rgba(255,255,255,0.1);
-            color: rgba(255,255,255,0.7);
-            font-family: 'Noto Serif SC', 'Microsoft YaHei', serif;
+            color: rgba(255, 255, 255, 0.92);
+            font-family: var(--font-serif);
             font-size: 0.85rem;
             border-radius: 2px;
             transition: all 0.3s ease;
@@ -218,9 +226,9 @@
             width: 100%;
             padding: 14px 24px;
             background: transparent;
-            border: 1px solid rgba(180,140,80,0.3);
-            color: rgba(180,140,80,0.8);
-            font-family: 'ZCOOL QingKe HuangYou', 'Noto Serif SC', serif;
+            border: 1px solid rgba(212, 168, 87, 0.46);
+            color: rgba(232, 200, 138, 0.94);
+            font-family: var(--font-serif);
             font-size: 1rem;
             letter-spacing: 0.2em;
             cursor: pointer;
@@ -233,8 +241,8 @@
         }
         .contact-dark-submit:hover {
             background: rgba(180,140,80,0.08);
-            border-color: rgba(180,140,80,0.6);
-            color: rgba(180,140,80,0.95);
+            border-color: rgba(212, 168, 87, 0.92);
+            color: rgba(244, 224, 184, 0.98);
         }
         .contact-dark-submit:disabled {
             opacity: 0.5;
@@ -247,9 +255,9 @@
             text-align: center;
         }
         .direct-contact p {
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.78rem;
-            color: rgba(255,255,255,0.3);
+            color: rgba(255, 255, 255, 0.74);
             letter-spacing: 0.08em;
             margin-bottom: 12px;
         }
@@ -257,9 +265,9 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.85rem;
-            color: rgba(255,255,255,0.5);
+            color: rgba(255, 255, 255, 0.84);
             text-decoration: none;
             padding: 10px 20px;
             border: 1px solid rgba(255,255,255,0.1);
@@ -267,7 +275,7 @@
             transition: all 0.3s ease;
         }
         .direct-email-link:hover {
-            border-color: rgba(255,255,255,0.3);
+            border-color: rgba(255, 255, 255, 0.42);
             color: rgba(255,255,255,0.8);
         }
         .direct-email-link svg {
@@ -277,7 +285,7 @@
         }
         .field-error {
             display: block;
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.7rem;
             color: rgba(220,38,38,0.7);
             margin-top: 4px;
@@ -314,16 +322,16 @@
             margin-bottom: 20px;
         }
         .contact-modal-content h3 {
-            font-family: 'ZCOOL QingKe HuangYou', serif;
+            font-family: var(--font-serif);
             font-size: 1.2rem;
             color: #fff;
             letter-spacing: 0.15em;
             margin-bottom: 12px;
         }
         .contact-modal-content p {
-            font-family: 'Noto Serif SC', serif;
+            font-family: var(--font-serif);
             font-size: 0.85rem;
-            color: rgba(255,255,255,0.5);
+            color: rgba(255, 255, 255, 0.84);
             letter-spacing: 0.05em;
             margin-bottom: 24px;
             line-height: 1.6;
@@ -332,8 +340,8 @@
             padding: 10px 32px;
             background: transparent;
             border: 1px solid rgba(255,255,255,0.2);
-            color: rgba(255,255,255,0.7);
-            font-family: 'Noto Serif SC', serif;
+            color: rgba(255, 255, 255, 0.92);
+            font-family: var(--font-serif);
             font-size: 0.85rem;
             letter-spacing: 0.1em;
             cursor: pointer;
@@ -341,21 +349,52 @@
             border-radius: 2px;
         }
         .contact-modal-close:hover {
-            border-color: rgba(255,255,255,0.4);
+            border-color: rgba(255, 255, 255, 0.42);
             color: #fff;
         }
+    
+        /* ==========================================================================
+           V5 · CONTACT TYPE ROLES · 2026-12-14
+           这一页原本整页都是衬线：表单标签、输入框、联系方式全是宋体。
+           表单属于 UI 层，衬线在这里既不合语义也不易读（标签只有 11.2px）。
+           标题保留衬线，其余回到无衬线，并把过小的中文标签抬到 13px。
+           ========================================================================== */
+        body { font-family: var(--font-sans); }
+
+        .contact-dark-title { font-family: var(--font-serif); }
+
+        .contact-info-content h3,
+        .contact-social h3 {
+            font-family: var(--font-sans);
+            font-size: 13px;
+            letter-spacing: 0.06em;
+        }
+
+        .contact-info-content p,
+        .contact-social p,
+        .direct-contact p,
+        .form-hint,
+        .form-group label {
+            font-family: var(--font-sans);
+            font-size: 14px;
+            line-height: 1.75;
+        }
+
+        .direct-contact p { font-size: 13px; }
+        .contact-info-content p a { color: rgba(232, 236, 244, 0.92) !important; }
+
     </style>
 
-    <div class="contact-dark-header">
+    <header class="contact-dark-header">
         <a href="index.html" class="contact-dark-back">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             返回首页
         </a>
         <span class="contact-dark-title">CONTACT</span>
         <div style="width:100px;"></div>
-    </div>
+    </header>
 
-    <div class="contact-dark-container">
+    <main class="contact-dark-container" id="main">
         <div class="contact-dark-hero">
             <h1>联系我</h1>
             <p>期待与您的交流与合作</p>
@@ -364,7 +403,7 @@
         <div class="contact-dark-grid">
             <div class="contact-dark-panel">
                 <h2>联系方式</h2>
-                <p style="font-family:'Noto Serif SC',serif;font-size:0.85rem;color:rgba(255,255,255,0.5);line-height:1.8;letter-spacing:0.05em;margin-bottom:24px;">如果您对我的作品感兴趣，或者有任何合作意向，欢迎通过以下方式联系我：</p>
+                <p style="font-size:0.85rem;color: rgba(255, 255, 255, 0.84);line-height:1.8;letter-spacing:0.05em;margin-bottom:24px;">如果您对我的作品感兴趣，或者有任何合作意向，欢迎通过以下方式联系我：</p>
 
                 <div class="contact-info-list">
                     <div class="contact-info-item">
@@ -458,40 +497,40 @@
 
                 <div class="direct-contact">
                     <p>或者直接发送邮件至：</p>
-                    <a href="mailto:1306737663@qq.com" class="direct-email-link">
+                    <a href="mailto:1306737664@qq.com" class="direct-email-link">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                             <polyline points="22,6 12,13 2,6"/>
                         </svg>
-                        1306737663@qq.com
+                        1306737664@qq.com
                     </a>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
-    <div class="contact-modal" id="success-modal">
+    <div class="contact-modal" id="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-modal-title" aria-hidden="true">
         <div class="contact-modal-content">
             <svg viewBox="0 0 24 24" fill="none" stroke="rgba(180,140,80,0.8)" stroke-width="2">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                 <polyline points="22 4 12 14.01 9 11.01"/>
             </svg>
-            <h3>消息已发送</h3>
+            <h3 id="success-modal-title">消息已发送</h3>
             <p>感谢您的留言，我会尽快回复您。</p>
-            <button class="contact-modal-close" onclick="document.getElementById('success-modal').classList.remove('show')">确定</button>
+            <button class="contact-modal-close" type="button">确定</button>
         </div>
     </div>
 
-    <div class="contact-modal" id="error-modal">
+    <div class="contact-modal" id="error-modal" role="dialog" aria-modal="true" aria-labelledby="error-modal-title" aria-hidden="true">
         <div class="contact-modal-content">
             <svg viewBox="0 0 24 24" fill="none" stroke="rgba(220,38,38,0.6)" stroke-width="2">
                 <circle cx="12" cy="12" r="10"/>
                 <line x1="15" y1="9" x2="9" y2="15"/>
                 <line x1="9" y1="9" x2="15" y2="15"/>
             </svg>
-            <h3>发送失败</h3>
-            <p>请稍后重试，或直接发送邮件至 1306737663@qq.com</p>
-            <button class="contact-modal-close" onclick="document.getElementById('error-modal').classList.remove('show')">确定</button>
+            <h3 id="error-modal-title">发送失败</h3>
+            <p>请稍后重试，或直接发送邮件至 1306737664@qq.com</p>
+            <button class="contact-modal-close" type="button">确定</button>
         </div>
     </div>
 
@@ -546,7 +585,7 @@
                     message: document.getElementById('message').value
                 };
 
-                fetch('https://formsubmit.co/ajax/1306737663@qq.com', {
+                fetch('https://formsubmit.co/ajax/1306737664@qq.com', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify(formData)
@@ -556,11 +595,11 @@
                     return response.json();
                 })
                 .then(function() {
-                    document.getElementById('success-modal').classList.add('show');
+                    openModal(document.getElementById('success-modal'));
                     document.getElementById('contact-form').reset();
                 })
                 .catch(function() {
-                    document.getElementById('error-modal').classList.add('show');
+                    openModal(document.getElementById('error-modal'));
                 })
                 .finally(function() {
                     submitBtn.disabled = false;
@@ -568,13 +607,33 @@
                 });
             });
 
-            document.getElementById('success-modal').addEventListener('click', function(e) {
-                if (e.target === this) this.classList.remove('show');
-            });
-            document.getElementById('error-modal').addEventListener('click', function(e) {
-                if (e.target === this) this.classList.remove('show');
-            });
+            // 模态：同步 aria-hidden、把焦点移进去、Esc 关闭并把焦点还给提交按钮
+            function openModal(modal) {
+                if (!modal) return;
+                var lastFocus = document.activeElement;
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+                var closeBtn = modal.querySelector('.contact-modal-close');
+                if (closeBtn) closeBtn.focus({ preventScroll: true });
+                function onKey(e) {
+                    if (e.key === 'Escape') closeModal();
+                }
+                function closeModal() {
+                    modal.classList.remove('show');
+                    modal.setAttribute('aria-hidden', 'true');
+                    document.removeEventListener('keydown', onKey);
+                    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+                }
+                document.addEventListener('keydown', onKey);
+                modal.addEventListener('click', function handler(e) {
+                    if (e.target === modal || e.target.classList.contains('contact-modal-close')) {
+                        closeModal();
+                        modal.removeEventListener('click', handler);
+                    }
+                });
+            }
         })();
     </script>
+  <script src="script.js?v=20261213x" defer></script>
 </body>
 </html>
