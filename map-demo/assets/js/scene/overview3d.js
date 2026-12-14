@@ -316,6 +316,32 @@
           var tgt4 = Math.min(floorT, floorAll - 8) + (jit - 0.5) * 3.4;
           if (hv4 > tgt4) h[k4] = hv4 + (tgt4 - hv4) * wg2;
         }
+        /* 桥台场地：两端各压平一块 ~300 m 半径的台（填挖结合），
+           让桥面只高出桥台 0.6 单位，桥台/引桥实打实落在台上。 */
+        var endY = [];
+        [-1, 1].forEach(function (sg) {
+          var best = 1e9, bk = -1;
+          for (var qi = 0; qi < n; qi++) for (var qj = 0; qj < n; qj++) {
+            var lpq = cellLocal(qi, qj);
+            var uq = lpq[0] * dlx + lpq[1] * dlz;
+            var vq = Math.abs(-lpq[0] * dlz + lpq[1] * dlx);
+            if (vq > 4) continue;
+            var dd = Math.abs(uq - sg * (BRIDGE_L / 2));
+            if (dd < best) { best = dd; bk = idxOf(qi, qj); }
+          }
+          endY.push(bk >= 0 ? h[bk] : 0);
+        });
+        var pocketY = Math.max(endY[0], endY[1]) - 0.5, half7 = BRIDGE_L / 2;
+        for (var pi7 = 0; pi7 < n; pi7++) for (var pj7 = 0; pj7 < n; pj7++) {
+          var lp7 = cellLocal(pi7, pj7);
+          var u7 = lp7[0] * dlx + lp7[1] * dlz;
+          var v7 = -lp7[0] * dlz + lp7[1] * dlx;
+          var dd7 = Math.min(Math.hypot(u7 - half7, v7), Math.hypot(u7 + half7, v7));
+          var wg7 = 1 - smooth01(30, 46, dd7);
+          if (wg7 <= 0) continue;
+          var k7 = idxOf(pi7, pj7);
+          h[k7] = h[k7] + (pocketY - h[k7]) * Math.min(1, wg7 * 1.6);
+        }
       }
     }
 
@@ -795,7 +821,7 @@
       bx(uP - 1.7, deckY - hh2, -3.0, uP + 1.7, deckY + 0.2, 3.0, [0.600, 0.610, 0.620]);
       bx(uP - 3.6, gP - 4.0, -5.0, uP + 3.6, gP + 1.0, 5.0, [0.545, 0.552, 0.560]);   // 承台
     }
-    return { pos: pos, nrm: nrm, col: col, kind: 'bridge' };
+    return { pos: pos, nrm: nrm, col: col, kind: 'bridge', deckY: deckY, L: L, ends: [gAt[0][2], gAt[24][2]] };
   }
 
   /* ---------------------------------------------------------------- 渲染 */
@@ -1437,6 +1463,8 @@
         if (!g2 || !g2.pos.length) return;
         var up = lmUpload(gl, g2.pos, g2.col, g2.nrm);
         S.lm.push({ vao: up.vao, count: up.count, kind: g2.kind, site: b2.site, box: up.box });
+        if (g2.kind === 'bridge') S.lmBridge = { board: b2, deckY: g2.deckY, L: g2.L, ends: g2.ends,
+          az: (b2.bridgeAz === undefined ? BRIDGE_AZ : b2.bridgeAz) };
       });
     }
     if (boards.length < 2) return false;
@@ -1695,6 +1723,27 @@
         var arr = m.box || null;
         return { site: m.site, kind: m.kind, count: m.count, box: arr };
       });
+    },
+    __fit: function (step) {
+      var B = S.lmBridge; if (!B || !B.board) return null;
+      var a = B.az * Math.PI / 180, c0 = Math.cos(a), s0 = Math.sin(a);
+      var b = B.board, half = B.L / 2, d = step || 2, out = [], minGap = 1e9, maxGap = -1e9, bad = 0, endMax = 0, uMin = 0, uMax = 0;
+      for (var u = -half - 50; u <= half + 50; u += d) {
+        var wx = b.cxw + u * c0, wz = b.czw + u * s0;
+        var g = surfaceYof(b, wx, wz); if (!isFinite(g)) continue;
+        var gap = B.deckY - g;
+        out.push([Math.round(u), +gap.toFixed(2)]);
+        if (gap < minGap) { minGap = gap; uMin = u; } if (gap > maxGap) { maxGap = gap; uMax = u; }
+        if (Math.abs(gap) > 2.0) bad++;
+        // 端部区域（桥台/引桥落点）单独统计：这里必须贴合
+        if ((u >= half - 10 && u <= half + 16) || (u <= -half + 10 && u >= -half - 16)) {
+          if (Math.abs(gap) > endMax) endMax = Math.abs(gap);
+        }
+      }
+      var iEndA = Math.max(0, Math.round((half - (-half - 50) / d)) - 25);
+      return { deckY: +B.deckY.toFixed(2), ends: [Math.round(B.ends[0]), Math.round(B.ends[1])], uMin: Math.round(uMin), uMax: Math.round(uMax),
+        minGap: +minGap.toFixed(2), maxGap: +maxGap.toFixed(2), bad, endMax: +endMax.toFixed(2), samples: out.length,
+        endGaps: [out[Math.round(50 / d)], out[out.length - 1 - Math.round(50 / d)]] };
     },
     __lm: function (ok) { S.lmOn = ok !== false; S.dirty = true; kick(); return S.lmOn; },
     __lmDepth: function (v) { S.lmDepth = !!v; S.dirty = true; kick(); return !!S.lmDepth; },
