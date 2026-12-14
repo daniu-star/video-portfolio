@@ -32,3 +32,10 @@ agent-mumengmei.png
 /_backup_v1/
 /codex-bin/
 *.baiduyun.p.downloading
+
+# 内嵌的独立仓库副本（自带 .git，717MB，不属于本站源码）
+/pm-brainstorming-workbench/
+
+# 运行时产物与本地备份，不入库
+nohup.out
+*.bak-*
