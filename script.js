@@ -861,43 +861,84 @@
 
 
 /* =====================================================================
-   V5 · HERO MEDIA BOOT · 2026-12-15
-   首屏背景视频按需加载：默认只显示 17KB 的 poster 静帧，
-   仅在「无 reduce-motion / 未开省流量 / 非 2G」时才拉取 573KB 的循环片。
-   视频失败或自动播放被拦时保持静帧，不留黑块。
+   V5 · HERO MEDIA BOOT · 2026-12-15b
+   背景循环片永远尝试起播（573KB，是这套版式的签名元素）。
+   自动播放被浏览器拦下时，在首次用户手势、canplay、回到前台三种时机重试；
+   任何失败都保留 17KB 静帧，不留黑块。右下角有明确的暂停/播放按钮
+   （WCAG 2.2.2：自动播放且超过 5 秒的运动内容必须可暂停）。
    ===================================================================== */
 (function () {
   var video = document.getElementById("hero-video");
+  var toggle = document.getElementById("hero-media-toggle");
   if (!video) return;
 
-  var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  var saveData = !!(conn && conn.saveData);
-  var slowNet = !!(conn && /(^|-)2g$/.test(conn.effectiveType || ""));
+  var userPaused = false;
 
-  if ((mq && mq.matches) || saveData || slowNet) {
-    video.dataset.mediaState = "deferred";
-    return;
+  function paint(state) {
+    video.dataset.mediaState = state;
+    if (!toggle) return;
+    var playing = state === "playing";
+    var glyph = toggle.querySelector(".hero-media-toggle-glyph");
+    var label = toggle.querySelector(".hero-media-toggle-label");
+    if (glyph) glyph.textContent = playing ? "Ⅱ" : "▶";
+    if (label) label.textContent = playing ? "暂停背景" : "播放背景";
+    toggle.setAttribute("aria-label", playing ? "暂停背景影像" : "播放背景影像");
+            toggle.setAttribute("aria-pressed", playing ? "true" : "false");
+    toggle.dataset.state = playing ? "playing" : "paused";
   }
 
+  function tryPlay() {
+    if (userPaused) return;
+    var p = video.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function () {
+        if (!userPaused) paint("blocked");
+      });
+    }
+  }
+
+  video.addEventListener("playing", function () { paint("playing"); });
+  video.addEventListener("pause", function () { if (!userPaused) paint("paused"); });
+  video.addEventListener("error", function () { paint("failed"); });
+
   var src = video.getAttribute("data-src");
-  if (!src) return;
+  if (src && !video.getAttribute("src")) {
+    paint("loading");
+    video.src = src;
+    video.load();
+  }
 
-  video.addEventListener("error", function () {
-    video.dataset.mediaState = "failed";
-  }, { once: true });
+  // 首轮起播
+  tryPlay();
+  video.addEventListener("canplay", function () {
+    if (video.paused && !userPaused) tryPlay();
+  });
 
-  video.addEventListener("playing", function () {
-    video.dataset.mediaState = "playing";
-  }, { once: true });
+  // 被拦下时，用户第一次与页面交互就补一次（浏览器允许手势触发播放）
+  function onFirstGesture() {
+    if (!userPaused && video.paused) tryPlay();
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+    window.addEventListener(ev, onFirstGesture, { once: true, passive: true });
+  });
 
-  video.dataset.mediaState = "loading";
-  video.src = src;
-  video.load();
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && video.paused && !userPaused) tryPlay();
+  });
 
-  var p = video.play();
-  if (p && typeof p.catch === "function") {
-    p.catch(function () { video.dataset.mediaState = "blocked"; });
+  // 手动静止/恢复
+  if (toggle) {
+    toggle.addEventListener("click", function () {
+      if (video.paused) {
+        userPaused = false;
+        tryPlay();
+      } else {
+        userPaused = true;
+        video.pause();
+        paint("paused");
+      }
+    });
+    paint(video.paused ? "paused" : "playing");
   }
 })();
 

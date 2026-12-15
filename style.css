@@ -3051,3 +3051,55 @@ html:not(.js) [data-dir] {
     min-height: 3.3em; /* 16px × 1.65 × 2 行 */
   }
 }
+
+/* ==========================================================================
+   V5 · HERO MEDIA TOGGLE · 2026-12-15b
+   背景循环片的暂停/播放开关：措辞与片目署名同一套等宽字，不新开一种视觉语言。
+   自动化播放超过 5 秒的运动内容必须可暂停（WCAG 2.2.2）。
+   ========================================================================== */
+.hero-media-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  padding: 5px 2px 6px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid rgba(244, 241, 234, 0.14);
+  color: rgba(244, 241, 234, 0.6);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 240ms var(--ease-cinema), border-color 240ms var(--ease-cinema);
+}
+
+.hero-media-toggle:hover,
+.hero-media-toggle[data-state="playing"]:hover {
+  color: var(--accent-brass);
+  border-bottom-color: rgba(212, 168, 87, 0.52);
+}
+
+.hero-media-toggle:focus-visible {
+  outline: 1px solid rgba(212, 168, 87, 0.85);
+  outline-offset: 3px;
+}
+
+.hero-media-toggle-glyph {
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+@media (hover: none), (max-width: 960px) {
+  .hero-media-toggle {
+    min-height: 40px;
+    padding: 10px 2px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-media-toggle { transition: none; }
+}
